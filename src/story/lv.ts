@@ -36,19 +36,19 @@ export const GOALS: Record<string, { goal: string; hint: string; log: string }> 
   window: { goal: 'Uzkāp ar pārējiem Riekstu kalnā un paskaties atpakaļ uz pili.', hint: 'Riekstu kalns ir apaļais paugurs parkā, uz rietumiem no pils. Ej apkārt pa ziemeļu pusi vai lejup gar sagruvušo torni, uzkāp pašā augšā un paskaties uz Rietumu torni.', log: 'Divas sarkanas uguntiņas Rietumu torņa logā. Tās kustējās. Tās skatījās pretī.' },
   plan: { goal: 'Satiec {f1.a} un {f2.a} pie tilta.', hint: 'Viņi ir pie koka tilta, lauka pusē.', log: 'Kāpsim Rietumu tornī. {f1} saka, ka kabatas lukturītis neder, vajag īstu uguni.' },
   lantern: { goal: 'Aizņemies laternu no sarga šķūnīša.', hint: 'Šķūnītis ir uz austrumiem no Dienvidu torņa. Sargs staigā tam apkārt. Pietupies, turies aiz kaut kā un ej iekšā, kad viņš skatās uz otru pusi.', log: 'Aizņēmāmies laternu. Mēs to atnesīsim atpakaļ. Droši vien.' },
-  shield: { goal: 'Pagalmā paskaties uz pili ar bruņinieku acīm.', hint: 'Pagalmā turi nospiestu Q un aplūko krāsotos vairogus pie pīlāriem dienvidu pusē. Uz viena ir suns.', log: 'Ja skatās ar bruņinieku acīm, visapkārt pagalmam ir pīlāri ar vairogiem. Uz viena ir suns. Tas pats suns.' },
-  star: { goal: 'Pārmeklē vietu, kur karājās vairogs ar suni.', hint: 'Atlaid Q. Tur, kur stāvēja pīlārs, pie zemes ir akmens ar ieskrāpētu suni.', log: 'Aiz akmens: koka zvaigzne, uz tās vēl mazliet zelta, un caurums naglai.' },
+  shield: { goal: 'Pagalmā paskaties uz pili ar bruņinieku acīm.', hint: 'Pagalmā turi nospiestu [Q] un aplūko krāsotos vairogus pie pīlāriem dienvidu pusē. Uz viena ir suns.', log: 'Ja skatās ar bruņinieku acīm, visapkārt pagalmam ir pīlāri ar vairogiem. Uz viena ir suns. Tas pats suns.' },
+  star: { goal: 'Pārmeklē vietu, kur karājās vairogs ar suni.', hint: 'Atlaid [Q]. Tur, kur stāvēja pīlārs, pie zemes ir akmens ar ieskrāpētu suni.', log: 'Aiz akmens: koka zvaigzne, uz tās vēl mazliet zelta, un caurums naglai.' },
   climb: { goal: 'Uzkāp Rietumu tornī, Mestra istabā.', hint: 'Durvis ir vārtu ejā, pa kreisi, ja nāk pa tiltu. Pa vītņu kāpnēm divi apļi uz augšu.', log: 'Tur ir pavisam tumšs. Pēc pirmā apļa {f2} apklusa.' },
-  sky: { goal: 'Kādi kādreiz izskatījās šie griesti?', hint: 'Turi Q un skaties taisni augšā. Vienas zvaigznes trūkst.', log: 'Griesti bija nakts debesis, zilas ar zelta zvaigznēm. Vienas trūkst. Mēs to turam rokās.' },
-  pin: { goal: 'Atrodi tukšo dzelzs tapu, kur trūkst zvaigznes.', hint: 'Atlaid Q un paskaties augšā, kur ribas saiet kopā pie ziemeļu sienas, kāpņu pusē.', log: 'Tapa ir saliekta. Tā rāda uz ziemeļu sienu, uz mazu, tumšu caurumu.' },
+  sky: { goal: 'Kādi kādreiz izskatījās šie griesti?', hint: 'Turi [Q] un skaties taisni augšā. Vienas zvaigznes trūkst.', log: 'Griesti bija nakts debesis, zilas ar zelta zvaigznēm. Vienas trūkst. Mēs to turam rokās.' },
+  pin: { goal: 'Atrodi tukšo dzelzs tapu, kur trūkst zvaigznes.', hint: 'Atlaid [Q] un paskaties augšā, kur ribas saiet kopā pie ziemeļu sienas, kāpņu pusē.', log: 'Tapa ir saliekta. Tā rāda uz ziemeļu sienu, uz mazu, tumšu caurumu.' },
   channel: { goal: 'Ieskaties caurumā ziemeļu sienā.', hint: 'Tas ir augstu ziemeļu sienā, netālu no stūra pie kāpnēm.', log: 'Caurums iet slīpi augšup caur sienu. Tas iznāk kaut kur augstāk, kāpnēs.' },
-  listen: { goal: 'Uzkāp pa kāpnēm un paklausies cauruma otrā galā.', hint: 'Ej kādus trīs apļus augstāk par istabu un atrodi caurumu kāpņu sienā. Pirms klausies, ar F aizsedz laternu.', log: 'Dzirdēju, kā lejā runā {f1}. Un tad dzirdēju vēl kādu.' },
+  listen: { goal: 'Uzkāp pa kāpnēm un paklausies cauruma otrā galā.', hint: 'Ej kādus trīs apļus augstāk par istabu un atrodi caurumu kāpņu sienā. Pirms klausies, ar [F] aizsedz laternu.', log: 'Dzirdēju, kā lejā runā {f1}. Un tad dzirdēju vēl kādu.' },
   stone: { goal: 'Deviņi pakāpieni lejup no cauruma.', hint: 'Noskaiti deviņus pakāpienus lejup no cauruma un pamēģini akmeni sienā.', log: 'Deviņus pakāpienus zemāk bija vaļīgs akmens. Aiz tā puse no zīmējuma: apaļš tornis ar kāpnēm iekšā.' },
   eyes: { goal: 'Ej atpakaļ lejā.', hint: 'Pa kāpnēm līdz pašam pirmajam stāvam.', log: 'Tas bija kāpņu lejā. Divas sarkanas acis. Tas nerēja.' },
   run: { goal: 'Laukā no torņa!', hint: 'Caur pirmā stāva istabu un eju uz vārtiem.', log: 'Mēs skrējām. Neviens nesaka, kurš sāka pirmais.' },
   south: { goal: 'Satiec pārējos pie Dienvidu torņa.', hint: 'Viņi ir pie mazajām durvīm austrumu pusē, netālu no šķūnīša. Uzmanies no sarga.', log: 'Zīmējumā ir Dienvidu tornis. Tajā ir kāpnes. Dienvidu tornī nav kāpņu.' },
   tally: { goal: 'Ieskaties cietumā zem grīdas.', hint: 'Ej iekšā un kāp pa lūku grīdas vidū.', log: 'Kāds uz cietuma sienas skaitījis dienas. Zemāk kāds maziņš uzzīmējis suni.' },
-  rubble: { goal: 'Atrodi, kā tikt sienā iekšā.', hint: 'Pirmā stāva istabā ir zema eja. Pietupies ar C, līdīsi iekšā un novāc akmeņus.', log: 'Sienās iekšā ir ejas. Lai tur ietilptu, jābūt divpadsmit gadus vecam.' },
+  rubble: { goal: 'Atrodi, kā tikt sienā iekšā.', hint: 'Pirmā stāva istabā ir zema eja. Pietupies ([C]), lien iekšā un novāc akmeņus.', log: 'Sienās iekšā ir ejas. Lai tur ietilptu, jābūt divpadsmit gadus vecam.' },
   hollow: { goal: 'Eja beidzas par ātru. Pieklauvē pie sienas.', hint: 'Pamēģini katru gala sienas vietu. Viena skan citādi.', log: 'Viena sienas vieta skanēja kā bungas. Tur bija tikai plāns apmetums un sīki akmeņi.' },
   shieldstone: { goal: 'Kāp pa kāpnēm, par kurām neviens nezina.', hint: 'Ej augšā. Apskati sienu ar iedegtu laternu.', log: 'Akmenī iecirsts vairogs. W K V A. Un vārdi latīniski: ja Dievs ir par mums, kas būs pret mums.' },
   letter: { goal: 'Uzkāp augšējā istabā.', hint: 'Kāp tālāk. Paskaties uz grīdas pie tālākās sienas.', log: 'Annas lente un Annas vēstule. Viņa bija šeit. Viņa palika dzīva.' },
@@ -58,10 +58,10 @@ export const GOALS: Record<string, { goal: string; hint: string; log: string }> 
   match: { goal: 'Savieto mūsu zīmējumu ar grāfa plānu.', hint: 'Groz zīmējumu, līdz tā biezās sienas uzguļ plāna biezajām sienām.', log: 'Abi zīmējumi sader. Zem rietumu zāles bija krāsns, un aiz krāsns durvis.' },
   away: { goal: 'Tiec laukā no muzeja.', hint: 'Ej atpakaļ lejā un laukā pa galvenajām durvīm.', log: 'Aizgāju garām galdiņam pie ieejas, un sirds dauzījās kā bungas.' },
   night: { goal: 'Satiec pārējos pagalmā.', hint: 'Viņi ir pagalmā, tuvāk rietumu pusei.', log: 'Pēdējā brīvlaika nakts. Visi teica, ka nebaidās.' },
-  stove: { goal: 'Rietumu pagrabos atrodi vietu, kur stāvēja krāsns.', hint: 'Nokāp atraktajos pagrabos pagalma rietumu pusē un turi Q. Meklē arku.', log: 'Ar bruņinieku acīm krāsns ir tur, un aiz tās arka.' },
-  stones: { goal: 'Novāc akmeņus no arkas.', hint: 'Atlaid Q. Vaļīgie akmeņi ir pagraba rietumu sienā.', log: 'No akmeņu apakšas nāk auksts gaiss. Pārējie stāvēs sardzē. Cauri varu izlīst tikai es.' },
+  stove: { goal: 'Rietumu pagrabos atrodi vietu, kur stāvēja krāsns.', hint: 'Nokāp atraktajos pagrabos pagalma rietumu pusē un turi [Q]. Meklē arku.', log: 'Ar bruņinieku acīm krāsns ir tur, un aiz tās arka.' },
+  stones: { goal: 'Novāc akmeņus no arkas.', hint: 'Atlaid [Q]. Vaļīgie akmeņi ir pagraba rietumu sienā.', log: 'No akmeņu apakšas nāk auksts gaiss. Pārējie stāvēs sardzē. Cauri varu izlīst tikai es.' },
   hound: { goal: 'Ej pa eju.', hint: 'Ej tik uz leju. Vajadzīgā telpa ir trešā, labajā pusē.', log: 'Eja ir īsta. Viss bija īsts.' },
-  calm: { goal: 'Tikai neskrien.', hint: 'Noliec atpakaļ, ja kaut ko paņēmi. Ar F aizsedz laternu, pieej tuvu un pasniedz žetonu.', log: 'Tas ilgi ošņāja žetonu. Tad apgūlās.' },
+  calm: { goal: 'Tikai neskrien.', hint: 'Noliec atpakaļ, ja kaut ko paņēmi. Ar [F] aizsedz laternu, pieej tuvu un pasniedz žetonu.', log: 'Tas ilgi ošņāja žetonu. Tad apgūlās.' },
   chest: { goal: 'Atver lādi.', hint: 'Apskati vāku. Tas grib kaut ko no tevis.', log: 'Lādē palika {left}. Šķita, ka tā ir pareizi.' },
   out: { goal: 'Ej sunim līdzi.', hint: 'Tas iet pa eju tālāk, prom no vietas, kur tu ienāci.', log: 'Tas visu ceļu gāja pa priekšu un gaidīja pie līkumiem.' },
   hill: { goal: 'Suns aizgāja kalnā.', hint: 'Uzkāp Riekstu kalna pašā augšā.', log: 'Uzlēca saule, un tas bija ļoti vecs suns, un tad bija vienkārši rīts.' },
@@ -252,7 +252,7 @@ export const TALK: Record<string, Talk> = {
 };
 
 export const CHAT: Record<string, readonly Line[]> = {
-  1: [['f2', 'Ja atradīsim zeltu, es pirkšu motociklu.'], ['f1', 'Saka, ka 1971. gadā ekskavators izbraucis cauri podam ar sudrabu. Gandrīz tūkstoš monētu. Vecmāmiņa saka, visu tā arī neatrada.'], ['f2', 'Turi Q un samiedz acis. Ar samiegtām labāk strādā.']],
+  1: [['f2', 'Ja atradīsim zeltu, es pirkšu motociklu.'], ['f1', 'Saka, ka 1971. gadā ekskavators izbraucis cauri podam ar sudrabu. Gandrīz tūkstoš monētu. Vecmāmiņa saka, visu tā arī neatrada.'], ['f2', 'Turi [Q] un samiedz acis. Ar samiegtām labāk strādā.']],
   2: [['f1', 'Turies pie gaismas, tad nav tik traki.'], ['f2', 'Es neturos pie tavas piedurknes. Es pārbaudu audumu.'], ['f1', 'Divdesmitajos gados viens puika teica, ka tur lejā redzējis čūsku ar pīles galvu. Viņš iznāca Svētā Jāņa baznīcā, pašā sprediķa vidū.']],
   3: [['f2', 'Viss mierīgi. Nav ko ziņot. Lūdzu, ātrāk.'], ['f1', 'Ja viņa kāpnes uzzīmēja, tad viņa pa tām gāja.']],
   4: [['f1', 'Grāfa galds. Grāfa plāns. Iekšā un ārā.'], ['f2', 'Pilna kaujas gatavība. Tualete. Tikai pasaki.']],
@@ -267,8 +267,8 @@ export const PROMPT: Record<string, string> = {
   gold: 'Apskatīt zeltu', goldBack: 'Nolikt monētu atpakaļ', calm: 'Pasniegt žetonu', chest: 'Apskatīt lādi', exit: 'Spraukties cauri saknēm', find: 'Pacelt', again: 'Pieskarties akmenim', dog: 'Apsēsties sunim blakus', caveShut: 'Ieskatīties alā',
 };
 export const THOUGHT: Record<string, string> = {
-  dark: 'Par tumšu. Palīdzētu laterna. (F)', noLantern: 'Tur ir tumšs kā maisā. Bez gaismas neiešu.', courage: 'Kļūst bail. Ej pie gaismas vai pie draugiem.', edge: 'Mājas ir tajā pusē. Vēl ne.',
-  crouch: 'Ļoti zems. (C, lai pietuptos)', caveShut: 'Saknes un dzelzs režģis. No turienes nāk auksts gaiss. Ož pēc māla.', seen: 'Kāds kaut ko pamanīja!', chapter3: 'Zīmējums kabatā, māli uz ceļiem.', gold: 'Kabata šķiet ļoti smaga.', saved: 'Saglabāts', keep: 'Šodien muzejs tev ir ciet. Mēģini vēlreiz, klusāk.',
+  dark: 'Par tumšu. Palīdzētu laterna. ([F])', noLantern: 'Tur ir tumšs kā maisā. Bez gaismas neiešu.', courage: 'Kļūst bail. Ej pie gaismas vai pie draugiem.', edge: 'Mājas ir tajā pusē. Vēl ne.',
+  crouch: 'Ļoti zems. Vispirms pietupies. ([C])', caveShut: 'Saknes un dzelzs režģis. No turienes nāk auksts gaiss. Ož pēc māla.', seen: 'Kāds kaut ko pamanīja!', chapter3: 'Zīmējums kabatā, māli uz ceļiem.', gold: 'Kabata šķiet ļoti smaga.', saved: 'Saglabāts', keep: 'Šodien muzejs tev ir ciet. Mēģini vēlreiz, klusāk.',
 };
 
 export const FINDS: Record<string, readonly [string, string]> = {
@@ -293,6 +293,12 @@ export const UI = {
   set: { lang: 'Valoda', text: 'Teksta lielums', small: 'Mazs', medium: 'Vidējs', large: 'Liels', volume: 'Skaņa', music: 'Mūzika', captions: 'Svarīgas skaņas aprakstīt vārdiem', calm: 'Mazāk galvas kustību', bright: 'Gaišāka tumsa', skip: 'Vienmēr izlaist nūju cīņas', speed: 'Griešanās un peles ātrums', quality: 'Asāks attēls (vajag ātrāku datoru)', strafe: 'A un D sper soli sānis, nevis griež' },
   endStats: 'Atrastās mazās lietas: {n} no {m}.', again: 'Katrās beigās uz akmens paliek kas cits.',
   next: 'E', end: 'Beigas', thanks: 'Visiem, kas tur jebkad meklējuši dārgumus un gājuši mājās ar dubļainiem ceļiem.',
+  touch: {
+    eyes: 'Acis', lamp: 'Laterna', crouch: 'Tupus', jump: 'Lēkt', up: 'Augšup', down: 'Lejup', fly: 'Lidot', book: 'Burtnīca', pause: 'Pauze', close: 'Aizvērt', skip: 'Izlaist', leave: 'Aiziet', open: 'Atvērt', fits: 'Sader', pin: 'Piespraust te atmiņu',
+    duel: 'Pieskaries tai pusei, no kuras nāk nūja: pa kreisi, augšā vai pa labi', lock: 'Pieskaries virs skaitļa vai zem tā, lai grieztu ritenīti', match: 'Velc ar pirkstu un groz mūsu zīmējumu, līdz tas sader',
+    keys: [['Kreisais īkšķis', 'Iet. Pavelc tālāk, lai skrietu'], ['Labais īkšķis', 'Skatīties apkārt'], ['Pieskāriens', 'Runāt, ņemt, lietot to, kas priekšā'], ['Acis', 'Bruņinieku acis: turi vai pieskaries, lai paliek vaļā'], ['Laterna', 'Iedegt vai aizsegt'], ['Burtnīca', 'Uzdevums, karte un padomi']],
+    free: 'Staigā pa visu pili. Nekas nav slēgts, un neviens tevi neķer. Pauzes izvēlnē vari pārcelties uz kādu vietu vai piespraust atmiņu tur, kur stāvi.',
+  },
   north: 'Z', metres: 'm',
 };
 export const CAPTIONS: Record<string, string> = { howl: 'Dziļi lejā gaudo suns', growl: 'Dziļa rūkoņa', breath: 'Elpo kaut kas liels', whine: 'Smilkst suns', boom: 'Siena nodun kā bungas', train: 'Tālumā vilciens', bell: 'Svētā Jāņa baznīcas zvans' };

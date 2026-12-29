@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Light } from './story/quest';
 import TREES from './trees.json';
+import { LITE } from './device';
 
 /** The scanned materials, in the order tools/art.py packs them. size: metres one picture covers. gain: brightness. rough: how matt. */
 export const LAYERS = [
@@ -12,7 +13,7 @@ export const LAYERS = [
 export type LayerId = typeof LAYERS[number]['id'];
 export const layer = (id: LayerId) => LAYERS.findIndex(l => l.id === id);
 
-const N = 1024, at = (f: string) => `${import.meta.env.BASE_URL}art/${f}`;
+const N = LITE ? 512 : 1024, at = (f: string) => `${import.meta.env.BASE_URL}art/${f}`;
 const image = async (f: string) => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 export type Leaf = 'ash' | 'aspen' | 'oak' | 'pine';
 interface Part { n: number; pos: number; nor: number; uv: number; idx: number; tris: number }
@@ -31,7 +32,7 @@ export async function loadArt(done: (k: number) => void = () => {}): Promise<Art
     ...LAYERS.flatMap((_, i) => [fill(`${id(i)}c.webp`, colour, i), fill(`${id(i)}n.webp`, relief, i)]),
     ...(['ash', 'aspen', 'oak', 'pine'] as const).map(async l => { const t = new THREE.Texture(await image(`leaf-${l}.webp`)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; leaves[l] = tick(t); }),
   ]);
-  const stack = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, N, N, LAYERS.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const stack = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, N, N, LAYERS.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; if (LITE) t.onUpdate = () => { t.image.data = null as never; t.onUpdate = null; }; return t; };
   return { colour: stack(colour, true), relief: stack(relief, false), leaves, trees };
 }
 const skies = new Map<Light, Promise<THREE.Texture>>();

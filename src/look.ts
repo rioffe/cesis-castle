@@ -1,3 +1,4 @@
+import { LITE } from './device';
 import * as THREE from 'three';
 import { TOWERS, WEST_IN, SOUTH_IN, MUSEUM, westLocal, type V2 } from './layout';
 import { southFrame, museumFrame } from './interiors';
@@ -237,7 +238,7 @@ export class Atmosphere {
   private pass: Record<'ao' | 'bright' | 'blur' | 'final', THREE.ShaderMaterial>;
   now: Mood = { ...base }; fear = 0; fade = 0; private goal: Light = 'afternoon'; private dir = new THREE.Vector3(...base.dir); private frame = 0; private open = 1;
   private shown: Light | null = null; private hung: { sA?: Light; sB?: Light } = {}; private skyK = 0; private black: THREE.DataTexture;
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, shadow = 4096) {
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, shadow = LITE ? 2048 : 4096) {
     const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(shadow, shadow); s.shadow.bias = -0.0005; s.shadow.normalBias = 0.07; s.shadow.radius = 2.2;
     Object.assign(s.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 1, far: 420 }); this.fill.position.set(50, 25, -30); renderer.shadowMap.autoUpdate = false;
     scene.add(s, s.target, this.hemi, this.fill); scene.fog = new THREE.Fog('#fff', 100, 400);
@@ -255,7 +256,7 @@ export class Atmosphere {
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(p, 3));
     this.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#c4d0d8', transparent: true, opacity: 0.2, depthWrite: false })); this.rain.frustumCulled = false; scene.add(this.rain);
     const rt = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
-    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.soft = { ao: rt(), bright: rt(), b1: rt(), b2: rt(), b3: rt(), b4: rt() };
+    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LITE ? 2 : 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.soft = { ao: rt(), bright: rt(), b1: rt(), b2: rt(), b3: rt(), b4: rt() };
     const lens = { tD: { value: this.target.depthTexture }, nf: { value: new THREE.Vector2(0.06, 700) }, tan2: { value: new THREE.Vector2(1, 1) }, px: { value: new THREE.Vector2() } }, make = (uniforms: Uniforms, fragmentShader: string) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: VERT, fragmentShader });
     this.pass = {
       // Corners and crevices get less light from the sky
@@ -323,7 +324,7 @@ export class Atmosphere {
   render(cam: THREE.PerspectiveCamera) {
     const P = this.pass, u = P.final.uniforms, s = this.soft, R = this.renderer, th = Math.tan(cam.fov * Math.PI / 360), v = new THREE.Vector3();
     (u.tint.value as THREE.Color).set(this.now.tint).lerp(new THREE.Color('#ffffff'), U.uEyes.value); u.fear.value = this.fear; u.fade.value = this.fade; (u.nf.value as THREE.Vector2).set(cam.near, cam.far); (u.tan2.value as THREE.Vector2).set(th * cam.aspect, th);
-    R.shadowMap.needsUpdate = this.frame++ % 2 === 0; // the sun is in no hurry: every other frame will do
+    R.shadowMap.needsUpdate = this.frame++ % (LITE ? 4 : 2) === 0; // the sun is in no hurry: every other frame will do
     R.setRenderTarget(this.target); R.render(this.scene, cam); this.calls = R.info.render.calls; this.tris = R.info.render.triangles;
     this.blit(P.ao, s.ao);
     cam.getWorldDirection(v); const facing = v.dot(U.uSunD.value); v.copy(cam.position).addScaledVector(U.uSunD.value, 500).project(cam); (P.bright.uniforms.at2.value as THREE.Vector2).set(v.x / 2 + 0.5, v.y / 2 + 0.5); P.bright.uniforms.shafts.value = Math.max(0, Math.min(1, (facing - 0.15) * 2)) * this.shaft * (1 - U.uEyes.value) * (1 - U.uUnder.value);

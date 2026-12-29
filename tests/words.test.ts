@@ -13,6 +13,7 @@ describe.each(others)('%s', l => {
   it('has every text and nothing extra', () => { expect([...mine.keys()].sort()).toEqual([...en.keys()].sort()); for (const [k, t] of mine) if (en.get(k)) expect(t.trim(), k).not.toBe(''); });
   it('gives each line to the same person and offers the same choices', () => expect(shape(l)).toBe(shape('en')));
   it('asks only for names it can fill in, in cases it knows', () => { for (const [k, t] of mine) { expect(t.replace(/\{(you|f1|f2)(\.[gdaiv])?\}|\{(best|left|n|m)\}/g, ''), k).not.toMatch(/[{}]/); if (/\{(best|left|n|m)\}/.test(en.get(k)!)) expect(slots(t).filter(s => ['best', 'left', 'n', 'm'].includes(s)), k).toEqual(slots(en.get(k)!).filter(s => ['best', 'left', 'n', 'm'].includes(s))); } });
+  it('names the same buttons in the same places', () => { const keys = (s: string) => [...s.matchAll(/\[([QFC])\]/g)].map(m => m[1]).join(); for (const [k, t] of mine) expect(keys(t), k).toBe(keys(en.get(k)!)); });
   it('left nothing in English', () => { for (const [k, t] of mine) if (en.get(k) === t && !/^\/(PEOPLE\/(you|f1|f2)?$|TALK.*\/0$|TALK.*\/id$|CHAT.*\/0$|UI\/(next|metres|\w+Default|keys)|PLACE\/Riekstu|GOALS\/last\/log)/.test(k)) expect.soft(t, k).toMatch(/^(…\{f2\}\.|Nero\.)$/); });
 });
 describe('names', () => {

@@ -14,6 +14,7 @@ export class Sound {
     this.wind = bed('bandpass', 420, 0.5); this.rainG = bed('highpass', 2600, 0.3); this.low = c.createGain(); this.low.gain.value = 0; this.low.connect(this.out);
     for (const [f, d] of [[55, 0], [82.5, 4], [110, -5]]) { const o = c.createOscillator(), b = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; b.type = 'lowpass'; b.frequency.value = 260; o.connect(b); b.connect(this.low); o.start(); }
   }
+  sleep() { void this.ctx?.suspend(); }
   setVolume(v: number) { this.volume = v; if (this.ctx) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   room(p: Place, force = false) {
     if (!this.ctx || (p === this.place && !force)) return; this.place = p; const c = this.ctx, len = { open: 0.3, tower: 1.8, cave: 2.8, room: 0.7 }[p], b = c.createBuffer(2, c.sampleRate * len, c.sampleRate);

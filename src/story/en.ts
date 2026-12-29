@@ -2,7 +2,8 @@
  * Every word in the game. lv.ts and ru.ts say the same in Latvian and Russian; a new
  * language is one more copy of this file, with the keys kept, added to the list in lang.ts.
  * {you} {f1} {f2} {best} {left} are filled in while playing. {f1.g} asks for a grammatical
- * case, which `decline` in each language makes.
+ * case, which `decline` in each language makes. [Q] [F] [C] become the key, or the name
+ * of the button on a touch screen.
  */
 export type Line = readonly [who: string, text: string];
 export interface Choice { id: string; text: string; then?: readonly Line[] }
@@ -31,19 +32,19 @@ export const GOALS: Record<string, { goal: string; hint: string; log: string }> 
   window: { goal: 'Go up Riekstu kalns with the others and look back at the castle.', hint: 'Riekstu kalns is the round hill in the park, west of the castle. Go round by the north or down past the ruined tower, climb to the top, then look at the West Tower.', log: 'Two red lights in the West Tower window. They moved. They looked back.' },
   plan: { goal: 'Meet {f1} and {f2} at the bridge.', hint: 'They are at the field end of the wooden bridge.', log: 'We are going up the West Tower. {f1} says a torch is no good, it has to be a real flame.' },
   lantern: { goal: 'Borrow a lantern from the caretaker’s shed.', hint: 'The shed is east of the South Tower. The caretaker walks round it. Crouch, stay behind things, and go in when the lamp is turned away.', log: 'Borrowed the lantern. We will bring it back. Probably.' },
-  shield: { goal: 'In the courtyard, look at the castle with knights’ eyes.', hint: 'Hold Q in the courtyard and look at the painted shields on the pillars by the south side. One of them has a dog.', log: 'If you look with knights’ eyes there are pillars all round the courtyard, with shields. One has a dog. The same dog.' },
-  star: { goal: 'Search the place where the dog shield hung.', hint: 'Let go of Q. At the foot of where that pillar stood there is a stone with a scratched dog.', log: 'Behind the stone: a wooden star, with some gold still on it, and a hole for a nail.' },
+  shield: { goal: 'In the courtyard, look at the castle with knights’ eyes.', hint: 'Hold [Q] in the courtyard and look at the painted shields on the pillars by the south side. One of them has a dog.', log: 'If you look with knights’ eyes there are pillars all round the courtyard, with shields. One has a dog. The same dog.' },
+  star: { goal: 'Search the place where the dog shield hung.', hint: 'Let go of [Q]. At the foot of where that pillar stood there is a stone with a scratched dog.', log: 'Behind the stone: a wooden star, with some gold still on it, and a hole for a nail.' },
   climb: { goal: 'Climb the West Tower to the Master’s Chamber.', hint: 'The door is in the gate passage, on the left as you come in over the bridge. Take the spiral stair up two turns.', log: 'It is properly dark in there. {f2} went quiet after the first turn.' },
-  sky: { goal: 'What did this ceiling look like?', hint: 'Hold Q and look straight up. One star is missing.', log: 'The ceiling was a night sky, blue with gold stars. One star is missing. We are holding it.' },
-  pin: { goal: 'Find the bare iron pin where the star is missing.', hint: 'Let go of Q and look up at the knot of ribs near the north wall, on the stair side.', log: 'The pin is bent. It points at the north wall, at a little dark hole.' },
+  sky: { goal: 'What did this ceiling look like?', hint: 'Hold [Q] and look straight up. One star is missing.', log: 'The ceiling was a night sky, blue with gold stars. One star is missing. We are holding it.' },
+  pin: { goal: 'Find the bare iron pin where the star is missing.', hint: 'Let go of [Q] and look up at the knot of ribs near the north wall, on the stair side.', log: 'The pin is bent. It points at the north wall, at a little dark hole.' },
   channel: { goal: 'Look into the hole in the north wall.', hint: 'It is high in the north wall, near the corner by the stairs.', log: 'The hole goes up through the wall, on a slant. It comes out somewhere on the stair above.' },
-  listen: { goal: 'Go up the stair and listen at the other end of the hole.', hint: 'Go about three turns up from the chamber and find the hole in the stair wall. Cover the lantern with F before you listen.', log: 'I heard {f1} talking below. And then I heard someone else.' },
+  listen: { goal: 'Go up the stair and listen at the other end of the hole.', hint: 'Go about three turns up from the chamber and find the hole in the stair wall. Cover the lantern with [F] before you listen.', log: 'I heard {f1} talking below. And then I heard someone else.' },
   stone: { goal: 'Nine steps down from the hole.', hint: 'Count nine steps down from the hole, then try the stone in the wall.', log: 'Nine steps down there was a loose stone. Behind it, half a drawing: a round tower with a stair inside.' },
   eyes: { goal: 'Go back down.', hint: 'Take the stair all the way down to the ground floor.', log: 'It was at the bottom of the stairs. Two red eyes. It didn’t bark.' },
   run: { goal: 'Get out of the tower!', hint: 'Out through the ground floor room and the tunnel to the gate passage.', log: 'We ran. None of us will say who ran first.' },
   south: { goal: 'Meet the others at the South Tower.', hint: 'They are by its little door, on the east side, near the shed. Mind the caretaker.', log: 'The drawing is the South Tower. It shows a stair. The South Tower has no stair.' },
   tally: { goal: 'Look in the prison under the floor.', hint: 'Go in and use the hatch in the middle of the floor.', log: 'Somebody counted days on the prison wall. Lower down, somebody small drew a dog.' },
-  rubble: { goal: 'Find a way into the wall.', hint: 'There is a low opening in the room on the ground floor. Crouch with C, crawl in, and clear the stones.', log: 'There are passages inside the walls. You have to be twelve to fit.' },
+  rubble: { goal: 'Find a way into the wall.', hint: 'There is a low opening in the room on the ground floor. Crouch ([C]), crawl in, and clear the stones.', log: 'There are passages inside the walls. You have to be twelve to fit.' },
   hollow: { goal: 'The passage ends too soon. Knock on the wall.', hint: 'Try each part of the end wall. One of them sounds different.', log: 'One part of the wall sounded like a drum. It was only thin plaster and small stones.' },
   shieldstone: { goal: 'Climb the stair nobody knows about.', hint: 'Go up. Look at the wall with the lantern lit.', log: 'A shield cut in the stone. W K V A. And words in Latin: If God is for us, who can be against us.' },
   letter: { goal: 'Go up to the top room.', hint: 'Keep climbing. Look on the floor by the far wall.', log: 'Anna’s ribbon and Anna’s letter. She was here. She lived.' },
@@ -53,10 +54,10 @@ export const GOALS: Record<string, { goal: string; hint: string; log: string }> 
   match: { goal: 'Match our drawing to the count’s plan.', hint: 'Turn the drawing until its thick walls lie on top of the plan’s thick walls.', log: 'The two drawings fit. There was a stove under the west hall, and behind the stove a door.' },
   away: { goal: 'Get out of the museum.', hint: 'Go back down and out by the front door.', log: 'Walked out past the front desk with my heart going like a drum.' },
   night: { goal: 'Meet the others in the courtyard.', hint: 'They are in the courtyard, close to the west side.', log: 'Last night of the holidays. Everyone said they weren’t scared.' },
-  stove: { goal: 'Find where the stove stood, in the west cellars.', hint: 'Go down into the dug-out cellars on the west side of the courtyard and hold Q. Look for the arch.', log: 'With knights’ eyes the stove is there, and the arch behind it.' },
-  stones: { goal: 'Clear the stones from the arch.', hint: 'Let go of Q. The loose stones are in the west wall of the cellar.', log: 'There is cold air coming from behind the stones. The others will keep watch. I am the only one who fits.' },
+  stove: { goal: 'Find where the stove stood, in the west cellars.', hint: 'Go down into the dug-out cellars on the west side of the courtyard and hold [Q]. Look for the arch.', log: 'With knights’ eyes the stove is there, and the arch behind it.' },
+  stones: { goal: 'Clear the stones from the arch.', hint: 'Let go of [Q]. The loose stones are in the west wall of the cellar.', log: 'There is cold air coming from behind the stones. The others will keep watch. I am the only one who fits.' },
   hound: { goal: 'Follow the passage.', hint: 'Keep going down. The room you want is the third one, on the right.', log: 'The passage is real. All of it was real.' },
-  calm: { goal: 'Do not run.', hint: 'Put back anything you took. Cover the lantern with F, go close, and hold out the token.', log: 'It smelled the token for a long time. Then it lay down.' },
+  calm: { goal: 'Do not run.', hint: 'Put back anything you took. Cover the lantern with [F], go close, and hold out the token.', log: 'It smelled the token for a long time. Then it lay down.' },
   chest: { goal: 'Open the chest.', hint: 'Look at the lid. It wants something of yours.', log: 'I left {left}. It seemed right.' },
   out: { goal: 'Follow the dog.', hint: 'It is going along the passage, away from the way you came in.', log: 'It walked in front all the way, and waited at the corners.' },
   hill: { goal: 'The dog has gone up the hill.', hint: 'Climb to the top of Riekstu kalns.', log: 'The sun came up, and it was a very old dog, and then it was just the morning.' },
@@ -248,7 +249,7 @@ export const TALK: Record<string, Talk> = {
 
 /** Things friends say if you talk to them during a step. */
 export const CHAT: Record<string, readonly Line[]> = {
-  1: [['f2', 'If we find gold, I’m buying a motorbike.'], ['f1', 'They say in 1971 a digger went straight through a pot of silver. Nearly a thousand coins. My grandmother says they never found all of it.'], ['f2', 'Hold Q and squint. It works better if you squint.']],
+  1: [['f2', 'If we find gold, I’m buying a motorbike.'], ['f1', 'They say in 1971 a digger went straight through a pot of silver. Nearly a thousand coins. My grandmother says they never found all of it.'], ['f2', 'Hold [Q] and squint. It works better if you squint.']],
   2: [['f1', 'Stay near the light and it isn’t so bad.'], ['f2', 'I’m not holding your sleeve. I’m checking the cloth.'], ['f1', 'There was a boy in the twenties who said he saw a serpent down there, with the head of a duck. He came out in St John’s church in the middle of the sermon.']],
   3: [['f2', 'All quiet. Nothing to report. Please hurry up.'], ['f1', 'If she drew the stair, she’d been on the stair.']],
   4: [['f1', 'Count’s desk. Count’s plan. In and out.'], ['f2', 'I’m ready. Toilets. Just say the word.']],
@@ -263,8 +264,8 @@ export const PROMPT: Record<string, string> = {
   gold: 'Look at the gold', goldBack: 'Put the coin back', calm: 'Hold out the token', chest: 'Look at the chest', exit: 'Push through the roots', find: 'Pick up', again: 'Touch the stone', dog: 'Sit down beside the dog', caveShut: 'Look into the cave',
 };
 export const THOUGHT: Record<string, string> = {
-  dark: 'Too dark. The lantern would help. (F)', noLantern: 'It’s black as a boot down there. Not without a light.', courage: 'You are getting scared. Get to the light, or to your friends.', edge: 'Home is that way. Not yet.',
-  crouch: 'It’s very low. (C to crouch)', caveShut: 'Roots and an iron grating. Cold air comes out. It smells of clay.', seen: 'They’ve seen something!', chapter3: 'Drawing in your pocket, clay on your knees.', gold: 'Your pocket feels very heavy.', saved: 'Saved', keep: 'The museum is shut for you today. Try again, more quietly.',
+  dark: 'Too dark. The lantern would help. ([F])', noLantern: 'It’s black as a boot down there. Not without a light.', courage: 'You are getting scared. Get to the light, or to your friends.', edge: 'Home is that way. Not yet.',
+  crouch: 'It’s very low. Crouch first. ([C])', caveShut: 'Roots and an iron grating. Cold air comes out. It smells of clay.', seen: 'They’ve seen something!', chapter3: 'Drawing in your pocket, clay on your knees.', gold: 'Your pocket feels very heavy.', saved: 'Saved', keep: 'The museum is shut for you today. Try again, more quietly.',
 };
 
 /** Finds for the matchbox: name and the note you write beside it. */
@@ -290,6 +291,12 @@ export const UI = {
   set: { lang: 'Language', text: 'Text size', small: 'Small', medium: 'Medium', large: 'Large', volume: 'Sound', music: 'Music', captions: 'Describe important sounds in words', calm: 'Reduce head movement', bright: 'Brighter darkness', skip: 'Always skip stick fights', speed: 'Turning and mouse speed', quality: 'Sharper picture (needs a faster computer)', strafe: 'A and D step sideways instead of turning' },
   endStats: 'You found {n} of {m} small things.', again: 'Every ending leaves something different on the stone.',
   next: 'E', end: 'The end', thanks: 'For everyone who ever looked for treasure there, and went home with muddy knees.',
+  touch: {
+    eyes: 'Eyes', lamp: 'Lamp', crouch: 'Crouch', jump: 'Jump', up: 'Up', down: 'Down', fly: 'Fly', book: 'Notebook', pause: 'Pause', close: 'Close', skip: 'Skip', leave: 'Step away', open: 'Open', fits: 'It fits', pin: 'Pin a memory here',
+    duel: 'Tap the side the stick comes from: left, top or right', lock: 'Tap above or below a number to turn its wheel', match: 'Drag to turn our drawing until it fits',
+    keys: [['Left thumb', 'Walk. Push further to run'], ['Right thumb', 'Look around'], ['Tap', 'Talk, take, use what is in front of you'], ['Eyes', 'Knights’ eyes: hold, or tap to keep them open'], ['Lamp', 'Lantern: light or cover'], ['Notebook', 'Your goal, map and hints']],
+    free: 'Walk the whole castle with nothing locked and nobody chasing you. The pause menu can take you to a place, or pin a memory where you stand.',
+  },
   north: 'N', metres: 'm',
 };
 /** Shown for people who play without sound. */

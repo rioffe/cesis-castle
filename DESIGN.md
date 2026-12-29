@@ -2,7 +2,7 @@
 
 A first-person adventure/mystery for the browser, built in Three.js. It is August 1984. You are twelve, the castle is yours until dark, and the old story about the dog in the cellar turns out to be true.
 
-Status: 28 December 2026. All build steps are done: six chapters and the epilogue can be played from start to finish. The caretaker, friends and other names are still placeholders, and section 10 is still open. The game can be played in English, Latvian and Russian; no native reader has checked the two translations yet. Not done: touch controls. Length has not been timed with a real player and is probably well under the 2–3 hours below. See `README.md`.
+Status: 28 December 2026. All build steps are done: six chapters and the epilogue can be played from start to finish. The caretaker, friends and other names are still placeholders, and section 10 is still open. The game can be played in English, Latvian and Russian; no native reader has checked the two translations yet. It can be played by touch on phones and tablets, with a lighter picture there (`?lite` shows it on a computer); this was tested in Chrome's phone emulation, not yet on a real phone. Length has not been timed with a real player and is probably well under the 2–3 hours below. See `README.md`.
 
 How to read the facts in this document:
 
@@ -95,7 +95,7 @@ All invented. [A] Names are placeholders for you to replace.
 | **Sneaking** | Grown-ups walk regular routes. If you are caught, you are marched to the gate and time moves on. |
 | **Courage** | Darkness and the dog drain it. Friends, light and small treasures restore it. At zero you run outside, and no progress is lost. |
 
-**Controls:** W and S to walk, A and D to turn (or the arrow keys), Z and X to step sideways, T and G to look up and down, or the mouse for looking, E to interact, Q for Knights' eyes, F for the lantern, Tab for the notebook. Touch controls come after the first version.
+**Controls:** W and S to walk, A and D to turn (or the arrow keys), Z and X to step sideways, T and G to look up and down, or the mouse for looking, E to interact, Q for Knights' eyes, F for the lantern, Tab for the notebook. On a touch screen: the left thumb walks (push further to run), the right thumb looks round, a tap uses what is in front of you, and buttons do the rest: Eyes, Lamp, Crouch, Jump, Notebook and Pause. The puzzles are solved by tapping and dragging.
 
 **Accessibility from the start:** subtitles, adjustable text size, reduced head movement, a brighter-darkness option, and stick fights that can be skipped.
 

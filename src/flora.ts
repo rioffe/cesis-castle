@@ -1,3 +1,4 @@
+import { LITE } from './device';
 import * as THREE from 'three';
 import { paper, U } from './look';
 import { treeKinds, type Art, type Leaf } from './art';
@@ -28,7 +29,7 @@ export class Wood {
       const K = treeKinds[kind], n = spots[kind].length, close = spots[kind].filter(s => !s.far).length; if (!n) continue;
       const lods = K.lods.map((l, i) => {
         const make = (g: THREE.BufferGeometry, m: THREE.Material, size: number) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, size)); o.castShadow = o.receiveShadow = i < 2; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }, size = i === 2 ? n : close;
-        return { wood: make(woodMesh(art.trees, l.wood), bark, size), leaves: make(leafMesh(art.trees, l.leaves, K), leaf[K.leaf], size) };
+        return { wood: make(woodMesh(art.trees, l.wood), bark, size), leaves: make(leafMesh(art.trees, l.leaves, K, LITE && i ? 3 : 1), leaf[K.leaf], size) };
       });
       this.sets.push({ kind, spots: spots[kind], lods });
     }
@@ -52,11 +53,14 @@ function woodMesh(b: ArrayBuffer, p: { n: number; pos: number; nor: number; uv: 
   const g = new THREE.BufferGeometry(), a = new Int16Array(b, p.pos, p.n * 3), v = new Float32Array(p.n * 3), t = new Int16Array(b, p.uv, p.n * 2), w = new Float32Array(p.n * 2); for (let i = 0; i < v.length; i++) v[i] = a[i] * TREES.unit; for (let i = 0; i < p.n; i++) { w[i * 2] = t[i * 2] / 1000 * 1.4; w[i * 2 + 1] = t[i * 2 + 1] / 100; }
   g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, p.nor, p.n * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(w, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, p.idx, p.tris * 3), 1)); return g;
 }
-function leafMesh(b: ArrayBuffer, l: { n: number; pos: number }, K: { height: number }) {
-  const g = new THREE.BufferGeometry(), n = l.n * 4, a = new Int16Array(b, l.pos, n * 3), v = new Float32Array(n * 3), w = new Float32Array(n * 2), nor = new Float32Array(n * 3), idx: number[] = [], c = [0, 0, 0]; for (let i = 0; i < v.length; i++) c[i % 3] += (v[i] = a[i] * TREES.unit) / n; c[1] -= K.height * 0.12;
+function leafMesh(b: ArrayBuffer, l: { n: number; pos: number }, K: { height: number }, thin = 1) {
+  const g = new THREE.BufferGeometry(), all = new Int16Array(b, l.pos, l.n * 12), cards = Math.floor(l.n / thin), n = cards * 4, a = thin > 1 ? new Float32Array(n * 3) : all;
+  // Phones: every third spray of leaves, each larger
+  if (thin > 1) for (let i = 0; i < cards; i++) for (let k = 0; k < 3; k++) { const s = i * thin * 12 + k, mid = (all[s] + all[s + 3] + all[s + 6] + all[s + 9]) / 4; for (let j = 0; j < 4; j++) a[i * 12 + j * 3 + k] = mid + (all[s + j * 3] - mid) * 1.6; }
+  const v = new Float32Array(n * 3), w = new Float32Array(n * 2), nor = new Float32Array(n * 3), idx: number[] = [], c = [0, 0, 0]; for (let i = 0; i < v.length; i++) c[i % 3] += (v[i] = a[i] * TREES.unit) / n; c[1] -= K.height * 0.12;
   for (let i = 0; i < n; i++) { w.set([[0, 0], [0, 1], [1, 1], [1, 0]][i % 4], i * 2); // whole crown shaded as one round mass, not as thousands of cards
     const s = Math.floor(i / 4) * 12, card = new THREE.Vector3(v[s] - v[s + 3], v[s + 1] - v[s + 4], v[s + 2] - v[s + 5]).cross(T.set(v[s + 6] - v[s + 3], v[s + 7] - v[s + 4], v[s + 8] - v[s + 5])).normalize(), o = S.set(v[i * 3] - c[0], (v[i * 3 + 1] - c[1]) * 0.9, v[i * 3 + 2] - c[2]).normalize(); if (card.dot(o) < 0) card.negate(); o.addScaledVector(card, 0.45).normalize().toArray(nor, i * 3); }
-  for (let i = 0; i < l.n; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  for (let i = 0; i < cards; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(w, 2)); g.setIndex(idx); return g;
 }
 
@@ -73,7 +77,7 @@ export class Grass {
       mat.onBeforeCompile = (sh, r) => { Object.assign(sh.uniforms, u); was.call(mat, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTone;').replace('vec3 c = diffuseColor.rgb;', 'vec3 c = vTone;'); };
       const m = new THREE.InstancedMesh(g, mat, n * n); m.frustumCulled = false; m.receiveShadow = true; const id = new THREE.Matrix4(); for (let i = 0; i < n * n; i++) m.setMatrixAt(i, id); scene.add(m); this.mesh.push(m); this.rings.push({ m, u });
     };
-    ring(196, 0.145, 0, 6, 3, 0.0085, 0.13); ring(200, 0.52, 12.5, 7, 2, 0.032, 0.42); ring(120, 0.62, 0, 1, 1, 0.02, 0.05, 1);
+    ring(LITE ? 104 : 196, LITE ? 0.19 : 0.145, 0, 6, LITE ? 2 : 3, LITE ? 0.011 : 0.0085, LITE ? 0.17 : 0.13); ring(LITE ? 112 : 200, LITE ? 0.62 : 0.52, LITE ? 8.5 : 12.5, LITE ? 6 : 7, 2, LITE ? 0.042 : 0.032, 0.42); ring(LITE ? 60 : 120, 0.62, 0, 1, 1, 0.02, 0.05, 1);
   }
 }
 /** A handful of blades: x sideways, y along the blade, plus which blade it is. */
@@ -112,7 +116,7 @@ export function litter(scene: THREE.Scene, walls: THREE.BufferGeometry, keep: (x
   const g = new THREE.BufferGeometry(), v: number[] = [], c: number[] = [], up: number[] = []; for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.13 * Math.sqrt(hash(i + 0.4)), h = 0.13 + 0.2 * hash(i + 7), x = Math.cos(a) * r, z = Math.sin(a) * r, sx = -Math.sin(a) * 0.011, sz = Math.cos(a) * 0.011, lx = Math.cos(a) * h * 0.45, lz = Math.sin(a) * h * 0.45; v.push(x - sx, 0, z - sz, x + sx, 0, z + sz, x + lx, h, z + lz); const k = hash(i + 2); for (const q of [0.35, 0.35, 1.3]) c.push((0.13 + 0.12 * k) * q, (0.17 + 0.07 * k) * q, 0.045 * q); for (let q = 0; q < 3; q++) up.push(0, 1, 0); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   const weeds = new THREE.InstancedMesh(g, paper({ kind: 'leaf', vertex: true, sway: 0.12, flat: '#7f9d48' }), at.length); at.forEach((p, i) => weeds.setMatrixAt(i, m4.compose(T.set(p[0], p[1] - 0.02, p[2]), q.setFromAxisAngle(Y, i), S.setScalar(0.7 + 0.8 * hash(i + 0.2))))); weeds.receiveShadow = true; scene.add(weeds);
-  const rock = new THREE.IcosahedronGeometry(1, 2), rp = rock.getAttribute('position'), uv = new Float32Array(rp.count * 2); for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), k = 0.72 + 0.16 * Math.sin(x * 3.1 + 1) * Math.cos(z * 2.7) + 0.14 * Math.sin(y * 4.3 + x * 2) + 0.1 * Math.round(Math.sin(z * 2 + y) * 2) / 2; rp.setXYZ(i, x * k, y * k * 0.62, z * k * 0.85); uv[i * 2] = (x + z * 0.4) * 0.35; uv[i * 2 + 1] = (y + z * 0.6) * 0.35; }
+  const rock = new THREE.IcosahedronGeometry(1, LITE ? 1 : 2), rp = rock.getAttribute('position'), uv = new Float32Array(rp.count * 2); for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), k = 0.72 + 0.16 * Math.sin(x * 3.1 + 1) * Math.cos(z * 2.7) + 0.14 * Math.sin(y * 4.3 + x * 2) + 0.1 * Math.round(Math.sin(z * 2 + y) * 2) / 2; rp.setXYZ(i, x * k, y * k * 0.62, z * k * 0.85); uv[i * 2] = (x + z * 0.4) * 0.35; uv[i * 2 + 1] = (y + z * 0.6) * 0.35; }
   rock.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); rock.setAttribute('high', new THREE.BufferAttribute(new Float32Array(rp.count).fill(0.5), 1)); rock.computeVertexNormals();
   const stones = new THREE.InstancedMesh(rock, paper({ kind: 'rock', flat: '#cdbb97', color: '#d6d3cc' }), foot.length); foot.forEach((p, i) => { stones.setMatrixAt(i, m4.compose(T.set(p.x, ground(p.x, p.z) + p.s * 0.12, p.z), q.setFromEuler(new THREE.Euler(hash(i) - 0.5, i, hash(i + 3) - 0.5)), S.setScalar(p.s))); stones.setColorAt(i, col.setHSL(0.1, 0.12 * hash(i + 4), 0.45 + 0.35 * hash(i + 6))); }); stones.castShadow = stones.receiveShadow = true; scene.add(stones);
   return [weeds, stones];

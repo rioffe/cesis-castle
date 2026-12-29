@@ -1,3 +1,4 @@
+import { LITE } from './device';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { hash, type Parts, type Tree } from './build';
@@ -20,7 +21,7 @@ interface Tower { stone: THREE.BufferGeometry; vault: THREE.BufferGeometry; ribs
 
 export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Art): World {
   const add = (g: THREE.BufferGeometry, o: Paper, shadow = true, to: THREE.Object3D = scene) => { const m = new THREE.Mesh(g, paper(o)); m.castShadow = shadow; m.receiveShadow = true; to.add(m); return m; };
-  const PALE = '#efe3c4', masonry = { edge: 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
+  const PALE = '#efe3c4', masonry = { edge: LITE ? 1.05 : 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: LITE ? 1.4 : 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
   add(ruins, { flat: PALE, kind: 'stone' }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
   add(dress(tower.vault), { flat: '#22347f', kind: 'plaster' }, false); add(dress(tower.ribs), { flat: '#f0d891', kind: 'brick', double: true }, false); add(dress(tower.wood), { flat: '#b98a4c', kind: 'wood', color: '#c9bca8' });
   add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
@@ -99,7 +100,7 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
 
   const finds: World['finds'] = {}, shine = new THREE.SpriteMaterial({ map: glint('#ffe9a8'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   for (const [i, [id, p]] of Object.entries(FIND_AT).entries()) { const g = new THREE.Group(), s = new THREE.Sprite(shine.clone()); s.position.y = 0.09; s.scale.setScalar(0.3); g.add(new THREE.Mesh(new Paint().in(['#b8bcc0', '#b98a3a', '#7da38c'][i % 3]).drum([0, 0], 0.045, 0.04, 0.02, 0.04, 9).painted(), paper({ vertex: true, glow: 0.25 })), s); g.position.set(p[0], p[1], p[2]); scene.add(g); finds[id] = g; }
-  return { imagined, dig, stage, finds, grass: [...grass.mesh, ...extras], tick: (at, fine) => wood.update(at, false, fine ? 32 : 20, fine ? 85 : 50), era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
+  return { imagined, dig, stage, finds, grass: [...grass.mesh, ...extras], tick: (at, fine) => wood.update(at, false, fine ? 32 : LITE ? 12 : 20, fine ? 85 : LITE ? 34 : 50), era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
 }
 const wobble = (n: number) => hash(n + 0.7) * 2 - 1;
 /** Soft round glow with a small cross, for things worth noticing. */

@@ -2,13 +2,14 @@
 
 A browser adventure set in Cēsis Castle in August 1984. Six chapters and an epilogue, in English, Latvian and Russian. The design is in `DESIGN.md`.
 
-**Play it: https://rioffe.github.io/cesis-castle/** (a computer with a keyboard; there are no touch controls yet)
+**Play it: https://rioffe.github.io/cesis-castle/** (on a computer, phone or tablet)
 
 ```
 npm install
 npm run dev      # then open the address it prints
 npm test         # measurements, every route on foot, every story step, sneaking, nobody walking through anybody
 npm run play     # plays the whole story in Chrome (needs: npm run dev -- --port 5184)
+node tools/touch.mjs phone en   # plays with fingers on a pretend phone (or: tall, tablet); needs the same server
 npm run build    # static site in dist/, works from any folder
 ```
 

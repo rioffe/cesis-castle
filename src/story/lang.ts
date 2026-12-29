@@ -2,6 +2,7 @@
 import * as en from './en';
 import * as lv from './lv';
 import * as ru from './ru';
+import { device } from '../device';
 export type { Line, Choice, Talk, PlaceName } from './en';
 
 type Words = { [K in keyof typeof en]: K extends 'PLACE' ? Record<en.PlaceName, string> : (typeof en)[K] };
@@ -20,5 +21,6 @@ export interface Names { you: string; f1: string; f2: string; best: string }
 const DEFAULTS = { you: 'youDefault', f1: 'f1Default', f2: 'f2Default', best: 'bestDefault' } as const;
 /** A name or thing the player left as we suggested it follows the language. What they typed stays. */
 export const own = (key: keyof Names, value: string) => Object.values(WORDS).some(w => w.UI[DEFAULTS[key]] === value) ? UI[DEFAULTS[key]] : value;
-/** Fill in {you}, {f1.g} and the rest. */
-export const fillIn = (s: string, names: Names, left = '') => s.replace(/\{(\w+)(?:\.(\w))?\}/g, (m, k: string, c?: string) => { if (k === 'left') return left; if (!(k in DEFAULTS)) return m; const n = own(k as keyof Names, names[k as keyof Names]); return c ? decline(n, c) : n; });
+const BUTTON = { Q: 'eyes', F: 'lamp', C: 'crouch' } as const, QUOTES = { en: '“”', lv: '„”', ru: '«»' };
+/** Fill in {you}, {f1.g} and the rest, and turn [Q] into a key or the name of a button. */
+export const fillIn = (s: string, names: Names, left = '') => s.replace(/\[([QFC])\]/g, (_, k: 'Q' | 'F' | 'C') => { if (!device.touch) return k; const q = UI === lv.UI ? QUOTES.lv : UI === ru.UI ? QUOTES.ru : QUOTES.en; return q[0] + UI.touch[BUTTON[k]] + q[1]; }).replace(/\{(\w+)(?:\.(\w))?\}/g, (m, k: string, c?: string) => { if (k === 'left') return left; if (!(k in DEFAULTS)) return m; const n = own(k as keyof Names, names[k as keyof Names]); return c ? decline(n, c) : n; });

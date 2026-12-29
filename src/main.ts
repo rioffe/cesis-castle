@@ -18,11 +18,13 @@ import { Crowd } from './crowd';
 import { SHED_ROUND, MUSEUM_ROUND, inMuseum, g3 } from './rounds';
 import { Sound, type Place } from './audio';
 import { Ui, $, settings } from './ui';
+import { TouchPad } from './touch';
+import { LITE, device } from './device';
 import { STEPS, SPOT, FIND_AT, fresh, advance, isSave, stepIndex, type Save, type V3 } from './story/quest';
 import { TALK, GOALS, CHAPTERS, CHAT, PROMPT, THOUGHT, UI, FINDS, LEFT, PLACE, own, type PlaceName } from './story/lang';
 
 const sound = new Sound(), ui = new Ui(sound); await new Promise(r => setTimeout(r, 30)); // let the page show its loading line
-ui.onLang = () => { $('#note label').textContent = UI.pin; $<HTMLTextAreaElement>('#text').placeholder = UI.pinPlace; $('#note .go').textContent = UI.pinIt; $('#cancel').textContent = UI.cancel; }; ui.onLang();
+ui.onLang = () => { $('#note label').textContent = UI.pin; $<HTMLTextAreaElement>('#text').placeholder = UI.pinPlace; $('#note .go').textContent = UI.pinIt; $('#cancel').textContent = UI.cancel; pad?.label(); }; let pad: TouchPad | undefined; ui.onLang();
 
 // ---- World
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('#view'), powerPreference: 'high-performance' });
@@ -90,7 +92,7 @@ async function event(e: string) {
   if (to.ch !== from.ch) { lit = false; courage = 1; await chapter(); } else { arrange(false); ui.goal(GOALS[to.id].goal); }
 }
 async function chapter() { const st = step()!; arrange(true); put(st.spawn, st.look); await ui.card(`${CHAPTERS[st.ch].title}`, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
-async function ending() { for (let k = 0; k < 1; k += 0.012) { air.fade = k; await frameTick(); } const s = save!; await ui.card(UI.title, UI.end, 6); try { localStorage.removeItem(SAVE); } catch { /* fine */ } controls.unlock(); title(); ui.sheet(UI.end, [UI.thanks, UI.endStats.replace('{n}', String(s.finds.length)).replace('{m}', String(Object.keys(FINDS).length)), UI.again, ui.row(ui.button(UI.credits, () => ui.credits(title)), ui.button(UI.back, title, 'go'))]); }
+async function ending() { for (let k = 0; k < 1; k += 0.012) { air.fade = k; await frameTick(); } const s = save!; await ui.card(UI.title, UI.end, 6); try { localStorage.removeItem(SAVE); } catch { /* fine */ } unlock(); title(); ui.sheet(UI.end, [UI.thanks, UI.endStats.replace('{n}', String(s.finds.length)).replace('{m}', String(Object.keys(FINDS).length)), UI.again, ui.row(ui.button(UI.credits, () => ui.credits(title)), ui.button(UI.back, title, 'go'))]); }
 
 // ---- Things you can do
 interface Deed { id: string; at: () => V3 | THREE.Vector3; r?: number; prompt?: string; when: () => boolean; act: () => void | Promise<unknown> }
@@ -159,37 +161,56 @@ const PINS = 'cesis-memories'; let notes: Note[] = []; try { notes = JSON.parse(
 const pins = new THREE.Group(), pinGeo = new THREE.ConeGeometry(0.16, 0.7, 6).rotateX(Math.PI), pinMat = new THREE.MeshBasicMaterial({ color: '#b4431f' }); scene.add(pins);
 const pinUp = () => { pins.clear(); for (const n of notes) { const m = new THREE.Mesh(pinGeo, pinMat); m.position.set(n.x, n.y + 1.2, n.z); pins.add(m); } }; pinUp();
 const noteForm = $('#note') as unknown as HTMLFormElement, noteText = $<HTMLTextAreaElement>('#text');
-noteForm.addEventListener('submit', e => { e.preventDefault(); if (noteText.value.trim()) { const { x, y, z } = player.pos, r = (v: number) => Math.round(v * 10) / 10; notes.push({ x: r(x), y: r(y), z: r(z), zone: where().name, text: noteText.value.trim() }); try { localStorage.setItem(PINS, JSON.stringify(notes)); } catch { /* kept until the page closes */ } pinUp(); } noteText.value = ''; noteForm.hidden = true; ui.keys = null; lock(); });
-$('#cancel').onclick = () => { noteForm.hidden = true; ui.keys = null; lock(); };
+noteForm.addEventListener('submit', e => { e.preventDefault(); if (noteText.value.trim()) { const { x, y, z } = player.pos, r = (v: number) => Math.round(v * 10) / 10; notes.push({ x: r(x), y: r(y), z: r(z), zone: where().name, text: noteText.value.trim() }); try { localStorage.setItem(PINS, JSON.stringify(notes)); } catch { /* kept until the page closes */ } pinUp(); } noteText.value = ''; noteForm.hidden = true; ui.keys = null; document.body.classList.remove('busy'); lock(); });
+$('#cancel').onclick = () => { noteForm.hidden = true; ui.keys = null; document.body.classList.remove('busy'); lock(); };
 
 // ---- Menus
-const lock = () => { sound.wake(); try { Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {}); } catch { /* clicking the view tries again */ } };
+const wide = () => { const d = document.documentElement; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement && d.requestFullscreen) void d.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock(o: string): Promise<void> }).lock('landscape')).catch(() => {}); };
+const unlock = () => { if (controls.isLocked) controls.unlock(); };
+const lock = () => { sound.wake(); if (device.touch) { wide(); return; } try { Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {}); } catch { /* clicking the view tries again */ } };
 const play = () => { paused = false; ui.close(); document.body.classList.remove('menu'); $('#dot').hidden = false; held.clear(); lock(); };
 let turning = 0, tipping = 0, keyed = false; addEventListener('mousemove', () => { if (controls.isLocked) keyed = false; });
-const pausedMenu = () => { paused = true; document.body.classList.add('menu'); const copy = ui.button(UI.copy, async () => { const s = notes.map(n => `(${n.x}, ${n.y}, ${n.z}) ${PLACE[n.zone as PlaceName] ?? (n.zone || UI.outside)}: ${n.text}`).join('\n'); try { await navigator.clipboard.writeText(s); copy.textContent = UI.copied; } catch { prompt(UI.copy, s); } }); copy.disabled = !notes.length; ui.sheet(UI.pause, [ui.row(ui.button(UI.goOn, play, 'go'), ui.button(UI.settings, () => ui.options(pausedMenu)), copy, ui.button(UI.toTitle, () => location.reload())), ui.keyList(), ...(mode === 'free' ? [ui.el('p', UI.freeKeys), placeList()] : [])]); };
+const pausedMenu = () => { paused = true; document.body.classList.add('menu'); const copy = ui.button(UI.copy, async () => { const s = notes.map(n => `(${n.x}, ${n.y}, ${n.z}) ${PLACE[n.zone as PlaceName] ?? (n.zone || UI.outside)}: ${n.text}`).join('\n'); try { await navigator.clipboard.writeText(s); copy.textContent = UI.copied; } catch { prompt(UI.copy, s); } }); copy.disabled = !notes.length; ui.sheet(UI.pause, [ui.row(ui.button(UI.goOn, play, 'go'), ui.button(UI.settings, () => ui.options(pausedMenu)), ...(device.touch ? [ui.button(UI.touch.pin, () => { play(); press('KeyN'); })] : []), copy, ui.button(UI.toTitle, () => location.reload())), ui.keyList(), ...(mode === 'free' ? [...(device.touch ? [] : [ui.el('p', UI.freeKeys)]), placeList()] : [])]); };
 const placeList = () => ui.row(...PLACES.map((p, i) => ui.button(`${(i + 1) % 10}. ${PLACE[p.name]}`, () => { goTo(i); play(); })));
 function goTo(i: number) { const p = PLACES[i]; put([p.at[0], p.y ?? ground(...p.at), p.at[1]], p.look); camera.rotation.x = p.pitch ?? 0.04; }
 async function begin(s: Save, isNew: boolean) { mode = 'story'; save = s; ui.names = s.names; rubbleLeft = 3; air.fade = 0; courage = 1; store(); const st = step()!; arrange(true); put(st.spawn, st.look); lit = hasLamp() && !isNew && where().dark; play(); await ui.card(CHAPTERS[st.ch].title, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
 function title() {
   mode = 'title'; paused = true; air.fade = 0; document.body.classList.add('menu'); $('#dot').hidden = true; arrange(true); air.to('evening', true); player.fly = true; player.pos.set(-38, 7, 62); const s = load(), b: HTMLElement[] = [];
-  if (s) b.push(ui.button(`${UI.resume}: ${CHAPTERS[STEPS[s.step].ch].title}`, () => void begin(s, false), 'go')); b.push(ui.button(UI.begin, () => ui.names_(n => void begin(fresh(n), true), title, !!s), s ? '' : 'go'), ui.button(UI.free, () => { mode = 'free'; save = null; ui.names = { ...ui.names }; arrange(true); goTo(0); ui.sheet(UI.free, [UI.freeNote, ui.row(ui.button(UI.start, play, 'go'), ui.button(UI.back, title)), ui.el('p', UI.freeKeys), placeList()]); }), ui.button(UI.settings, () => ui.options(title)), ui.button(UI.credits, () => ui.credits(title)));
+  if (s) b.push(ui.button(`${UI.resume}: ${CHAPTERS[STEPS[s.step].ch].title}`, () => void begin(s, false), 'go')); b.push(ui.button(UI.begin, () => ui.names_(n => void begin(fresh(n), true), title, !!s), s ? '' : 'go'), ui.button(UI.free, () => { mode = 'free'; save = null; ui.names = { ...ui.names }; arrange(true); goTo(0); ui.sheet(UI.free, [device.touch ? UI.touch.free : UI.freeNote, ui.row(ui.button(UI.start, play, 'go'), ui.button(UI.back, title)), ...(device.touch ? [] : [ui.el('p', UI.freeKeys)]), placeList()]); }), ui.button(UI.settings, () => ui.options(title)), ui.button(UI.credits, () => ui.credits(title)));
   const d = ui.el('div', '', 'stack'); d.append(...b); ui.sheet(UI.title, [ui.languages(title), UI.tag, d, ui.keyList()]);
 }
 controls.addEventListener('unlock', () => { if (!paused && noteForm.hidden && $('#book').hidden) pausedMenu(); });
-renderer.domElement.addEventListener('mousedown', () => { if (paused) return; if (!controls.isLocked) { lock(); return; } ui.keys?.('Click'); });
+renderer.domElement.addEventListener('mousedown', () => { if (paused || device.touch) return; if (!controls.isLocked) { lock(); return; } ui.keys?.('Click'); });
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) { if (e.code === 'Escape' && !noteForm.hidden) $('#cancel').click(); return; }
   if (paused || e.metaKey || e.ctrlKey || e.altKey) { if (paused && e.code === 'Escape' && mode !== 'title') play(); return; }
-  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!e.repeat) held.add(e.code); if (e.repeat && !(ui.keys && e.code.startsWith('Arrow'))) return; sound.wake();
-  if (ui.keys) { if (e.code === 'Escape' && $('#book').hidden && !controls.isLocked) { pausedMenu(); return; } ui.keys(e.code); return; }
-  if (e.code === 'Escape') pausedMenu(); else if (e.code === 'KeyE' && !player.fly) void now?.act();
-  else if (e.code === 'KeyF') { if (hasLamp()) { lit = !lit; sound.play(lit ? 'match' : 'cover'); } } else if (e.code === 'KeyC') player.crouch = !player.crouch;
-  else if (e.code === 'Tab' || e.code === 'KeyM') { held.clear(); const st = step(); ui.book(mode === 'story' ? save : null, cv => drawMap(cv, player.pos.x, player.pos.z, camera.rotation.y, notes, st ? [st.at[0], st.at[2]] : undefined), lock); controls.unlock(); }
-  else if (e.code === 'KeyN') { e.preventDefault(); held.clear(); noteForm.hidden = false; ui.keys = () => {}; controls.unlock(); noteText.focus(); }
-  else if (mode === 'free' && e.code === 'KeyV') { player.fly = !player.fly; player.vel.set(0, 0, 0); } else if (mode === 'free' && /^Digit\d$/.test(e.code)) { const i = (+e.code[5] + 9) % 10; if (PLACES[i]) goTo(i); }
+  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!e.repeat) held.add(e.code); if (e.repeat && !(ui.keys && e.code.startsWith('Arrow'))) return; sound.wake(); if (e.code === 'KeyN') e.preventDefault(); press(e.code);
 });
+/** What a key does, whether it was a key or a button on the glass. */
+function press(code: string) {
+  if (ui.keys) { if (code === 'Escape' && $('#book').hidden && !controls.isLocked) { pausedMenu(); return; } ui.keys(code); return; }
+  if (code === 'Escape') pausedMenu(); else if (code === 'KeyE' && !player.fly) void now?.act();
+  else if (code === 'KeyF') { if (hasLamp()) { lit = !lit; sound.play(lit ? 'match' : 'cover'); } } else if (code === 'KeyC') player.crouch = !player.crouch;
+  else if (code === 'Tab' || code === 'KeyM') { held.clear(); const st = step(); ui.book(mode === 'story' ? save : null, cv => drawMap(cv, player.pos.x, player.pos.z, camera.rotation.y, notes, st ? [st.at[0], st.at[2]] : undefined), lock); unlock(); }
+  else if (code === 'KeyN') { held.clear(); noteForm.hidden = false; ui.keys = () => {}; document.body.classList.add('busy'); unlock(); noteText.focus(); }
+  else if (mode === 'free' && code === 'KeyV') { player.fly = !player.fly; player.vel.set(0, 0, 0); } else if (mode === 'free' && /^Digit\d$/.test(code)) { const i = (+code[5] + 9) % 10; if (PLACES[i]) goTo(i); }
+}
+pad = new TouchPad(renderer.domElement, held, {
+  look: (dx, dy) => { const k = 0.0052 * settings.speed * Math.min(1, camera.fov / 70); camera.rotation.y -= dx * k; camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - dy * k)); }, press,
+  busyTap: () => { sound.wake(); if (paused || !ui.keys || !noteForm.hidden) return false; ui.keys('Click'); return true; },
+});
+$('#prompt').addEventListener('click', () => { if (device.touch) press('KeyE'); }); addEventListener('pointerup', () => { if (device.touch) sound.wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { store(); sound.sleep(); if (device.touch && !paused && !ui.keys) pausedMenu(); } else if (lostView) location.reload(); else if (!paused) sound.wake(); });
+// Phones take the picture memory away from pages in the background. The story is saved, so start again from there.
+let lostView = false; renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lostView = true; if (!document.hidden) setTimeout(() => location.reload(), 400); });
 addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => held.clear());
-const resize = () => { const r = Math.min(devicePixelRatio, settings.quality ? 2 : 1.25); renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); air.size(Math.round(innerWidth * r), Math.round(innerHeight * r)); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+/** On phones and tablets the picture gets coarser when the game cannot keep up, and finer again when it can. */
+let ease = 1, slowFor = 0, drops = 0; const pace = { t: 0, n: 0 };
+function keepUp(dt: number) {
+  if (!LITE || document.hidden || dt > 0.5) return; pace.t += dt; if (++pace.n < 45) return; const f = pace.t / pace.n; pace.t = pace.n = 0; slowFor = Math.max(0, slowFor - 1);
+  if (f > 1 / 36 && ease > 0.5) { ease = Math.max(0.5, ease * 0.85); drops++; slowFor = 6 * drops; resize(); } else if (f < 1 / 54 && ease < 1 && !slowFor) { ease = Math.min(1, ease * 1.1); resize(); }
+}
+const resize = () => { const r = LITE ? Math.min(devicePixelRatio, Math.sqrt((settings.quality ? 2.2e6 : 1.1e6) / (innerWidth * innerHeight))) * ease : Math.min(devicePixelRatio, settings.quality ? 2 : 1.25); renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); air.size(Math.round(innerWidth * r), Math.round(innerHeight * r)); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect >= 1.2 ? 70 : Math.min(88, Math.atan(Math.tan(70 * Math.PI / 360) * Math.min(2, 1.2 / camera.aspect)) * 360 / Math.PI); camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); ui.onSettings = () => { resize(); controls.pointerSpeed = settings.speed; U.uMin.value = settings.bright ? 0.2 : 0; }; ui.apply();
 
 // ---- Caught, or frightened off
@@ -215,14 +236,14 @@ function dogStep(dt: number) {
 // ---- Frame
 const clock = new THREE.Timer(), tmp = new THREE.Vector3();
 function frame() {
-  clock.update(); const dt = Math.min(clock.getDelta(), 0.1), on = (...c: string[]) => +c.some(k => held.has(k)), stop = paused || ui.busy; U.uTime.value += dt; waiting.splice(0).forEach(r => r());
-  if (!paused) ui.step(dt); const w = where(), night = air.now.night;
+  clock.update(); keepUp(clock.getDelta()); const dt = Math.min(clock.getDelta(), 0.1), on = (...c: string[]) => +c.some(k => held.has(k)), stop = paused || ui.busy; U.uTime.value += dt; waiting.splice(0).forEach(r => r());
+  if (!paused) ui.step(dt); pad!.update({ stop, lamp: hasLamp(), lit, crouch: player.crouch, eyes: !modern() && !player.fly && !under(), free: mode === 'free', fly: player.fly }); const w = where(), night = air.now.night;
   if (mode === 'title') { const a = U.uTime.value * 0.012 + 2.45, c = [2, 8]; player.pos.set(c[0] + Math.cos(a) * 74, 8.5, c[1] + Math.sin(a) * 74); camera.position.copy(player.pos); camera.rotation.set(-0.015, Math.atan2(player.pos.x - c[0], player.pos.z - c[1]) + 0.3, 0); }
   else {
     // Turning and looking without a mouse. After looking up with the keys, your head levels as you walk on.
     const side = stop ? 0 : settings.strafe ? on('ArrowLeft') - on('ArrowRight') : on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight'), tip = stop ? 0 : on('KeyT') - on('KeyG'), ease = Math.min(1, dt * 11); turning += (side * 2.3 * settings.speed - turning) * ease; tipping += (tip * 1.4 * settings.speed - tipping) * ease; if (stop) turning = tipping = 0;
     if (tip) keyed = true; camera.rotation.y += turning * dt; camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x + tipping * dt)); if (keyed && !tip && !stop && on('KeyW', 'ArrowUp')) { camera.rotation.x *= Math.max(0, 1 - dt * 2.5); if (Math.abs(camera.rotation.x) < 0.01) keyed = false; }
-    const f = stop ? 0 : on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), s = stop ? 0 : player.fly ? (settings.strafe ? on('KeyD') - on('KeyA') : 0) : settings.strafe ? on('KeyD', 'KeyX') - on('KeyA', 'KeyZ') : on('KeyX') - on('KeyZ'), n = Math.hypot(f, s) || 1, v = (on('ShiftLeft', 'ShiftRight') ? 5.8 : 3.3) * (player.fly ? 4 : 1) / n, yaw = camera.rotation.y, x0 = player.pos.x, z0 = player.pos.z;
+    const f = stop ? 0 : on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + pad!.move.y, s = stop ? 0 : player.fly ? (settings.strafe ? on('KeyD') - on('KeyA') : 0) + pad!.move.x : settings.strafe ? on('KeyD', 'KeyX') - on('KeyA', 'KeyZ') : on('KeyX') - on('KeyZ') + pad!.move.x, n = Math.max(1, Math.hypot(f, s)), v = (on('ShiftLeft', 'ShiftRight') || pad!.run ? 5.8 : 3.3) * (player.fly ? 4 : 1) / n, yaw = camera.rotation.y, x0 = player.pos.x, z0 = player.pos.z;
     if (!paused) player.update(dt, (-Math.sin(yaw) * f + Math.cos(yaw) * s) * v, (-Math.cos(yaw) * f - Math.sin(yaw) * s) * v, !stop && !!on('Space'), stop ? 0 : (on('KeyE') - on('KeyZ')) * 14);
     const went = Math.hypot(player.pos.x - x0, player.pos.z - z0); if (player.grounded && went < 1) { bob += went; stride += went; if (stride > (player.h < 1 ? 0.7 : 1.05)) { stride = 0; sound.foot(w.place !== 'open' ? 'stone' : inside(player.pos.x, player.pos.z, ZONES[0].p) ? 'stone' : 'grass'); } }
     const eye = player.pos.y + player.eye; eyeY = Math.abs(eye - eyeY) > 1.8 ? eye : eyeY + (eye - eyeY) * Math.min(1, dt * 14); camera.position.set(player.pos.x, eyeY + (settings.calm ? 0 : Math.sin(bob * 6) * 0.022), player.pos.z);
