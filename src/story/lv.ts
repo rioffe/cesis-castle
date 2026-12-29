@@ -294,6 +294,7 @@ export const UI = {
   endStats: 'Atrastās mazās lietas: {n} no {m}.', again: 'Katrās beigās uz akmens paliek kas cits.',
   next: 'E', end: 'Beigas', thanks: 'Visiem, kas tur jebkad meklējuši dārgumus un gājuši mājās ar dubļainiem ceļiem.',
   touch: {
+    walk: 'Velc ar īkšķi šeit, lai ietu', look: 'Velc šeit, lai skatītos apkārt',
     home: 'Lai spēlētu pa visu ekrānu, pieskaries „Kopīgot”, tad „Pievienot sākuma ekrānam” un sāc spēli no turienes.',
     eyes: 'Acis', lamp: 'Laterna', crouch: 'Tupus', jump: 'Lēkt', up: 'Augšup', down: 'Lejup', fly: 'Lidot', book: 'Burtnīca', pause: 'Pauze', close: 'Aizvērt', skip: 'Izlaist', leave: 'Aiziet', open: 'Atvērt', fits: 'Sader', pin: 'Piespraust te atmiņu',
     duel: 'Pieskaries tai pusei, no kuras nāk nūja: pa kreisi, augšā vai pa labi', lock: 'Pieskaries virs skaitļa vai zem tā, lai grieztu ritenīti', match: 'Velc ar pirkstu un groz mūsu zīmējumu, līdz tas sader',
