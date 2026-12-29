@@ -70,6 +70,13 @@ describe('people are solid', () => {
   it('two friends who start at the same spot on your path both get going', () => {
     const c = southFrame.world(0, 0) as V2; for (const [x, z] of [[-2, 0], [2, 0], [0, 2], [0, -2], [1.4, -1.4]] as V2[]) { const p = new Party(c, SOUTH_IN.room.floor); p.trail.reset(p.you.pos, [x, z]); p.pals.forEach((f, i) => { f.put([c[0] + x * 0.9 + 0.25 - 0.5 * i, SOUTH_IN.room.floor, c[1] + z * 0.9]); p.crowd.of(f).lost = false; }); const a = SOUTH_IN.entrance.dir; p.go([1, 3, 5, 7, 9, 11].map(r => southFrame.world(Math.cos(a) * r, Math.sin(a) * r) as V2)).rest(3).check(`from ${x},${z}`); }
   });
+  it('friends run side by side on open ground, so that you see both', () => {
+    for (const v of [3.3, 5.8]) for (const bend of [0, 0.35]) {
+      const p = new Party([-36, 70]); p.rest(1); let a = -0.25, n = 0, side = 0, far = 0; const gaps: number[] = [];
+      for (let t = 0; t < 5; t += dt) { a += bend * dt; const x = Math.cos(a), z = Math.sin(a); p.tick(x * v, z * v); if (t < 2) continue; n++; const [l, r] = p.pals.map(f => { const dx = f.pos.x - p.you.pos.x, dz = f.pos.z - p.you.pos.z; far = Math.max(far, Math.hypot(dx, dz)); return Math.atan2(dx * z - dz * x, -(dx * x + dz * z)); }); gaps.push(Math.abs(l - r)); if (Math.abs(l - r) > 0.2 && Math.abs(l - r) < 1.1) side++; }
+      expect(side / n, `${v} m/s, bend ${bend}: ${gaps.filter((_, i) => i % 9 === 0).map(g => g.toFixed(2)).join(' ')}`).toBeGreaterThan(0.9); expect(far).toBeLessThan(6); p.rest(2).check('side by side');
+    }
+  });
   it('friends duck in the low crawl, and stand up again outside', () => {
     const I = SOUTH_IN, polar = (a: number, r: number) => southFrame.world(Math.cos(a) * r, Math.sin(a) * r) as V2, p = new Party(southFrame.world(0, 0) as V2, I.room.floor); p.rest(1); for (const f of p.pals) expect(f.low).toBeLessThan(0.05); p.you.crouch = true;
     const arc = Array.from({ length: 10 }, (_, i) => polar(I.crawl.from + 1.6 * i / 9, I.crawl.r)); let worst = 9; const tick = p.tick.bind(p); p.tick = (x, z) => { tick(x, z); for (const f of p.pals) { const h = bvh.raycastFirst(new THREE.Ray(f.pos.clone().setY(f.pos.y + 0.5), new THREE.Vector3(0, 1, 0)), THREE.DoubleSide); if (h) worst = Math.min(worst, h.distance + 0.5 - f.tall); } };

@@ -4,8 +4,9 @@ import { footing } from './terrain';
 import { Person, type Actor, type Trail } from './people';
 
 /** One person (or the dog) taking up room. */
-interface Member { who: Actor; r: number; legs: Player | null; crumbs: THREE.Vector3[]; side: number; plan: number; ang: number | null; push: THREE.Vector3; pressed: number; lost: boolean; from: THREE.Vector3; jam: number; /** Following, not waiting. */ off: boolean }
-const V = new THREE.Vector3(), Q = new THREE.Vector3(), Q2 = new THREE.Vector3(), HIGH = 1.4, NEAR = 0.12;
+interface Member { who: Actor; r: number; legs: Player | null; crumbs: THREE.Vector3[]; side: number; plan: number; ang: number | null; push: THREE.Vector3; pressed: number; lost: boolean; from: THREE.Vector3; jam: number; /** Following, not waiting. */ off: boolean; /** Which side of your path they keep to where there is room, and how far to that side they are now. */ lane: number; aside: number }
+const V = new THREE.Vector3(), Q = new THREE.Vector3(), Q2 = new THREE.Vector3(), HIGH = 1.4, NEAR = 0.12, ASIDE = 0.6;
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 const spin = (d: THREE.Vector3, a: number, out: THREE.Vector3) => out.set(d.x * Math.cos(a) - d.z * Math.sin(a), 0, d.x * Math.sin(a) + d.z * Math.cos(a));
 
 /** Keeps people out of each other. Walkers go round whoever is in the way or wait; friends make room when you walk at them. */
@@ -15,12 +16,12 @@ export class Crowd {
   /** `legs`: can find their own way over the ground, not just wait. */
   join(who: Actor, r: number, legs = true) {
     const feet = legs ? new Player(this.player.bvh, this.player.trees) : null; if (feet) { feet.tall = feet.h = 0.82; feet.crouch = true; feet.blocks = this.player.blocks; }
-    const m: Member = { who, r, legs: feet, crumbs: [], side: 1, plan: 0, ang: null, push: new THREE.Vector3(), pressed: 0, lost: false, from: new THREE.Vector3(), jam: 0, off: false };
+    const m: Member = { who, r, legs: feet, crumbs: [], side: 1, plan: 0, ang: null, push: new THREE.Vector3(), pressed: 0, lost: false, from: new THREE.Vector3(), jam: 0, off: false, lane: 0, aside: 0 };
     this.all.push(m); this.player.others.push({ pos: who.pos, r, on: () => who.group.visible }); who.crowd = this; if (who instanceof Person) who.soil = (x, y, z, dx, dz) => this.soil(x, y, z, dx, dz); return m;
   }
   /** What a foot would come down on here. */
   private soil(x: number, y: number, z: number, dx: number, dz: number) {
-    const { ray } = this, g = footing(x, y, z); ray.origin.set(x, y + 0.5, z); ray.direction.set(0, -1, 0); const h = this.player.bvh.raycastFirst(ray, THREE.DoubleSide), f = h ? y + 0.5 - h.distance : -99, at = Math.max(f, g); if (Math.abs(at - y) > 0.42) return { y, slope: 0 };
+    const { ray } = this, g = footing(x, y, z); ray.origin.set(x, y + 0.5, z); ray.direction.set(0, -1, 0); const h = this.player.bvh.raycastFirst(ray, THREE.DoubleSide), f = h ? y + 0.5 - h.distance : -99, at = Math.max(f, g); if (Math.abs(at - y) > 0.42) return { y, slope: 0, far: true };
     return { y: at, slope: f > g ? 0 : Math.max(-0.5, Math.min(0.5, Math.atan2(footing(x + dx * 0.14, y, z + dz * 0.14) - footing(x - dx * 0.06, y, z - dz * 0.06), 0.2))) };
   }
   of(who: Actor) { return this.all.find(m => m.who === who)!; }
@@ -73,7 +74,7 @@ export class Crowd {
   swap(who: Actor) { const m = this.of(who), a = who.pos.clone(), b = this.player.pos.clone(); who.put(b); m.crumbs = []; m.pressed = 0; m.ang = null; this.player.place(a.x, a.z, a.y); }
 
   /** Everyone who follows you has to find you again: you were just moved somewhere else. */
-  lose() { for (const m of this.all) { m.lost = true; m.crumbs = []; m.ang = null; m.pressed = 0; } }
+  lose() { for (const m of this.all) { m.lane = m.aside = 0; m.lost = true; m.crumbs = []; m.ang = null; m.pressed = 0; } }
   /** Stand somebody near you, on ground they can walk to from where you are, clear of everybody. */
   beside(who: Actor, yaw = 0) {
     const m = this.of(who), best = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), base = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); let top = -9;
@@ -91,15 +92,33 @@ export class Crowd {
     for (const s of who.pace > 0.4 ? [0, -0.25, -0.5, 0.3, 0.6, 0.9] : [0, -0.2, 0.3]) { if (s) { ray.origin.set(p.x, p.y + from, p.z); ray.direction.set(x * Math.sign(s), 0, z * Math.sign(s)); const h = bvh.raycastFirst(ray, THREE.DoubleSide); if (h && h.distance < Math.abs(s)) continue; } ray.origin.set(p.x + x * s, p.y + from, p.z + z * s); ray.direction.set(0, 1, 0); const h = bvh.raycastFirst(ray, THREE.DoubleSide); if (h) over = Math.min(over, h.distance + from); }
     who.over = over;
   }
+  /** The place `d` metres back along your path and `aside` to the right of it. */
+  private beam(trail: Trail, d: number, aside: number, out: THREE.Vector3) { const you = this.player.pos; trail.behind(you, Math.max(0, d - 0.5), A); trail.behind(you, d + 0.5, B); const x = A.x - B.x, z = A.z - B.z, l = Math.hypot(x, z) || 1; trail.behind(you, d, out); out.x -= z / l * aside; out.z += x / l * aside; return out; }
+  /** Is there level, open ground beside your path there? */
+  private roomy(trail: Trail, d: number, aside: number) {
+    this.beam(trail, d, 0, C); this.beam(trail, d, aside + Math.sign(aside) * 0.3, Q); const g = this.soil(Q.x, C.y, Q.z, 0, 1); if (g.far || Math.abs(g.y - C.y) > 0.35) return false; Q.y = g.y; if (!this.open(C, Q)) return false;
+    return this.player.trees.every(t => Math.hypot(t.x - Q.x, t.z - Q.z) > 0.55);
+  }
+  /** Two friends run beside each other where they can, so that you see both when you turn round; else one behind the other. */
+  private spread(m: Member, trail: Trail, back: number, dt: number) {
+    const p = m.who.pos, you = this.player.pos, d = trail.along(p, you, Math.abs(m.aside)); if (d === null) { m.aside = 0; return null; }
+    if (!m.lane) { const o = this.all.find(o => o !== m && o.lane && o.who.group.visible); trail.behind(you, Math.max(0, d - 0.5), A); trail.behind(you, d + 0.5, B); m.lane = o ? -o.lane : (p.x - B.x) * -(A.z - B.z) + (p.z - B.z) * (A.x - B.x) >= 0 ? 1 : -1; }
+    const want = m.lane * ASIDE, ok = [0.4, 1.2, 2].every(q => d - q < 0.3 || this.roomy(trail, d - q, want)), to = ok ? want : 0; m.aside += Math.max(-1.6 * dt, Math.min(1.6 * dt, to - m.aside)); return back - 0.7 * Math.max(0, back - 1.7) * Math.abs(m.aside) / ASIDE;
+  }
+  /** Where to head for in their lane: false if they had better keep to your very steps. */
+  private lead(m: Member, trail: Trail, back: number, out: THREE.Vector3): number | null | false {
+    const p = m.who.pos, you = this.player.pos; if (Math.abs(m.aside) < 0.08) return false; if (p.distanceTo(you) <= back + 0.2 && Math.abs(p.y - you.y) < 1) return null; const d = trail.along(p, you, Math.abs(m.aside)); if (d === null) return false; if (d <= back + 0.2) return null;
+    this.beam(trail, d - 0.45, m.aside, out); const g = this.soil(out.x, out.y, out.z, 0, 1); if (g.far) return false; out.y = g.y; return this.open(p, out) ? d - back : false;
+  }
   /** Walk with you, along the path you took. */
   follow(who: Actor, trail: Trail, back: number, yaw: number, dt: number) {
     const m = this.of(who), p = who.pos, you = this.player.pos; if (m.lost || p.distanceTo(you) > 14) { if (!this.beside(who, yaw)) return; } this.feel(m);
-    if (this.yield(who, dt)) return;
-    const next = trail.next(p, you, back, V, q => this.open(p, q)); if (next === null) { m.off = false; who.attend(you.x, you.z, dt); return; }
+    if (this.yield(who, dt)) return; back = this.spread(m, trail, back, dt) ?? back;
+    const ahead = () => { const l = this.lead(m, trail, back, V); return l === false ? trail.next(p, you, back, V, q => this.open(p, q)) : l; }, next = ahead(); if (next === null) { m.off = false; who.attend(you.x, you.z, dt); return; }
     // Set off when you are properly away, keep your pace, hurry when left behind, and slow down to arrive.
     if (!m.off && next < 0.35 && p.distanceTo(you) < back + 1.2) { who.attend(you.x, you.z, dt); return; } m.off = true; const yours = Math.min(6.2, this.player.wish.length()), most = Math.min(7.5, Math.max(next > 0.6 ? yours : 0, 0.5 + Math.sqrt(8.5 * Math.max(0, next)))) * (who instanceof Person ? 1 - 0.45 * who.low : 1);
     // Points on your path lie close together: what is left of a step goes on to the next one.
-    let rest = dt; for (let i = 0; i < 4 && rest > 1e-4; i++) { const d = p.distanceTo(V), part = Math.min(rest, Math.max(1e-3, d / Math.max(0.5, who.going))), was = Q2.copy(p); who.toward(V.clone(), most, part); rest -= part; if (was.distanceTo(p) < 1e-5 || trail.next(p, you, back, V, q => this.open(p, q)) === null) break; }
+    let rest = dt; for (let i = 0; i < 4 && rest > 1e-4; i++) { const d = p.distanceTo(V), part = Math.min(rest, Math.max(1e-3, d / Math.max(0.5, who.going))), was = Q2.copy(p); who.toward(V.clone(), most, part); rest -= part; if (was.distanceTo(p) < 1e-5 || ahead() === null) break; }
   }
   /** Stand at a post; step aside and come back. */
   stand(who: Actor, post: THREE.Vector3, dt: number) {

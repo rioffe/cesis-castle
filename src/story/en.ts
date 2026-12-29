@@ -307,6 +307,7 @@ export const CREDITS = [
   'Layout measured from the site plan by CesisCastle, Wikimedia Commons, CC BY-SA 4.0. Hill, pond, church and town © OpenStreetMap contributors, ODbL.',
   'History: Wikipedia (English and Latvian), medievalheritage.eu, ambermarks.com, Cēsīm 810, and the Cēsis Castle papers of Z. Apala and I. Dirveiks.',
   'Stone, ground, wood, cloth and skies: scans and photographs from Poly Haven, CC0. Trees grown with ez-tree by Daniel Greenheck, MIT licence.',
+  'Ilze’s and Andris’s walk and run: recordings of a real person from the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (zenodo.org/records/8127870), averaged and fitted to them. The way they stand, glance and blink: Humanoit, © 2026 Avetis Zakharyan and Humanoit contributors, MIT licence.',
   'People made with Humanoit. The Black Dog of Cēsis uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.',
 ];
 /** What was left in the chest, if not your best thing. */

@@ -316,5 +316,6 @@ export const CREDITS = [
   'План измерен по схеме замка автора CesisCastle, Wikimedia Commons, CC BY-SA 4.0. Холм, пруд, церковь и город © участники OpenStreetMap, ODbL.',
   'История: Википедия (на английском и латышском), medievalheritage.eu, ambermarks.com, Cēsīm 810 и труды З. Апалы и И. Дирвейкса о Цесисском замке.',
   'Камень, земля, дерево, ткань и небо: сканы и фотографии Poly Haven, CC0. Деревья выращены в ez-tree, автор Daniel Greenheck, лицензия MIT.',
+  'Походка и бег Илзе и Андриса: записи движений настоящего человека из набора 100STYLE (Ian Mason, Sebastian Starke, Taku Komura), CC BY 4.0 (zenodo.org/records/8127870), усреднены и подогнаны под них. То, как они стоят, смотрят и моргают: Humanoit, © 2026 Avetis Zakharyan and Humanoit contributors, лицензия MIT.',
   'Люди сделаны в Humanoit. The Black Dog of Cēsis uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.',
 ];

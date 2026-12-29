@@ -1,5 +1,5 @@
 // People made in Humanoit, from Riga Downhill (go_kart): the same models, faces and poses, dressed and aged here for this story.
-// Those models share one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. Vera is a grown woman made for this story (tools/vera.mjs), with her own face, movements and clothes. See public/art/people/LICENSE.txt.
+// Those models share one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. Vera, Ilze and Andris were made for this story (tools/humanoit.mjs), with their own faces, movements and clothes. See public/art/people/LICENSE.txt.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';

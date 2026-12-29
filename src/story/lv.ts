@@ -316,5 +316,6 @@ export const CREDITS = [
   'Izvietojums izmērīts pēc pils plāna, autors CesisCastle, Wikimedia Commons, CC BY-SA 4.0. Kalns, dīķis, baznīca un pilsēta © OpenStreetMap dalībnieki, ODbL.',
   'Vēsture: Vikipēdija (angļu un latviešu), medievalheritage.eu, ambermarks.com, Cēsīm 810 un Z. Apalas un I. Dirveika raksti par Cēsu pili.',
   'Akmens, zeme, koks, audums un debesis: skenējumi un fotogrāfijas no Poly Haven, CC0. Koki audzēti ar ez-tree, autors Daniel Greenheck, MIT licence.',
+  'Ilzes un Andra gaita un skrējiens: īsta cilvēka kustību ieraksti no datu kopas 100STYLE (Ian Mason, Sebastian Starke, Taku Komura), CC BY 4.0 (zenodo.org/records/8127870), vidējoti un pielāgoti viņiem. Tas, kā viņi stāv, skatās un mirkšķina: Humanoit, © 2026 Avetis Zakharyan and Humanoit contributors, MIT licence.',
   'Cilvēki veidoti ar Humanoit. The Black Dog of Cēsis uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.',
 ];
