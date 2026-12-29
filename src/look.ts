@@ -172,6 +172,10 @@ export function paper(o: Paper) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vW; varying float vUp; uniform float uTime, uEyes; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human ? 'varying vec3 vO; uniform mat4 uAt;' : k === 'body' ? 'varying vec3 vO;' : ''} ${stuff && k !== 'ground' && k !== 'bark' ? 'attribute float high;' : ''} ${k === 'ground' ? 'attribute vec4 blend; varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''} ${k === 'glass' ? 'varying vec3 vId;' : ''} ${o.fine ? 'varying vec3 vOut;' : ''}\n${o.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', o.place ? 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);' : '#include <beginnormal_vertex>')
+      .replace('#include <project_vertex>', o.ghost ? `#include <project_vertex>
+        { vec4 q = mvPosition; q.xyz *= max(0.5, 1.0 - 0.6 / max(length(q.xyz), 0.01)); q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w; } // drawn walls win over the rough old stone that would stick out of them` : '#include <project_vertex>')
+      .replace('#include <shadowmap_vertex>', o.ghost ? `worldPosition.xyz += inverseTransformDirection(transformedNormal, viewMatrix) * 0.6; // nor does it throw shadows on them
+#include <shadowmap_vertex>` : '#include <shadowmap_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         mat4 wm = modelMatrix;
         #ifdef USE_INSTANCING
@@ -243,6 +247,8 @@ export const MOODS: Record<Light, Mood> = {
 const VERT = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const DEPTH = 'uniform sampler2D tD; uniform vec2 nf, tan2; float z(vec2 p) { float d = texture2D(tD, p).x; return nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); } vec3 at(vec2 p) { float d = z(p); return vec3((p * 2.0 - 1.0) * tan2 * d, -d); }';
 type Uniforms = Record<string, { value: unknown }>;
+/** Half the width of the ground that gets sharp sun shadows, in metres. */
+const REACH = 105;
 /** The sky, lights and final picture, all blended from one mood to the next. */
 export class Atmosphere {
   sun = new THREE.DirectionalLight('#fff', 1); private hemi = new THREE.HemisphereLight('#fff', '#000', 1); private fill = new THREE.HemisphereLight('#dbe6ee', '#000', 0.5);
@@ -253,7 +259,7 @@ export class Atmosphere {
   private shown: Light | null = null; private hung: { sA?: Light; sB?: Light } = {}; private skyK = 0; private black: THREE.DataTexture;
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, shadow = LITE ? 2048 : 4096) {
     const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(shadow, shadow); s.shadow.bias = -0.0005; s.shadow.normalBias = 0.07; s.shadow.radius = 2.2;
-    Object.assign(s.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 1, far: 420 }); this.fill.position.set(50, 25, -30); renderer.shadowMap.autoUpdate = false;
+    Object.assign(s.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 460 }); this.fill.position.set(50, 25, -30); renderer.shadowMap.autoUpdate = false;
     scene.add(s, s.target, this.hemi, this.fill); scene.fog = new THREE.Fog('#fff', 100, 400);
     this.black = new THREE.DataTexture(new Uint8Array([120, 130, 150, 255]), 1, 1); this.black.needsUpdate = true; U.sA.value = U.sB.value = this.black;
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sA: U.sA, sB: U.sB, sMix: U.sMix, sRot: U.sRot, sLit: U.sLit, sTone: U.sTone, t: U.uTime, uEyes: U.uEyes, dir: U.uSunD, sun: U.uSunC, stars: { value: 0 }, haze: { value: new THREE.Color() } },
@@ -320,8 +326,9 @@ export class Atmosphere {
     for (const [key, v] of Object.entries(m)) if (typeof v === 'number') n[key] = (n[key] as number) + (v - (n[key] as number)) * k; else if (typeof v === 'string') n[key] = '#' + a.set(n[key] as string).lerp(b.set(v), k).getHexString();
     this.dir.lerp(new THREE.Vector3(...m.dir), k); this.apply(); this.hang(dt);
     this.open += ((indoors ? 0 : 1) - this.open) * Math.min(1, dt * 1.5); this.renderer.toneMappingExposure = (0.9 + 0.75 * (1 - this.open)) * this.now.expo; // eyes get used to the dark
-    // Move the shadow area in steps so its edges do not shimmer.
-    this.sun.target.position.set(Math.round(at.x / 10) * 10, 0, Math.round(at.z / 10) * 10); this.sun.position.copy(this.sun.target.position).add(U.uSunD.value.clone().multiplyScalar(190)); this.dome.position.copy(at);
+    // The castle always lies in the shadow area. From far away the area comes along with you, by whole dots of its picture, so that no shadow stirs.
+    { const c = this.sun.target.position, far = Math.hypot(at.x, at.z), k = Math.max(0, far - 25) / Math.max(far, 1) * 0.62, z = U.uSunD.value, x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), dot = 2 * REACH / this.sun.shadow.mapSize.x; c.set(at.x * k, 0, at.z * k); const p = c.dot(x), q = c.dot(y); c.addScaledVector(x, Math.round(p / dot) * dot - p).addScaledVector(y, Math.round(q / dot) * dot - q); }
+    this.sun.position.copy(this.sun.target.position).add(U.uSunD.value.clone().multiplyScalar(190)); this.dome.position.copy(at);
     this.rain.visible = this.now.rain > 0.05 && !indoors; (this.rain.material as THREE.LineBasicMaterial).opacity = 0.2 * this.now.rain; this.rain.position.set(at.x, at.y - 3 - (U.uTime.value * 11) % 4, at.z);
   }
   private apply() {

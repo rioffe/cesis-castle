@@ -8,14 +8,15 @@ const lantern = G.camera.children[0]; let flame; { let s = G.camera; while (s.pa
 const all = { ...G.cast, dog: G.dog }; let cur = null, o = null, expo = 1;
 const place = () => { const c = G.camera, s = o.shake * 0.006, t = K.t; c.position.set(o.at[0] + s * n(t, 1), o.at[1] + s * n(t, 4), o.at[2] + s * n(t, 7)); c.lookAt(o.to[0] + 2 * s * n(t, 2), o.to[1] + 2 * s * n(t, 5), o.to[2] + 2 * s * n(t, 8)); if (c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); }, n = (t, k) => Math.sin(t * 2.1 + k) * 0.6 + Math.sin(t * 4.7 + k * 1.7) * 0.4;
 const step0 = G.air.step.bind(G.air), render0 = G.air.render.bind(G.air), tick0 = G.world.tick;
-G.world.tick = (at, fine) => tick0(cur ? { x: o.at[0], y: o.at[1], z: o.at[2] } : at, true);
+let mid = null; // how finely each tree is drawn is settled once for a shot, from half way through it: a tree that changes in the picture is seen to jump
+G.world.tick = (at, fine) => tick0(cur && mid ? mid : at, true);
 G.air.step = (dt, at, indoors) => { if (cur) { place(); dress(); at = G.camera.position; G.air.now.expo = expo * (o.gain ?? 1); } step0(dt, at, indoors); };
 G.air.render = c => { if (cur) { place(); dress(); G.air.fear = 0; G.air.fade = o.fade ?? 0; } render0(c); };
 /** What the game would decide from the player's own doings, decided by the shot instead. */
 function dress() {
   const e = o.eyes ?? 0, L = o.lamp ?? 0, t = K.t; G.U.uEyes.value = e; G.world.imagined.visible = e > 0.02; G.world.dig.visible = e < 0.6;
   lantern.visible = !!o.hold && e < 0.5; lantern.userData.cover.visible = L < 0.05; lantern.userData.wick.visible = L >= 0.05; lantern.rotation.z = Math.sin(t * 1.7) * 0.03 + Math.sin(t * 5) * 0.02;
-  flame.position.set(0.1, -0.1, -0.05).applyMatrix4(G.camera.matrixWorld); flame.intensity = L * 2.5 * (1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - e); flame.color.set('#ffc283');
+  /* o.flame: the lantern has been set down there */ if (o.flame) flame.position.set(...o.flame); else flame.position.set(0.1, -0.1, -0.05).applyMatrix4(G.camera.matrixWorld); flame.intensity = L * 2.5 * (1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - e); flame.color.set('#ffc283');
   if (cur.stage) for (const id of cur.stage) G.world.stage[id].visible = id !== 'windowEyes' || K.t - cur.t0 > 1.2; for (const f of Object.values(G.world.finds)) f.visible = false;
 }
 function go(t, dt) { // t: seconds into the shot
@@ -24,7 +25,7 @@ function go(t, dt) { // t: seconds into the shot
 }
 let fps = 60;
 export async function begin(i, rate) {
-  fps = rate; const s = cur = shots[i]; s.t0 = 100 + s.a; K.seed(i + 1); K.on = false; o = { cast: all, at: [0, 5, 0], to: [0, 0, 1], fov: 50, shake: 0 }; s.move(o, 0, 0, 0); await wait(120); K.on = true; K.t = s.t0 - 4; for (let k = 0; k < 40 && !K.next; k++) await wait(50);
+  fps = rate; const s = cur = shots[i]; s.t0 = 100 + s.a; K.seed(i + 1); K.on = false; o = { cast: all, at: [0, 5, 0], to: [0, 0, 1], fov: 50, shake: 0 }; s.move(o, (s.b - s.a) / 2, 0.5, 0); mid = G.camera.position.clone().set(...o.at); s.move(o, 0, 0, 0); await wait(120); K.on = true; K.t = s.t0 - 4; for (let k = 0; k < 40 && !K.next; k++) await wait(50);
   G.setMode('free'); G.arrange(true); G.air.to(s.light, true); expo = G.air.now.expo; for (const [id, a] of Object.entries(all)) { a.group.visible = (s.cast ?? []).includes(id) || (id === 'dog' && !!s.dog); a.talking = false; a.gaze = null; if (a.swing) a.swing(null); if ('over' in a) a.over = 9; }
   for (const id of ['windowEyes', 'stairEyes', 'letter']) G.world.stage[id].visible = false; G.U.uTime.value = s.t0; go(0, 0); for (let k = 0; k < 5; k++) { await wait(200); go(0, 0); }
   // Four seconds before the shot, for the eyes to get used to the dark and the people to settle

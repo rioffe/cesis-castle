@@ -14,7 +14,9 @@ import { Atmosphere, U, useArt } from './look';
 import { loadArt, loadSky } from './art';
 import { buildScene, glint } from './scene';
 import { loadPeople } from './humanoit';
-import { Person, Dog, Watch, Trail, OUTFITS } from './people';
+import { Person, Watch, Trail, OUTFITS } from './people';
+import { Dog, eyesInTheDark } from './dog';
+import { lantern as makeLantern } from './lantern';
 import { Crowd } from './crowd';
 import { SHED_ROUND, MUSEUM_ROUND, inMuseum, g3 } from './rounds';
 import { Sound, type Place } from './audio';
@@ -49,14 +51,13 @@ const crowd = new Crowd(player); for (const a of [cast.f1, cast.f2]) crowd.join(
 const caretaker = new Watch(cast.care, SHED_ROUND, bvh, 12), attendant = new Watch(cast.att, MUSEUM_ROUND, bvh, 9);
 
 // ---- Lantern
-const lantern = new THREE.Group(), flame = new THREE.PointLight('#ffc283', 0, 16, 1.15), lampParts = new THREE.Group(); scene.add(flame);
+const watching: Record<string, (open: number) => void> = { windowEyes: eyesInTheDark(stage.windowEyes, 9.5, 0.15, 0.56), stairEyes: eyesInTheDark(stage.stairEyes, 1.7, 0.085) };
+const lantern = new THREE.Group(), flame = new THREE.PointLight('#ffc283', 0, 16, 1.15), lamp0 = makeLantern(renderer); scene.add(flame);
 {
-  const iron = new THREE.MeshStandardMaterial({ color: '#77695a', roughness: 0.45, metalness: 0.25 }), part = (g: THREE.BufferGeometry, y: number, m: THREE.Material = iron, to = lampParts) => { const o = new THREE.Mesh(g, m); o.position.y = y; to.add(o); return o; };
-  part(new THREE.CylinderGeometry(0.045, 0.05, 0.02, 8), -0.075); part(new THREE.ConeGeometry(0.052, 0.04, 8), 0.085); part(new THREE.TorusGeometry(0.03, 0.004, 5, 14), 0.125);
-  for (let i = 0; i < 4; i++) { const o = part(new THREE.BoxGeometry(0.006, 0.14, 0.006), 0), a = i * Math.PI / 2 + 0.6; o.position.set(Math.cos(a) * 0.042, 0, Math.sin(a) * 0.042); }
-  part(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 8), -0.04, new THREE.MeshBasicMaterial({ color: '#e9d9b0' }));
-  const wick = part(new THREE.SphereGeometry(0.012, 8, 8).scale(1, 2, 1), 0.012, new THREE.MeshBasicMaterial({ color: '#fff0c0' })), cover = part(new THREE.CylinderGeometry(0.05, 0.055, 0.15, 24), 0.005, new THREE.MeshStandardMaterial({ color: '#6d5f50', roughness: 0.5, metalness: 0.2 }));
-  const warm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint('#ffb45a'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); warm.scale.setScalar(0.2); warm.position.z = 0.03; wick.add(warm); lampParts.scale.setScalar(0.72); lantern.add(lampParts); lantern.position.set(0.29, -0.25, -0.5); camera.add(lantern); lantern.userData = { wick, cover };
+  const warm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint('#ffb45a'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); warm.scale.setScalar(0.24); warm.position.set(0, -0.024, 0.06); warm.material.opacity = 0.3; lamp0.wick.add(warm);
+  lamp0.group.scale.setScalar(0.62); lantern.add(lamp0.group); lantern.position.set(0.28, -0.25, -0.5); camera.add(lantern); lantern.userData = { wick: lamp0.wick, cover: lamp0.cover };
+  // Another like it hangs in the caretaker's shed until somebody borrows it
+  const other = makeLantern(renderer); other.wick.visible = other.cover.visible = false; other.light(0.35, false); other.group.position.copy(stage.lantern.position); other.group.visible = stage.lantern.visible; other.group.traverse(o => { if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.remove(stage.lantern); scene.add(other.group); stage.lantern = other.group;
 }
 let lit = false;
 
@@ -141,7 +142,7 @@ const deeds: Deed[] = [
   { id: 'chest', at: () => SPOT.chest, r: 2.6, when: story('chest'), act: async () => { const c = await talk('chest') ?? 'best'; save!.left = c; sound.play('open'); await talk('chestOpen'); await event('chest'); } },
   { id: 'exit', at: () => SPOT.exit, r: 2.6, when: () => is('out') || mode === 'free', act: async () => { if (mode === 'free') { await blink(() => put(SPOT.out, [SPOT.out[0] - 9, SPOT.out[2] - 3])); return; } sound.play('stones'); await talk('exit'); await event('use:exit'); } },
   { id: 'caveShut', at: () => SPOT.mouth, r: 3, when: () => mode === 'story' && !!step() && step()!.ch !== 5, act: () => ui.think(THOUGHT.caveShut) },
-  { id: 'again', at: () => SPOT.carving, r: 2, when: story('again'), act: tell('again', 'use:again') }, { id: 'dog', at: () => head(dog.pos, 0.4), r: 2.8, when: story('last'), act: async () => { dog.look = true; sound.play('whine'); await talk('last'); await event('use:dog'); } },
+  { id: 'again', at: () => SPOT.carving, r: 2, when: story('again'), act: tell('again', 'use:again') }, { id: 'dog', at: () => head(dog.pos, 0.4), r: 2.8, when: story('last'), act: async () => { sound.play('whine'); await talk('last'); await event('use:dog'); } },
 ];
 ui.left = () => LEFT[save?.left ?? 'best'] ?? own('best', ui.names.best);
 const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint('#ffd9a0'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); scene.add(spark);
@@ -244,7 +245,7 @@ function watchFor() {
 /** The dog shows the way out, waiting at each corner. */
 const way: V3[] = [[SPOT.den[0], SPOT.den[1], SPOT.den[2]], [PASSAGE.rooms[2].from[0], -12.9, PASSAGE.rooms[2].from[1]], ...PASSAGE.path.slice(4).map(([x, z, y]): V3 => [x, y, z])];
 function dogStep(dt: number) {
-  if (!dog.group.visible) return; const far = dog.pos.distanceTo(player.pos);
+  if (!dog.group.visible) return; const far = dog.pos.distanceTo(player.pos); dog.from(far);
   if (is('out')) { const t = way[leadAt]; if (far < 6 && dog.toward({ x: t[0], y: t[1], z: t[2] }, 2.6, dt) < 0.2 && leadAt < way.length - 1) leadAt++; if (far >= 6) dog.face(player.pos.x, player.pos.z, 0.05); dog.wag = 0.3; dog.soften(0.5); } else if (is('hill')) dog.soften(1); else if (is('last')) { dog.soften(1); dog.want = far < 9 ? -0.5 : 0; } else if (past('calm')) dog.soften(0.5);
   if (is('calm') || is('hound')) { dog.face(player.pos.x, player.pos.z, 0.03); if (is('calm') && far < 6 && (near2 -= dt) < 0) { near2 = 7; sound.play(lit || save?.gold ? 'growl' : 'breath'); } } dog.tick(dt);
 }
@@ -270,7 +271,7 @@ function frame() {
   // Knights' eyes: only where the game was played, and never in the tunnel
   eyesHeld = !stop && !!on('KeyQ') && !under() && mode !== 'title' && !player.fly && !modern(); const want = eyesHeld || forced ? 1 : 0; if (want && eyes === 0) sound.play('eyesOn'); if (!want && eyes === 1) sound.play('eyesOff'); eyes = Math.max(0, Math.min(1, eyes + (want ? dt : -dt) * 1.9)); U.uEyes.value = eyes; world.imagined.visible = eyes > 0.02; world.dig.visible = !modern() && eyes < 0.6; if (mode === 'story') stage.archStones.visible = (idx() <= stepIndex('stones') || modern()) && eyes < 0.5;
   // Lantern, carried in the right hand, with an uneven flame
-  const t = U.uTime.value, lamp = hasLamp() && mode !== 'title', L = lit && lamp; lantern.visible = lamp && !modern() && eyes < 0.5; shutters += ((L ? 1 : 0) - shutters) * Math.min(1, dt * 9); lantern.userData.cover.visible = !L; lantern.userData.wick.visible = L; lantern.rotation.z = settings.calm ? 0 : Math.sin(t * 1.7) * 0.03 + Math.sin(bob * 6) * 0.03;
+  const t = U.uTime.value, lamp = hasLamp() && mode !== 'title', L = lit && lamp; lantern.visible = lamp && !modern() && eyes < 0.5; shutters += ((L ? 1 : 0) - shutters) * Math.min(1, dt * 9); lantern.userData.cover.visible = !L; lantern.userData.wick.visible = L; lamp0.light(U.uUnder.value ? 0 : (1 - night) * (w.indoors ? 0.3 : 0.75), lantern.userData.wick.visible); lantern.rotation.z = settings.calm ? 0 : Math.sin(t * 1.7) * 0.03 + Math.sin(bob * 6) * 0.03;
   camera.updateMatrixWorld(); flame.position.set(0.1, -0.1, -0.05).applyMatrix4(camera.matrixWorld); flame.color.set(modern() ? '#eaf2ff' : '#ffc283'); flame.intensity = shutters * 2.5 * (modern() ? 1 : 1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - eyes);
   U.uUnder.value = mode !== 'title' && under() ? 1 : 0;
   // People
@@ -291,7 +292,7 @@ function frame() {
   air.fear += ((mode === 'story' ? Math.max(0, 1 - courage * 1.7) : 0) - air.fear) * Math.min(1, dt * 3);
   // Small finds: they show best with the lantern covered
   const shade = w.dark && !L ? 1 : 0; for (const [id, g] of Object.entries(world.finds)) { if (!g.visible) continue; const l = g.position.distanceTo(camera.position), m = (g.children[1] as THREE.Sprite).material; m.opacity = l > 16 ? 0 : (0.35 + 0.65 * shade) * (0.5 + 0.5 * Math.sin(t * 2.2 + g.position.x)) * Math.min(1, (16 - l) / 6); if (l < 1.9 && !stop && mode === 'story') { g.visible = false; save!.finds.push(id); store(); courage = Math.min(1, courage + 0.3); sound.play('coin'); ui.think(`${FINDS[id][0]}. ${FINDS[id][1]}`, 5); } }
-  ((stage.mould as THREE.Points).material as THREE.PointsMaterial).opacity = U.uUnder.value ? (1 - shutters) * 0.8 : 0; for (const id of ['windowEyes', 'stairEyes']) if (stage[id].visible) { stage[id].lookAt(camera.position); const b = (t * 0.31 + 0.2) % 1; stage[id].scale.set(1, b < 0.05 ? 0.1 : 1, 1); }
+  ((stage.mould as THREE.Points).material as THREE.PointsMaterial).opacity = U.uUnder.value ? (1 - shutters) * 0.8 : 0; for (const id of ['windowEyes', 'stairEyes']) if (stage[id].visible) { stage[id].lookAt(camera.position); const b = (t * 0.31 + 0.2) % 1; watching[id](0.92 * (b < 0.05 ? 1 - Math.sin(b / 0.05 * Math.PI) : 1)); }
   // Crouch hint, in the wall passage
   if (!stop && mode !== 'title' && player.h > 1 && flat(TOWERS.south.c) < 5 && Math.hypot(player.pos.x - crawlAt(S.crawl.from)[0], player.pos.z - crawlAt(S.crawl.from)[2]) < 2.6 && (lowWarn -= dt) < 0) { lowWarn = 8; ui.think(THOUGHT.crouch); }
   if (!stop && mode !== 'title') aim(); else { ui.prompt(''); spark.visible = false; }

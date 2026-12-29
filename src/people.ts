@@ -3,7 +3,7 @@ import type { MeshBVH } from 'three-mesh-bvh';
 import { Paint } from './props';
 import { Frame } from './solid';
 import { paper } from './look';
-import { Clay, CLOTH, HAIR, HARD } from './sculpt';
+import { Clay, CLOTH, HARD } from './sculpt';
 import { Figure, hasPerson, type Look, type Pose } from './humanoit';
 import { Eyes, idle, stride } from './alive';
 import { strawHat } from './hat';
@@ -28,7 +28,6 @@ export const OUTFITS: Record<string, Outfit> = {
   rest: { who: 'juris', h: 1.79, head: 0.94, torso: 0.84, limbs: 0.88, shoulders: 0.8, age: 0.3, stubble: 0.45, blush: 0.3, tone: '#f3dcc8', face: { jaw: 0.05, long: 0.11, chin: 0.004, nose: [0.08, -0.001, 0.002, 0.003], eyes: [0.96, 0, -0.03], brows: [-0.002, 0.0005] }, top: '#cf6420', pattern: 3, legs: '#5a6070', denim: true, shoes: '#7a5a38', hat: [0.1, -0.04], cap: 'helmet' },
 };
 
-function ember() { const k = document.createElement('canvas'); k.width = k.height = 32; const x = k.getContext('2d')!, g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#ff7a4a'); g.addColorStop(0.35, '#ff2a1260'); g.addColorStop(1, '#ff2a1200'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(k); }
 /** Moves toward a wanted angle by the short way round. */
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 /** Somebody made of a few simple limbs. Faces +Z when unturned. */
@@ -128,32 +127,6 @@ const CAPS: Record<'flat' | 'sun' | 'helmet', () => THREE.BufferGeometry> = {
   flat: () => new Clay().in('#5a5c50', CLOTH).egg([0, 0.078, -0.02], [0.1, 0.046, 0.112], 0.02).egg([0, 0.066, 0.02], [0.088, 0.032, 0.09], 0.03).egg([0, 0.056, 0.088], [0.06, 0.006, 0.05], 0.012).geometry(0.0062),
   helmet: () => new Clay().in('#e8e5dc', HARD).egg([0, 0.07, -0.012], [0.092, 0.085, 0.106], 0.02).egg([0, 0.062, 0.078], [0.09, 0.012, 0.045], 0.02).egg([0, -0.045, 0], [0.13, 0.1, 0.15], 0.01, true).geometry(0.0062),
 };
-export class Dog extends Actor {
-  private body = new THREE.Group(); private head = new THREE.Group(); private tail = new THREE.Group(); private eyes = new THREE.MeshBasicMaterial({ color: '#ff3018', fog: false }); private pose = 0; private glow = new THREE.SpriteMaterial({ map: ember(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); private fur: ReturnType<typeof paper>;
-  mood: 'sit' | 'stand' | 'lie' = 'sit'; wag = 0; calm = 0;
-  constructor() {
-    super(); const c = '#131215', m = this.fur = paper({ vertex: true, kind: 'body' }), add = (p: Clay, to: THREE.Object3D, cell = 0.014) => { const o = new THREE.Mesh(p.geometry(cell), m); o.castShadow = o.receiveShadow = true; to.add(o); }, fur = () => new Clay().in(c, HAIR);
-    add(fur().egg([0, -0.01, 0.24], [0.165, 0.225, 0.24]).limb([0, 0.02, 0.2], [0, 0.03, -0.32], 0.17, 0.135, 0.08).egg([0, 0.0, -0.34], [0.14, 0.17, 0.17], 0.08).limb([0, 0.07, 0.34], [0, 0.34, 0.56], 0.15, 0.1, 0.1).egg([-0.115, -0.02, 0.29], [0.07, 0.16, 0.1], 0.06).egg([0.115, -0.02, 0.29], [0.07, 0.16, 0.1], 0.06), this.body);
-    const h = fur().egg([0, 0.01, -0.01], [0.098, 0.092, 0.115]).limb([0, -0.015, 0.07], [0, -0.035, 0.235], 0.063, 0.045, 0.04).limb([0, -0.06, 0.05], [0, -0.078, 0.2], 0.04, 0.028, 0.02).egg([-0.045, 0.058, 0.07], [0.028, 0.017, 0.03], 0.02).egg([0.045, 0.058, 0.07], [0.028, 0.017, 0.03], 0.02);
-    for (const s of [-1, 1]) h.limb([s * 0.075, 0.075, -0.03], [s * 0.125, 0.0, -0.015], 0.032, 0.03, 0.015, 0.5).limb([s * 0.125, 0.0, -0.015], [s * 0.128, -0.07, 0.0], 0.03, 0.016, 0.02, 0.5).egg([s * 0.047, 0.036, 0.112], [0.017, 0.012, 0.014], 0.012, true); h.in('#050506', HARD).egg([0, -0.012, 0.275], [0.026, 0.02, 0.018], 0.008); add(h, this.head, 0.0085);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 14, 10), this.eyes); e.position.set(s * 0.045, 0.036, 0.094); const h = new THREE.Sprite(this.glow); h.position.copy(e.position).setZ(0.12); h.scale.setScalar(0.17); this.head.add(e, h); }
-    this.head.position.set(0, 0.4, 0.64); this.body.add(this.head); add(fur().limb([0, 0, 0], [0, 0.03, -0.24], 0.042, 0.04, 0.03).limb([0, 0.03, -0.24], [0, 0.13, -0.48], 0.04, 0.012, 0.04), this.tail); this.tail.position.set(0, 0.06, -0.46); this.body.add(this.tail);
-    for (const [x, z] of [[-0.1, 0.3], [0.1, 0.3], [0.1, -0.36], [-0.1, -0.36]]) { const l = new THREE.Group(), back = z < 0; l.position.set(x, 0.74, z); const p = fur(); if (back) p.egg([0, -0.06, 0.02], [0.062, 0.17, 0.115]).limb([0, -0.18, 0.04], [0, -0.42, -0.07], 0.06, 0.034, 0.05).limb([0, -0.42, -0.07], [0, -0.68, 0.0], 0.034, 0.03, 0.03); else p.limb([0, 0.02, 0], [0, -0.36, -0.015], 0.066, 0.042, 0.05).limb([0, -0.36, -0.015], [0, -0.68, 0.01], 0.04, 0.032, 0.03); p.egg([0, -0.705, 0.045], [0.044, 0.034, 0.065], 0.03); for (const t of [-1, 0, 1]) p.egg([t * 0.024, -0.712, 0.092], [0.015, 0.022, 0.026], 0.008); add(p, l); this.group.add(l); this.limbs.push(l); }
-    this.group.add(this.body);
-  }
-  /** 0: burning eyes, 1: brown ones. */
-  soften(k: number) { this.calm += (k - this.calm) * 0.02; this.eyes.color.set('#ff3018').lerp(new THREE.Color('#5a3416'), this.calm); this.glow.opacity = Math.max(0, 1 - this.calm * 1.6); this.fur.color.setScalar(1 + this.calm * 1.6); }
-  override tick(dt: number) {
-    super.tick(dt); const want = this.mood === 'stand' || this.speed > 0.4 ? 0 : this.mood === 'sit' ? 1 : 2; this.pose += Math.sign(want - this.pose) * Math.min(Math.abs(want - this.pose), dt * 1.4);
-    const s = Math.max(0, 1 - Math.abs(this.pose - 1)), l = Math.max(0, this.pose - 1), b = this.body, t = performance.now() / 1000;
-    // Sitting: chest up on straight front legs, haunches down. Lying: flat, front legs stretched forward.
-    b.position.set(0, 0.8 - 0.2 * s - 0.56 * l + 0.008 * Math.sin(t * 2), -0.05 * s); b.rotation.x = -0.75 * s; this.head.rotation.x += (0.75 * s + 0.1 * l + (this.want ?? 0) - this.head.rotation.x) * Math.min(1, dt * 3);
-    const [f0, f1, b0, b1] = this.limbs; for (const f of [f0, f1]) { f.position.set(f.position.x, 0.74 - 0.62 * l, 0.3 - 0.12 * s); if (l > 0) f.rotation.x = -1.52 * l; } for (const h of [b0, b1]) { h.position.set(h.position.x, 0.74 - 0.62 * Math.min(1, s + l), -0.36 + 0.02 * s - 0.08 * l); if (s + l > 0.01) h.rotation.x = -1.5 * Math.min(1, s + l); h.scale.y = 1 - 0.4 * Math.min(1, s + l); }
-    this.tail.rotation.set(-0.7 - 0.3 * s, Math.sin(t * 9) * 0.6 * this.wag, 0);
-  }
-  want?: number; look = false;
-}
-
 /** A grown-up walking a regular round. Pure enough to test. */
 export class Watch {
   seen = 0; private leg = 0; private wait = 0; private ray = new THREE.Ray();

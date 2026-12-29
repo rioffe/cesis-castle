@@ -1,0 +1,60 @@
+// What Anna left in the tower: a sheet of rag paper folded small, a ribbon that was once red, and a cornflower that was once blue.
+import * as THREE from 'three';
+import { paper } from './look';
+
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, W = 0.21, H = 0.135;
+const draw = (w: number, h: number, d: (x: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; d(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
+
+/** A line in the old German hand: steep, pointed strokes, with a loop thrown up or down now and then. */
+function script(x: CanvasRenderingContext2D, x0: number, y: number, to: number, s: number) {
+  let p = x0; const slope = (rnd() - 0.5) * 0.02;
+  while (p < to) {
+    const letters = 2 + (rnd() * 7 | 0); let b = y + (p - x0) * slope; x.globalAlpha = 0.62 + rnd() * 0.3; x.lineWidth = s * (0.085 + rnd() * 0.05); x.beginPath(); x.moveTo(p - s * 0.3, b - s * 0.1);
+    for (let i = 0; i < letters; i++) {
+      const h = s * (0.75 + rnd() * 0.4), w = s * (0.34 + rnd() * 0.3), kind = rnd(); b += (rnd() - 0.5) * s * 0.06;
+      if (kind < 0.17) { x.bezierCurveTo(p + w, b - h, p + w * 2, b - h * 2.9, p + w * 1.2, b - h * 2.7); x.bezierCurveTo(p + w * 0.6, b - h * 2.4, p + w * 0.5, b - h * 0.6, p + w * 0.9, b); }
+      else if (kind < 0.3) { x.quadraticCurveTo(p + w * 0.5, b - h * 1.1, p + w, b - h); x.bezierCurveTo(p + w * 0.8, b + h * 0.6, p + w * 0.2, b + h * 1.9, p - w * 0.3, b + h * 1.5); x.quadraticCurveTo(p + w * 0.1, b + h * 0.6, p + w * 1.2, b); }
+      else if (kind < 0.48) { x.bezierCurveTo(p - w * 0.1, b - h, p + w * 0.9, b - h * 1.2, p + w, b - h * 0.6); x.bezierCurveTo(p + w, b + h * 0.1, p + w * 0.1, b + h * 0.1, p + w * 0.2, b - h * 0.5); x.quadraticCurveTo(p + w * 0.8, b - h * 0.9, p + w * 1.3, b - h * 0.1); p += w * 0.3; }
+      else for (let n = kind < 0.75 ? 1 : 2; n; n--) { x.quadraticCurveTo(p + w * 0.6, b - h * 0.7, p + w * 0.9, b - h); x.quadraticCurveTo(p + w * 0.65, b - h * 0.2, p + w * 0.95, b); p += w * 0.8; }
+      p += w;
+    }
+    x.quadraticCurveTo(p + s * 0.3, b, p + s * 0.5, b - s * 0.3); x.stroke(); p += s * (1 + rnd() * 0.5);
+  }
+  x.globalAlpha = 1;
+}
+const sheet = (d: (x: CanvasRenderingContext2D) => void, tone: string) => draw(1536, 1024, x => {
+  x.fillStyle = tone; x.fillRect(0, 0, 1536, 1024); for (let i = 0; i < 2600; i++) { x.globalAlpha = 0.05 + rnd() * 0.1; x.strokeStyle = rnd() < 0.5 ? '#8a6a3e' : '#fff8e2'; x.lineWidth = 0.6 + rnd() * 1.2; const a = rnd() * 1536, b = rnd() * 1024, t = rnd() * 7; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + Math.cos(t) * 12, b + Math.sin(t) * 12, a + Math.cos(t + 0.5) * 26, b + Math.sin(t + 0.5) * 26); x.stroke(); }
+  x.globalAlpha = 0.05; x.strokeStyle = '#6e5026'; x.lineWidth = 1.5; for (let i = 0; i < 64; i++) { x.beginPath(); x.moveTo(0, i * 16); x.lineTo(1536, i * 16 + 3); x.stroke(); }
+  for (let i = 0; i < 16; i++) { const a = rnd() * 1536, b = rnd() * 1024, R = 40 + rnd() * 190, g = x.createRadialGradient(a, b, R * 0.5, a, b, R); g.addColorStop(0, '#a8773300'); g.addColorStop(0.86, '#a8773350'); g.addColorStop(1, '#a8773300'); x.globalAlpha = 0.25 + rnd() * 0.45; x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2); }
+  x.globalAlpha = 1; d(x); for (let i = 0; i < 110; i++) { x.globalAlpha = 0.06 + rnd() * 0.2; x.fillStyle = '#6b4319'; x.beginPath(); x.arc(rnd() * 1536, rnd() * 1024, 0.8 + rnd() ** 4 * 7, 0, 7); x.fill(); } x.globalAlpha = 1;
+  for (const [a, b, c, e] of [[0, 0, 0, 130], [0, 1024, 0, 894], [0, 0, 130, 0], [1536, 0, 1406, 0]]) { const g = x.createLinearGradient(a, b, c, e); g.addColorStop(0, '#6a431899'); g.addColorStop(1, '#6a431800'); x.fillStyle = g; x.fillRect(0, 0, 1536, 1024); }
+});
+/** A strip along a curve, lying the way `up` says, with a shallow trough across it. */
+function strip(pts: number[][], w: number, up: (t: number) => THREE.Vector3, n = 60) {
+  const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p as [number, number, number]))), pos: number[] = [], uv: number[] = [], idx: number[] = [], M = 6; for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPoint(t), d = c.getTangent(t), u = up(t).normalize(), s = d.clone().cross(u).normalize(), q = s.clone().cross(d).normalize(); for (let j = 0; j <= M; j++) { const k = j / M - 0.5, a = p.clone().addScaledVector(s, k * w).addScaledVector(q, 0.0009 * Math.sin(t * 38 + k * 3) + 0.0016 * k * k * 4); pos.push(a.x, a.y, a.z); uv.push(t * 6, j / M); } } for (let i = 0; i < n; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+/** Lies on the ground at 0, its long side along x. */
+export function letter() {
+  const g = new THREE.Group(), add = (q: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(q, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const ink = '#3d2614', outside = sheet(x => { x.strokeStyle = ink; x.lineJoin = 'round'; script(x, 250, 330, 760, 40); script(x, 330, 480, 700, 40); x.save(); x.translate(1180, 640); x.rotate(-0.12); x.lineWidth = 7; x.beginPath(); for (let i = 0; i < 17; i++) { const a = i / 16 * Math.PI * 2, R = i % 2 ? 44 : 118; x.lineTo(Math.sin(a) * R, -Math.cos(a) * R); } x.stroke(); x.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(a) * 104, -Math.cos(a) * 104); x.stroke(); } x.restore(); }, '#e2cf9f'), inside = sheet(x => { x.strokeStyle = ink; for (let i = 0; i < 13; i++) script(x, 90 + rnd() * 30, 120 + i * 68, 1380 - rnd() * 160, 23); }, '#ead9ae');
+  const leaf = (map: THREE.Texture, w: number, h: number, y: (u: number, v: number) => number, dx = 0, dz = 0, turn = 0) => { const q = new THREE.PlaneGeometry(w, h, 48, 32); q.rotateX(-Math.PI / 2); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w + 0.5, t = p.getZ(i) / h + 0.5; p.setY(i, y(u, t)); p.setX(i, p.getX(i) + (u < 0.02 || u > 0.98 ? (Math.sin(t * 61) + Math.sin(t * 137)) * 0.0006 : 0)); p.setZ(i, p.getZ(i) + (t < 0.02 || t > 0.98 ? (Math.sin(u * 83) + Math.sin(u * 191)) * 0.0005 : 0)); } q.computeVertexNormals(); const o = add(q, paper({ map, double: true, rough: 0.86, cut: 0.01 })); o.position.set(dx, 0, dz); o.rotation.y = turn; return o; };
+  const wave = (u: number, t: number, k: number) => 0.0011 * Math.sin(u * 7 + k) * Math.sin(t * 5 + k * 2);
+  leaf(inside, W, H, (u, t) => 0.002 + wave(u, t, 1) + 0.007 * Math.max(0, u - 0.8) * 5 * Math.max(0, t - 0.4)); leaf(inside, W * 0.985, H * 0.97, (u, t) => 0.0055 + wave(u, t, 2) + 0.004 * Math.max(0, t - 0.82) * 5 * (0.4 + 0.6 * u), 0.002, 0.001, 0.02);
+  leaf(outside, W * 0.99, H * 0.95, (u, t) => 0.0095 + wave(u, t, 3) + 0.016 * Math.max(0, (u + t) / 2 - 0.78) * 4.5 + 0.004 * Math.max(0, 0.16 - u) * 6 - 0.0035 * Math.exp(-(((u - 0.4) / 0.05) ** 2)), -0.001, -0.002, -0.012);
+  // The ribbon, faded where the light got at it, tied in a bow
+  const silk = draw(256, 64, x => { const f = x.createLinearGradient(0, 0, 256, 0); for (const [k, c] of [[0, '#9c3f33'], [0.3, '#7c2622'], [0.55, '#ae6150'], [0.8, '#822b27'], [1, '#9c3f33']] as const) f.addColorStop(k, c); x.fillStyle = f; x.fillRect(0, 0, 256, 64); for (let i = 0; i < 64; i += 2) { x.fillStyle = `rgba(255,190,170,${0.03 + rnd() * 0.08})`; x.fillRect(0, i, 256, 1); } x.fillStyle = '#5a2422'; x.fillRect(0, 0, 256, 3); x.fillRect(0, 61, 256, 3); }); silk.wrapS = THREE.RepeatWrapping;
+  const satin = paper({ map: silk, double: true, rough: 0.42, cut: 0.01 }), up = () => new THREE.Vector3(0, 1, 0), rx = -0.021, w = 0.0145;
+  add(strip([[rx, 0.0005, -H / 2 - 0.004], [rx, 0.006, -H / 2 - 0.003], [rx, 0.0125, -H / 2 + 0.008], [rx, 0.0118, -0.03], [rx, 0.0125, 0], [rx, 0.0118, 0.03], [rx, 0.0125, H / 2 - 0.01], [rx, 0.006, H / 2 + 0.002], [rx, 0.0005, H / 2 + 0.003]], w, t => new THREE.Vector3(0, 1, t < 0.12 ? -1.6 : t > 0.88 ? 1.6 : 0)), satin);
+  for (const s of [-1, 1]) { add(strip([[rx, 0.017, 0], [rx + s * 0.014, 0.027, -0.004], [rx + s * 0.036, 0.034, -0.011], [rx + s * 0.05, 0.026, -0.013], [rx + s * 0.043, 0.0155, -0.009], [rx + s * 0.02, 0.0145, -0.003], [rx, 0.016, 0]], w * 0.95, t => new THREE.Vector3(s * (t < 0.5 ? -0.5 : 0.35), t < 0.5 ? 1 : -1, 0.12)), satin); add(strip([[rx, 0.0165, 0.001], [rx + s * 0.013, 0.0165, 0.012], [rx + s * 0.02, 0.0135, 0.028], [rx + s * 0.034, 0.0155, 0.043], [rx + s * 0.037, 0.013, 0.058 + s * 0.006], [rx + s * 0.049, s > 0 ? 0.0125 : 0.014, 0.068 + s * 0.012]], w * 0.92, up), satin); }
+  // The knot: the same ribbon, drawn once round the middle and pinched
+  for (const [d, a, b] of [[0, 0.0052, 0.0088], [0.0022, 0.0042, 0.0074], [-0.0026, 0.0044, 0.0078]]) add(strip(Array.from({ length: 13 }, (_, i) => { const t = i / 12 * Math.PI * 2; return [rx + d + 0.0012 * Math.sin(t), 0.0172 + a * Math.cos(t), b * Math.sin(t)]; }), 0.0082, t => new THREE.Vector3(d * 60, Math.cos(t * Math.PI * 2), Math.sin(t * Math.PI * 2)), 48), satin);
+  // A cornflower pressed under the ribbon
+  { const stem = paper({ color: '#77743f', rough: 0.9 }), blue = paper({ color: '#59689a', double: true, rough: 0.8 }), old = paper({ color: '#7d76a0', double: true, rough: 0.8 }), dusk = paper({ color: '#4a3358', double: true, rough: 0.8 }), cup = paper({ color: '#6b6236', rough: 0.9 }), fx = 0.047, fz = -0.027; add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.071, 0.0135, 0.03], [-0.03, 0.0142, 0.012], [0.008, 0.0145, -0.006], [fx - 0.008, 0.0155, fz + 0.004]].map(p => new THREE.Vector3(...p as [number, number, number]))), 40, 0.0009, 7), stem);
+    const c = add(new THREE.SphereGeometry(0.0043, 16, 12), cup); c.scale.set(1.4, 0.8, 0.9); c.position.set(fx - 0.007, 0.0155, fz + 0.0035); c.rotation.y = 0.45; // Each floret a little trumpet: thin at the root, split into points at the rim. The small dark ones sit in the middle
+    const floret = (L: number, w: number, a: number, lift: number, m: THREE.Material) => { const s = new THREE.Shape(); s.moveTo(0, -0.0004); s.lineTo(L * 0.5, -w * 0.22); s.lineTo(L * 0.78, -w * 0.7); s.lineTo(L * 0.97, -w); s.lineTo(L * 0.83, -w * 0.42); s.lineTo(L * 1.06, -w * 0.25); s.lineTo(L * 0.86, 0); s.lineTo(L * 1.04, w * 0.3); s.lineTo(L * 0.82, w * 0.45); s.lineTo(L * 0.95, w); s.lineTo(L * 0.76, w * 0.68); s.lineTo(L * 0.5, w * 0.22); s.lineTo(0, 0.0004); const q = new THREE.ShapeGeometry(s); q.rotateX(-Math.PI / 2); const p = q.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j) / L, z = p.getZ(j) / w; p.setY(j, lift * x * x + 0.0016 * z * z * x + 0.0005 * Math.sin(j * 5)); } q.computeVertexNormals(); const o = add(q, m); o.position.set(fx - 0.004, 0.0152, fz + 0.002); o.rotation.y = a; };
+    for (let i = 0; i < 9; i++) floret(0.0185 + rnd() * 0.006, 0.0042 + rnd() * 0.0012, 0.45 + (i / 8 - 0.5) * 3.7 + (rnd() - 0.5) * 0.2, 0.002 + rnd() * 0.005, i % 3 ? blue : old); for (let i = 0; i < 7; i++) floret(0.0135 + rnd() * 0.004, 0.003, 0.45 + (i / 6 - 0.5) * 2.7 + (rnd() - 0.5) * 0.2, 0.006 + rnd() * 0.003, i % 2 ? old : blue); for (let i = 0; i < 12; i++) floret(0.007 + rnd() * 0.004, 0.0009, 0.45 + (i / 11 - 0.5) * 2.4, 0.005 + rnd() * 0.003, dusk);
+    for (const [x, z, a] of [[-0.052, 0.0225, 0.9], [-0.034, 0.013, -0.3]]) { const q = new THREE.PlaneGeometry(0.026, 0.0032, 10, 1); q.rotateX(-Math.PI / 2); const p = q.attributes.position; for (let j = 0; j < p.count; j++) { const t = p.getX(j) / 0.026 + 0.5; p.setZ(j, p.getZ(j) * Math.sin(Math.PI * Math.min(0.97, t + 0.1))); p.setX(j, t * 0.026); p.setY(j, 0.004 * t * t); } q.computeVertexNormals(); const o = add(q, paper({ color: '#7f7b47', double: true, rough: 0.9 })); o.position.set(x, 0.0142, z); o.rotation.y = a; } }
+  return g;
+}
