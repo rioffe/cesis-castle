@@ -9,7 +9,7 @@ import SKIES from './skies.json';
 /** Values every material shares. */
 export const U = {
   uEyes: { value: 0 }, uTime: { value: 0 }, uUnder: { value: 0 }, uMin: { value: 0 }, uWet: { value: 0 }, uFall: { value: 0 }, uNight: { value: 0 },
-  uWin: { value: [] as THREE.Vector4[] }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
+  uWin: { value: [] as THREE.Vector4[] }, uDot: { value: 0.001 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
   tC: { value: null as THREE.Texture | null }, tN: { value: null as THREE.Texture | null },
   sA: { value: null as THREE.Texture | null }, sB: { value: null as THREE.Texture | null }, sMix: { value: 1 }, sRot: { value: new THREE.Vector2() }, sLit: { value: new THREE.Vector2(1, 1) }, sTone: { value: new THREE.Color('#fff') },
 };
@@ -110,7 +110,7 @@ const STUFF: Record<string, string> = {
     float li = smoothstep(0.55, 0.75, n3(vW * 0.9 + 5.0) * 0.6 + 0.4 * n3(vW * 5.0)); s.c = mix(s.c, vec3(0.42, 0.43, 0.27), li * 0.55); s.c *= 0.75 + 0.45 * n3(vec3(vUv2.x * 0.9, vUv2.y * 0.15, 1.0)); }`,
   board: `{ float b = vHigh / 0.165, q = fract(b), id = floor(b), end = h3(vec3(id, floor((vUv2.x + 3.0 * h3(vec3(id, 2.0, 1.0))) / 3.4), floor(vW.x / 40.0))), near = 1.0 - smoothstep(0.03, 0.12, max(length(gx), length(gy))); s = ${skin('planks')}; float l = dot(s.c, vec3(0.33)), w = n3(vW * 0.5 + 3.0); vec3 bare = grey(s.c, 0.35) * vec3(1.5, 1.4, 1.3); s.c = vec3(0.62 + 0.9 * l) * (0.86 + 0.26 * end);
     float worn = smoothstep(0.62, 0.86, w * 0.55 + 0.25 * n3(vec3(vUv2.x * 0.8, vHigh * 9.0, vW.z)) + 0.2 * (1.0 - smoothstep(0.0, 1.8, vHigh)) + 0.3 * l); s.c = mix(s.c, bare, worn * 0.75); s.c *= 1.0 - 0.62 * near * smoothstep(0.1, 0.0, q) - 0.16 * near * smoothstep(0.6, 1.0, q); s.n = vec2(s.n.x * 0.5, mix(s.n.y * 0.5, -0.28 + 1.0 * smoothstep(0.1, 0.0, q), near)); s.h = mix(0.7, 0.35 + 0.55 * (1.0 - q), near); s.c *= mix(0.62, 1.0, smoothstep(0.0, 0.9, vHigh)); s.r = 0.8; }`,
-  glass: `{ float r = h3(floor(vId * 9.0)), r2 = h3(floor(vId * 9.0) + 5.0), x = abs(vUv2.x - 0.5) * 2.0, fold = 0.75 + 0.25 * sin(vUv2.x * 70.0 + 9.0 * r + 2.0 * sin(vUv2.y * 5.0)); float side = smoothstep(0.02, -0.02, 0.42 + 0.3 * r - 0.22 * vUv2.y * (1.0 - vUv2.y) - x) , low = step(0.45, r2) * smoothstep(0.01, -0.01, vUv2.y - 0.5), k = max(side, low * 0.85) * step(r, 0.86); s = Skin(mix(vec3(0.022, 0.025, 0.028), vec3(0.5, 0.47, 0.41) * fold, k * 0.62), (vec2(r, r2) - 0.5) * 0.02, 0.75, 0.12); gCurtain = k; }`,
+  glass: `{ float r = h3(floor(vId * 9.0)), r2 = h3(floor(vId * 9.0) + 5.0), x = abs(vUv2.x - 0.5) * 2.0, fold = 0.75 + 0.25 * sin(vUv2.x * 70.0 + 9.0 * r + 2.0 * sin(vUv2.y * 5.0)); float side = smoothstep(0.02, -0.02, 0.42 + 0.3 * r - 0.22 * vUv2.y * (1.0 - vUv2.y) - x) , low = step(0.45, r2) * smoothstep(0.01, -0.01, vUv2.y - 0.5), k = max(side, low * 0.85) * step(r, 0.86) * step(vHigh, 0.5); s = Skin(mix(vec3(0.022, 0.025, 0.028), vec3(0.5, 0.47, 0.41) * fold, k * 0.62), (vec2(r, r2) - 0.5) * 0.02, 0.75, 0.12); gCurtain = k; }`,
   wood: `s = ${skin('planks')}; s.c = grey(s.c, 0.45) * 1.15;`,
   paint: `{ Skin w = ${skin('planks')}; s = Skin(vec3(0.55 + 0.45 * dot(w.c, vec3(2.0))), w.n * 0.6, w.h, 0.85); } s.c *= 0.92 + 0.16 * n3(vW * 3.0);`,
   body: `s = Skin(vec3(1.0), vec2(0.0), 0.7, 0.8); if (vHigh < 0.5) { s.r = 0.55; s.c = mix(vec3(1.0), vec3(1.08, 0.9, 0.86), n3(vO * 26.0)) * (0.97 + 0.06 * n3(vO * 240.0)); } else if (vHigh < 1.5) { s.r = 0.95; s.c *= 0.86 + 0.2 * n3(vO * 30.0) + 0.1 * n3(vO * 420.0); } else if (vHigh < 2.5) { s.r = 0.6; s.c *= 0.55 + 0.9 * n3(vO * vec3(260.0, 22.0, 200.0)); } else s.r = 0.42;`,
@@ -152,7 +152,10 @@ const LOOKS: Partial<Record<string, string>> = {
   hair: `{ if (vO.y > uHat.x + uHat.y * vO.z) discard; float l = dot(c, vec3(0.35, 0.5, 0.15)); c = mix(c * 1.15, uTint.rgb * (0.2 + 4.2 * l), uTint.w); c = min(c, vec3(1.0)); c *= 0.8 + 0.4 * n3(vO * vec3(260.0, 24.0, 260.0)); }`,
 };
 /** kind: what the surface is made of. flat: its colour in the picture-book castle. ghost: exists only there. */
-export interface Paper { color?: string; flat?: string; kind?: Kind; vertex?: boolean; ghost?: boolean; double?: boolean; sway?: number; map?: THREE.Texture; glow?: number; bump?: number; rough?: number; head?: string; place?: string; /** For people. rest: from the stored points to metres, in the pose they were made in. */ normal?: THREE.Texture; rest?: THREE.Matrix4; cut?: number; face?: THREE.Vector4; alt?: string; pattern?: number; tint?: THREE.Vector4; hat?: THREE.Vector2 }
+export interface Paper { /** Thin work fixed to a wall, many copies: a window, a door. See FINE. */ fine?: boolean; color?: string; flat?: string; kind?: Kind; vertex?: boolean; ghost?: boolean; double?: boolean; sway?: number; map?: THREE.Texture; glow?: number; bump?: number; rough?: number; head?: string; place?: string; /** For people. rest: from the stored points to metres, in the pose they were made in. */ normal?: THREE.Texture; rest?: THREE.Matrix4; cut?: number; face?: THREE.Vector4; alt?: string; pattern?: number; tint?: THREE.Vector4; hat?: THREE.Vector2 }
+/** Window bars and the edges of frames are soon thinner than a dot on the screen, and then they twinkle as you move. So the further off, the more they are
+ *  lit like the face of the wall they sit on, and the closer bars and panes come to the colour they would blend to. `far` goes from 0 to 1 as a dot comes to cover `a` to `b` metres. */
+const FINE = 'varying vec3 vOut; uniform float uDot; float far(float a, float b) { return smoothstep(a, b, uDot * length(vW - cameraPosition)); }';
 /** Cloth folded hard at a knee can turn a small triangle over. That is still the outside: only call it the lining if the smooth surface faces away as well. */
 const LINING = THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing\s*\?\s*1\.0\s*:\s*-\s*1\.0/, '(gl_FrontFacing || dot(vNormal, vViewPosition) > 0.0) ? 1.0 : -1.0');
 export function paper(o: Paper) {
@@ -167,7 +170,7 @@ export function paper(o: Paper) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, { uFlat: flat }); if (human) Object.assign(sh.uniforms, { uAt: { value: o.rest }, uFace: { value: o.face ?? new THREE.Vector4() }, uAlt: { value: new THREE.Color(o.alt ?? '#fff') }, uPat: { value: o.pattern ?? 0 }, uTint: { value: o.tint ?? new THREE.Vector4(0, 0, 0, 0) }, uHat: { value: o.hat ?? new THREE.Vector2(9, 0) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying float vUp; uniform float uTime, uEyes; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human ? 'varying vec3 vO; uniform mat4 uAt;' : k === 'body' ? 'varying vec3 vO;' : ''} ${stuff && k !== 'ground' && k !== 'bark' ? 'attribute float high;' : ''} ${k === 'ground' ? 'attribute vec4 blend; varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''} ${k === 'glass' ? 'varying vec3 vId;' : ''}\n${o.head ?? ''}`)
+      varying vec3 vW; varying float vUp; uniform float uTime, uEyes; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human ? 'varying vec3 vO; uniform mat4 uAt;' : k === 'body' ? 'varying vec3 vO;' : ''} ${stuff && k !== 'ground' && k !== 'bark' ? 'attribute float high;' : ''} ${k === 'ground' ? 'attribute vec4 blend; varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''} ${k === 'glass' ? 'varying vec3 vId;' : ''} ${o.fine ? 'varying vec3 vOut;' : ''}\n${o.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', o.place ? 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         mat4 wm = modelMatrix;
@@ -175,10 +178,10 @@ export function paper(o: Paper) {
         wm = modelMatrix * instanceMatrix;
         #endif
         ${wind} ${o.place ?? ''}
-        vW = (wm * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(wm) * objectNormal).y; ${k === 'rock' ? 'vN = mat3(wm) * objectNormal;' : k === 'glass' ? 'vId = wm[3].xyz;' : ''}
+        vW = (wm * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(wm) * objectNormal).y; ${k === 'rock' ? 'vN = mat3(wm) * objectNormal;' : k === 'glass' ? 'vId = wm[3].xyz;' : ''} ${o.fine ? 'vOut = normalize(wm[2].xyz);' : ''}
         ${human ? 'vO = (uAt * vec4(position, 1.0)).xyz;' : k === 'body' ? 'vO = position;' : ''} ${k === 'ground' ? 'vUv2 = vW.xz; vHigh = 0.0; vMix = blend;' : k === 'bark' ? 'vUv2 = uv; vHigh = vW.y;' : stuff ? 'vUv2 = uv; vHigh = high;' : ''}`)
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(modelMatrix) * objectNormal).y;\n#endif');
-    let fs = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD} uniform vec3 uSunD, uSunC; uniform float uFall; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human || k === 'body' ? 'varying vec3 vO;' : ''} ${human ? HUMAN : ''} ${k === 'ground' ? 'varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''}\n${k === 'glass' ? 'varying vec3 vId; float gCurtain = 0.0;' : ''}\n${k === 'water' || k === 'glass' ? SKY : ''}`);
+    let fs = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD} uniform vec3 uSunD, uSunC; uniform float uFall; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human || k === 'body' ? 'varying vec3 vO;' : ''} ${human ? HUMAN : ''} ${k === 'ground' ? 'varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''}\n${k === 'glass' ? 'varying vec3 vId; float gCurtain = 0.0;' : ''}\n${k === 'water' || k === 'glass' ? SKY : ''} ${o.fine ? FINE : ''}`);
     if (thin) fs = fs.replace('#include <lights_lambert_pars_fragment>', LEAFLIGHT);
     fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
         ${o.ghost ? 'if (n3(vW * 3.0) * 0.9 + 0.08 > uEyes) discard;' : ''}
@@ -195,12 +198,13 @@ export function paper(o: Paper) {
           #endif
            c *= 0.75 + 0.5 * n3(vW * 0.6); }` : ''}
           ${human ? LOOKS[k] ?? '' : ''}
+          ${o.fine ? (k === 'glass' ? 'c = mix(c, vec3(0.13, 0.125, 0.115), 0.85 * far(0.05, 0.2) * step(vHigh, 0.5));' : 'c *= mix(1.0, 0.62, far(0.05, 0.2));') : ''}
           ${thin ? '' : 'c *= mix(1.0, 0.62, uWet * smoothstep(-0.3, 0.6, vUp) * (1.0 - max(inTower(), inMuseum())));'}
           vec3 book = ${o.map || o.vertex ? 'pow(max(diffuseColor.rgb, 0.0), vec3(0.85)) * 1.12' : 'uFlat'};
           diffuseColor.rgb = mix(c, book, uEyes); }`)
       .replace('#include <roughnessmap_fragment>', stuff ? 'float roughnessFactor = mix(s.r * (0.85 + 0.3 * (1.0 - s.h)), 1.0, uEyes); roughnessFactor = clamp(mix(roughnessFactor, roughnessFactor * 0.55, uWet * smoothstep(-0.3, 0.6, vUp)), 0.05, 1.0);' : '#include <roughnessmap_fragment>')
       .replace('#include <normal_fragment_begin>', o.place ? 'vec3 normal = normalize((viewMatrix * vec4(vLean, 0.0)).xyz); vec3 nonPerturbedNormal = normal;' : k === 'leaf' || k === 'hair' ? 'vec3 normal = normalize(vNormal + vec3(0.0, 0.0, 1e-4)); vec3 nonPerturbedNormal = normal;' : o.double ? LINING : '#include <normal_fragment_begin>')
-      .replace('#include <normal_fragment_maps>', k === 'body' ? `{ float b = vHigh < 0.5 ? 0.00035 * n3(vO * 300.0) : vHigh < 1.5 ? 0.012 * n3(vO * vec3(17.0, 11.0, 17.0)) + 0.0006 * n3(vO * 380.0) : vHigh < 2.5 ? 0.0045 * n3(vO * vec3(170.0, 14.0, 140.0)) : 0.0;
+      .replace('#include <normal_fragment_maps>', o.fine && !stuff ? 'normal = normalize(mix(normal, normalize((viewMatrix * vec4(vOut, 0.0)).xyz), far(0.03, 0.12)));' : k === 'body' ? `{ float b = vHigh < 0.5 ? 0.00035 * n3(vO * 300.0) : vHigh < 1.5 ? 0.012 * n3(vO * vec3(17.0, 11.0, 17.0)) + 0.0006 * n3(vO * 380.0) : vHigh < 2.5 ? 0.0045 * n3(vO * vec3(170.0, 14.0, 140.0)) : 0.0;
         vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), c = cross(normal, e0); float d = dot(e0, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(b) * a + dFdy(b) * c) * (1.0 - uEyes)); }` : stuff ? `{ vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec3 T = a * gx.x + b * gy.x, B = a * gx.y + b * gy.y; float d = max(dot(T, T), dot(B, B)); if (d > 0.0) { float q = inversesqrt(d); vec2 m = s.n * ${f(o.bump ?? (k === 'ground' ? 0.8 : 1.25))} * (1.0 - uEyes); normal = normalize(T * q * m.x + B * q * m.y + normal * sqrt(max(0.08, 1.0 - min(1.0, dot(m, m))))); } }` : k === 'skin' || k === 'cloth' ? `#include <normal_fragment_maps>
         { float b = ${k === 'skin' ? '-0.0011 * uFace.z * crease(vO)' : 'weave(vO)'}; vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), q = cross(normal, e0); float d = dot(e0, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(b) * a + dFdy(b) * q) * (1.0 - uEyes)); }` : '#include <normal_fragment_maps>')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -215,7 +219,7 @@ export function paper(o: Paper) {
       .replace('#include <fog_fragment>', HAZE);
     sh.fragmentShader = o.place ? fs.replace('#include <common>', '#include <common>\nvarying vec3 vLean;') : fs;
   };
-  mat.customProgramCacheKey = () => JSON.stringify([k, !!o.ghost, !!o.map, !!o.vertex, o.sway ?? 0, o.glow ?? 0, o.bump ?? 0, !!o.double, o.head ?? '', o.place ?? '', human, !!o.normal, o.cut ?? 0]);
+  mat.customProgramCacheKey = () => JSON.stringify([k, !!o.fine, !!o.ghost, !!o.map, !!o.vertex, o.sway ?? 0, o.glow ?? 0, o.bump ?? 0, !!o.double, o.head ?? '', o.place ?? '', human, !!o.normal, o.cut ?? 0]);
   return mat;
 }
 
@@ -270,10 +274,11 @@ export class Atmosphere {
     this.pass = {
       // Corners and crevices get less light from the sky
       ao: make({ ...lens }, `varying vec2 u; uniform vec2 px; ${DEPTH}
-        void main() { vec3 p = at(u); if (p.z < -140.0) { gl_FragColor = vec4(1.0, -p.z, 0.0, 1.0); return; } vec2 e = px * 2.0; vec3 l = at(u - vec2(e.x, 0)), r = at(u + vec2(e.x, 0)), b = at(u - vec2(0, e.y)), t = at(u + vec2(0, e.y));
+        vec3 on(vec2 p) { return at((floor(p / px) + 0.5) * px); } // the place a depth was measured, not a spot between two of them: that drew stripes on slanting walls
+        void main() { vec2 u0 = (floor(u / px + 0.25) + 0.5) * px; vec3 p = at(u0); if (p.z < -140.0) { gl_FragColor = vec4(1.0, -p.z, 0.0, 1.0); return; } vec2 e = px * 2.0; vec3 l = at(u0 - vec2(e.x, 0)), r = at(u0 + vec2(e.x, 0)), b = at(u0 - vec2(0, e.y)), t = at(u0 + vec2(0, e.y));
           vec3 dx = abs(l.z - p.z) < abs(r.z - p.z) ? p - l : r - p, dy = abs(b.z - p.z) < abs(t.z - p.z) ? p - b : t - p, n = normalize(cross(dx, dy));
           float R = 0.9, a = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) * 6.2831853, s = 0.0; vec2 k = min(vec2(R) / tan2 / -p.z * 0.5, vec2(0.18));
-          for (int i = 0; i < 14; i++) { float f = (float(i) + 0.5) / 14.0, g = a + float(i) * 2.3999632; vec3 v = at(u + vec2(cos(g), sin(g)) * f * k) - p; float q = dot(v, v); s += max(0.0, dot(v, n) - 0.02 - 0.002 * -p.z) / (q + 0.02) * smoothstep(R * R, 0.0, q) * f; }
+          for (int i = 0; i < 14; i++) { float f = (float(i) + 0.5) / 14.0, g = a + float(i) * 2.3999632; vec3 v = on(u0 + vec2(cos(g), sin(g)) * f * k) - p; float q = dot(v, v); s += max(0.0, dot(v, n) - 0.02 - 0.002 * -p.z) / (q + 0.02) * smoothstep(R * R, 0.0, q) * f; }
           gl_FragColor = vec4(clamp(1.0 - s * 0.32, mix(0.55, 0.1, smoothstep(2.0, 8.0, -p.z)), 1.0), -p.z, 0.0, 1.0); }`),
       // What is brighter than paper, and shafts of light between the trees
       bright: make({ tC: { value: this.target.texture }, at2: { value: new THREE.Vector2() }, shafts: { value: 0 }, ...lens }, `varying vec2 u; uniform sampler2D tC; uniform vec2 at2; uniform float shafts; ${DEPTH}
@@ -333,7 +338,7 @@ export class Atmosphere {
   render(cam: THREE.PerspectiveCamera) {
     const P = this.pass, u = P.final.uniforms, s = this.soft, R = this.renderer, th = Math.tan(cam.fov * Math.PI / 360), v = new THREE.Vector3();
     (u.tint.value as THREE.Color).set(this.now.tint).lerp(new THREE.Color('#ffffff'), U.uEyes.value); u.fear.value = this.fear; u.fade.value = this.fade; (u.nf.value as THREE.Vector2).set(cam.near, cam.far); (u.tan2.value as THREE.Vector2).set(th * cam.aspect, th);
-    R.shadowMap.needsUpdate = this.frame++ % (LITE ? 4 : 2) === 0; // the sun is in no hurry: every other frame will do
+    U.uDot.value = 2 * th / this.target.height; R.shadowMap.needsUpdate = this.frame++ % (LITE ? 4 : 2) === 0; // the sun is in no hurry: every other frame will do
     R.setRenderTarget(this.target); R.render(this.scene, cam); this.calls = R.info.render.calls; this.tris = R.info.render.triangles;
     this.blit(P.ao, s.ao);
     cam.getWorldDirection(v); const facing = v.dot(U.uSunD.value); v.copy(cam.position).addScaledVector(U.uSunD.value, 500).project(cam); (P.bright.uniforms.at2.value as THREE.Vector2).set(v.x / 2 + 0.5, v.y / 2 + 0.5); P.bright.uniforms.shafts.value = Math.max(0, Math.min(1, (facing - 0.15) * 2)) * this.shaft * (1 - U.uEyes.value) * (1 - U.uUnder.value);

@@ -239,7 +239,9 @@ const clock = new THREE.Timer(), tmp = new THREE.Vector3();
 function frame() {
   clock.update(); keepUp(clock.getDelta()); const dt = Math.min(clock.getDelta(), 0.1), on = (...c: string[]) => +c.some(k => held.has(k)), stop = paused || ui.busy; U.uTime.value += dt; waiting.splice(0).forEach(r => r());
   if (!paused) ui.step(dt); pad!.update({ stop, lamp: hasLamp(), lit, crouch: player.crouch, eyes: !modern() && !player.fly && !under(), free: mode === 'free', fly: player.fly }); const w = where(), night = air.now.night;
-  if (mode === 'title') { const a = U.uTime.value * 0.012 + 2.45, c = [2, 8]; player.pos.set(c[0] + Math.cos(a) * 74, 8.5, c[1] + Math.sin(a) * 74); camera.position.copy(player.pos); camera.rotation.set(-0.015, Math.atan2(player.pos.x - c[0], player.pos.z - c[1]) + 0.3, 0); }
+  { const near = mode === 'title' ? 1 : 0.06; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } } // nothing is held up close in the opening view, and far things are told apart better
+  if (mode === 'title') { const a = U.uTime.value * 0.012 + 2.45, c = [2, 8], over = (at: number, h: number, w: number) => { const d = Math.atan2(Math.sin(a - at), Math.cos(a - at)) / w; return h * Math.exp(-d * d); }, up = over(0.22, 12.5, 0.34) + over(2.65, 7.5, 0.3); // the circle crosses the New Castle and a house to the west: rise over their roofs
+    player.pos.set(c[0] + Math.cos(a) * 74, 8.5 + up, c[1] + Math.sin(a) * 74); camera.position.copy(player.pos); camera.rotation.set(-0.015 - up * 0.011, Math.atan2(player.pos.x - c[0], player.pos.z - c[1]) + 0.3, 0); }
   else {
     // Turning and looking without a mouse. After looking up with the keys, your head levels as you walk on.
     const side = stop ? 0 : settings.strafe ? on('ArrowLeft') - on('ArrowRight') : on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight'), tip = stop ? 0 : on('KeyT') - on('KeyG'), ease = Math.min(1, dt * 11); turning += (side * 2.3 * settings.speed - turning) * ease; tipping += (tip * 1.4 * settings.speed - tipping) * ease; if (stop) turning = tipping = 0;
