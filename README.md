@@ -27,6 +27,8 @@ npm run build    # static site in dist/, works from any folder
 | Worn edges, broken wall tops, how stone wraps round towers | `src/dress.ts` (only what you see; collision keeps the plain shapes) |
 | Trees, grass, bushes, boulders, litter | `src/flora.ts` |
 | Who wears what, how people move, the dog, how grown-ups see you | `src/people.ts`, routes in `src/rounds.ts` |
+| How they walk, run, turn and climb stairs, step by step | `src/gait.ts` (the body on top of the legs is in `src/people.ts`) |
+| The town outside the wall | `src/town.ts`: outlines from the map, everything above them invented except the shape of St John's church |
 | How people keep out of each other's way | `src/crowd.ts` (yours is in `src/player.ts`) |
 | Bodies and faces under the clothes | `src/humanoit.ts` |
 | Sounds and music (all generated, no recordings) | `src/audio.ts` |

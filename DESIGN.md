@@ -201,6 +201,10 @@ The whole site is about 190 × 190 m, so a child could cross it in two or three 
 
 **Look.** Changed after the first build: the real world is now realistic, with scanned stone, photographed skies, grown trees, standing grass, and Humanoit people. Late-summer light, long shadows, pale dolostone mixed with dark field boulders and red brick in the vaults. Knights' eyes stays flat and inked like a picture book, so the switch between the two worlds is easy to see.
 
+**Town.** Houses stand on their real outlines from OpenStreetMap, but their looks are invented: plaster, boarded timber, brick and barns, with tiled or sheet roofs, the kinds of building found in Cēsis old town. St John's follows descriptions of the real church: nave, aisles, buttresses, pointed windows and a 65 m tower with a spire. Some windows are lit at night; the church stays dark.
+
+**Movement.** Nobody slides. Each foot is put down on a spot and stays there until its next step. People walk or run according to their speed and leg length, find each stair, gather their feet after stopping, turn the head before the body, and pick up and lose speed gradually.
+
 **Sound.** Jackdaws, wind in the lime trees, a distant train, St. John's church, dripping water in the cellars, echoes that change with room size. Music is sparse: kokle, recorder, low strings. The dog is heard long before it is seen.
 
 **Language.** English, Latvian and Russian, chosen on the title screen or in the settings; the first time, the browser's language decides. All text lives in one file per language. Names the player types are put into the right grammatical case where the ending is known. The Latvian and Russian texts avoid giving the player or the friends a gender, because anyone can rename them.

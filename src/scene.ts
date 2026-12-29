@@ -11,6 +11,7 @@ import type { Art } from './art';
 import { digProps, softProps, solidProps, Paint, shedFrame } from './props';
 import { southFrame, museumFrame, type Interiors } from './interiors';
 import { imagine } from './imagined';
+import { buildTown, models, paving, type Stuff, type Thing } from './town';
 import { DECALS, texture, type Sketch } from './draw';
 import { Frame } from './solid';
 import { SPOT, FIND_AT, STEPS } from './story/quest';
@@ -26,7 +27,10 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
   add(dress(tower.vault), { flat: '#22347f', kind: 'plaster' }, false); add(dress(tower.ribs), { flat: '#f0d891', kind: 'brick', double: true }, false); add(dress(tower.wood), { flat: '#b98a4c', kind: 'wood', color: '#c9bca8' });
   add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
   const roof = add(dress(parts.roof), { flat: '#b9502f', kind: 'roof', double: true }); add(dress(parts.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(parts.wood), { flat: '#b98a4c', kind: 'wood', color: '#d8d0c4' });
-  add(dress(parts.town), { flat: '#efe0bd', kind: 'house' }, false); add(dress(parts.townRoof), { flat: '#c25a35', kind: 'tile', double: true }, false); const painted = (p: Paint) => { const m = add(dress(p.painted(false)), { vertex: true, kind: 'paint' }); if (p.stones.length) add(boulders(p.stones), { vertex: true, kind: 'rock' }, true, m); return m; }; painted(solidProps()); painted(softProps()); const dig = painted(digProps());
+  // The town
+  { const T = buildTown(), M = models(); for (const [k, p] of Object.entries(T.skin) as [Stuff, Paint][]) if (p.pos.length) add(dress(p.painted()), { kind: k, vertex: true, double: k === 'tile' || k === 'sheet' });
+    const m4 = new THREE.Matrix4(); for (const [k, { at, tint }] of Object.entries(T.things) as [Thing, typeof T.things.window][]) { const pane = k === 'glass' || k === 'lancetGlass'; for (const east of [true, false]) { const pick = at.map((_, i) => i).filter(i => (at[i].elements[12] > 0) === east); if (!pick.length) continue; const m = new THREE.InstancedMesh(M[k], paper(pane ? { kind: 'glass', flat: k === 'glass' ? '#5b87a0' : '#40607a', rough: 0.1 } : { vertex: true, rough: 0.8 }), pick.length); pick.forEach((i, j) => { m.setMatrixAt(j, m4.copy(at[i])); if (!pane) m.setColorAt(j, tint[i]); }); m.receiveShadow = true; m.castShadow = k === 'casing' || k === 'door'; m.computeBoundingSphere(); scene.add(m); } } }
+  const painted = (p: Paint) => { const m = add(dress(p.painted(false)), { vertex: true, kind: 'paint' }); if (p.stones.length) add(boulders(p.stones), { vertex: true, kind: 'rock' }, true, m); return m; }; painted(solidProps()); painted(softProps()); const dig = painted(digProps());
 
   // ---- Ground: 1 m grid near the castle, 4 m beyond, mixed from turf, path, soil and fallen leaves
   const paths: [V2, V2][] = [[P(772, 978), P(424, 930)], [[...BRIDGE.a], P(431, 645)], [P(424, 930), P(500, 1050)]], clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -42,7 +46,7 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
   const grid = (ax: number, az: number, bx: number, bz: number, step: number) => {
     const n = Math.round((bx - ax) / step), m = Math.round((bz - az) / step), g = new THREE.PlaneGeometry(bx - ax, bz - az, n, m); g.rotateX(-Math.PI / 2); g.translate((ax + bx) / 2, 0, (az + bz) / 2);
     const p = g.getAttribute('position'), w = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = ground(x, z); p.setY(i, y); w.set(mix(x, z, y), i * 4); }
-    g.setAttribute('blend', new THREE.BufferAttribute(w, 4)); g.computeVertexNormals(); return g;
+    paving(ax, az, bx, bz, (x, z, k) => { const i = (Math.round((z - az) / step) * (n + 1) + Math.round((x - ax) / step)) * 4; if (w[i] < k) w[i] = k; }, step); g.setAttribute('blend', new THREE.BufferAttribute(w, 4)); g.computeVertexNormals(); return g;
   };
   const near = grid(x0, z0, x0 + nx - 1, z0 + nz - 1, 1); add(near, { flat: '#93a35a', kind: 'ground' }, false);
   { const far = grid(-420, -420, 420, 420, 4), p = far.getAttribute('position'); for (let i = 0; i < p.count; i++) if (p.getX(i) > x0 + 2 && p.getX(i) < x0 + nx - 3 && p.getZ(i) > z0 + 2 && p.getZ(i) < z0 + nz - 3) p.setY(i, p.getY(i) - 3); add(far, { flat: '#93a35a', kind: 'ground' }, false); }

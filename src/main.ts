@@ -4,6 +4,7 @@ import manifoldWasm from 'manifold-3d/manifold.wasm?url';
 import { buildCastle, plantTrees } from './build';
 import { ground } from './terrain';
 import { Player, makeCollider, type Block } from './player';
+import { buildTown } from './town';
 import { buildWestTower, towerSolids } from './westTower';
 import { buildInteriors, interiorSolids, southFrame, museumFrame } from './interiors';
 import { solidProps } from './props';
@@ -31,7 +32,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('#view')
 renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.06, 700); camera.rotation.order = 'YXZ'; scene.add(camera);
 const air = new Atmosphere(renderer, scene), parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted();
-const bvh = makeCollider([...Object.values(parts), ...towerSolids(tower), ...interiorSolids(rooms), propGeo]), world = (useArt(art), buildScene(scene, parts, tower, rooms, trees, art)), { stage } = world;
+const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]), world = (useArt(art), buildScene(scene, parts, tower, rooms, trees, art)), { stage } = world;
 const player = new Player(bvh, trees), controls = new PointerLockControls(camera, renderer.domElement);
 
 // ---- People
@@ -262,8 +263,8 @@ function frame() {
     const alone = !ui.busy && !scared, hunt = is('lantern') || is('south') || is('tally'); let spot = 0;
     if (!stop && !squeezing) { const c = crowd.stuck(); if (c) { squeezing = true; void blink(() => { crowd.swap(c); }).then(() => { squeezing = false; }); } }
     if (cast.care.group.visible && !is('back')) { const c = caretaker.step(ui.busy ? 0 : dt, player.pos, hunt && !w.indoors ? player.h : 0, lit && hasLamp()); if (!hunt || w.indoors) caretaker.seen = 0; spot = caretaker.seen; if (c && hunt && alone) void caught('care'); }
-    if (cast.att.group.visible) { if (away > 0) { away -= ui.busy ? 0 : dt; attendant.seen = 0; const p = inMuseum(2.2, 5.6); if (cast.att.toward({ x: p[0], y: p[1], z: p[2] }, 2, dt) < 0.2) { const q = inMuseum(2.4, 9); cast.att.face(q[0], q[2], dt * 4); } cast.att.tick(dt); } else { const c = attendant.step(ui.busy ? 0 : dt, player.pos, w.place === 'room' && player.pos.y < 3 ? player.h : 0, lit); if (w.place !== 'room') attendant.seen = 0; spot = Math.max(spot, attendant.seen); if (c && alone && w.place === 'room') void caught('att'); } }
-    for (const id of ['arch', 'rest', 'care'] as const) if (cast[id].group.visible && (id !== 'care' || is('back'))) { if (cast[id].pos.distanceTo(player.pos) < 7) cast[id].face(player.pos.x, player.pos.z, dt * 3); cast[id].tick(dt); }
+    if (cast.att.group.visible) { if (away > 0) { away -= ui.busy ? 0 : dt; attendant.seen = 0; const p = inMuseum(2.2, 5.6); if (cast.att.toward({ x: p[0], y: p[1], z: p[2] }, 2, dt) < 0.2) { const q = inMuseum(2.4, 9); cast.att.attend(q[0], q[2], dt); } cast.att.tick(dt); } else { const c = attendant.step(ui.busy ? 0 : dt, player.pos, w.place === 'room' && player.pos.y < 3 ? player.h : 0, lit); if (w.place !== 'room') attendant.seen = 0; spot = Math.max(spot, attendant.seen); if (c && alone && w.place === 'room') void caught('att'); } }
+    for (const id of ['arch', 'rest', 'care'] as const) if (cast[id].group.visible && (id !== 'care' || is('back'))) { if (cast[id].pos.distanceTo(player.pos) < 7) cast[id].attend(player.pos.x, player.pos.z, dt); cast[id].tick(dt); }
     $('#spot').hidden = spot < 0.03; ($('#spot').firstElementChild as HTMLElement).style.width = `${spot * 100}%`; dogStep(dt);
     // Courage
     if (!ui.busy && !scared && !modern()) { const company = Math.min(cast.f1.pos.distanceTo(player.pos), cast.f2.pos.distanceTo(player.pos)) < 6, gloom = w.dark && !L, d = dog.group.visible && idx() <= stepIndex('calm') && dog.pos.distanceTo(player.pos) < 9; courage += dt * ((gloom ? company ? -0.012 : -0.03 : 0.05) + (company ? 0.03 : 0) - (d ? 0.045 : 0) - (save?.gold ? 0.03 : 0)); courage = Math.max(0, Math.min(1, courage)); if (gloom && lamp && (lowWarn -= dt) < 0 && !is('listen') && !is('calm')) { lowWarn = 25; ui.think(THOUGHT.dark); } if (courage < 0.35 && lowWarn < 20 && !gloom) { lowWarn = 25; ui.think(THOUGHT.courage); } if (courage <= 0) void bolt(); }

@@ -6,6 +6,7 @@ import { paper } from './look';
 import { Clay, CLOTH, HAIR, HARD } from './sculpt';
 import { Figure, hasPerson, type Look, type Pose } from './humanoit';
 import type { Crowd } from './crowd';
+import { Gait, type Soil } from './gait';
 import type { V2 } from './layout';
 import type { V3 } from './story/quest';
 
@@ -34,56 +35,67 @@ export class Actor {
   /** Set when they share the ground with others. */ crowd: Crowd | null = null;
   get pace() { return this.speed; }
   get pos() { return this.group.position; }
-  put(v: V3 | THREE.Vector3) { if (Array.isArray(v)) this.pos.set(...v); else this.pos.copy(v); this.speed = 0; return this; }
+  put(v: V3 | THREE.Vector3) { if (Array.isArray(v)) this.pos.set(...v); else this.pos.copy(v); this.speed = this.stride = this.spin = 0; return this; }
   face(x: number, z: number, k = 1) { const dx = x - this.pos.x, dz = z - this.pos.z; if (dx * dx + dz * dz > 0.01) this.group.rotation.y = turn(this.group.rotation.y, Math.atan2(dx, dz), k); }
-  /** Head for a point; returns the distance left. */
-  toward(t: { x: number; y: number; z: number }, max: number, dt: number) {
-    const d = this.pos.distanceTo(t as THREE.Vector3), s = Math.min(d, max * dt); if (!this.crowd) this.walked(s, dt);
-    if (d > 0.02) { if (Math.hypot(t.x - this.pos.x, t.z - this.pos.z) > 0.05) this.face(t.x, t.z, Math.min(1, dt * 9)); if (!this.crowd) this.pos.lerp(t as THREE.Vector3, s / d); else { const was = this.pos.clone(); this.crowd.step(this, was.clone().lerp(t as THREE.Vector3, s / d), dt); this.walked(was.distanceTo(this.pos), dt); } }
+  protected stride = 0; private spin = 0; private strode = false; /** How fast they are being taken along, m/s. */ get going() { return this.stride; }
+  /** Turn towards a point as a body does, getting into the turn and out of it. */
+  steer(x: number, z: number, dt: number, quick = 5.5) { const dx = x - this.pos.x, dz = z - this.pos.z; if (dx * dx + dz * dz < 1e-4 || dt <= 0) return; const y = this.group.rotation.y, e = Math.atan2(dx, dz) - y, a = Math.atan2(Math.sin(e), Math.cos(e)); this.spin += (Math.max(-quick, Math.min(quick, a * 8)) - this.spin) * (1 - Math.exp(-dt * 16)); this.group.rotation.y = y + this.spin * dt; }
+  private looking = false;
+  /** Standing about: the head can do it alone until the angle gets uncomfortable, then the feet follow. */
+  attend(x: number, z: number, dt: number) { const e = Math.atan2(x - this.pos.x, z - this.pos.z) - this.group.rotation.y, a = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (a > 0.75) this.looking = true; else if (a < 0.12) this.looking = false; if (this.looking) this.steer(x, z, dt, 3.2); else this.spin = 0; }
+  /** Head for a point; returns the distance left. Nobody is at full speed at once. */
+  toward(t: { x: number; y: number; z: number }, most: number, dt: number) {
+    this.strode = true; this.stride += Math.max(-10 * dt, Math.min(7 * dt, most - this.stride)); const max = this.stride; const d = this.pos.distanceTo(t as THREE.Vector3), s = Math.min(d, max * dt); if (!this.crowd) this.walked(s, dt);
+    if (d > 0.02) { if (Math.hypot(t.x - this.pos.x, t.z - this.pos.z) > 0.05) this.steer(t.x, t.z, dt); if (!this.crowd) this.pos.lerp(t as THREE.Vector3, s / d); else { const was = this.pos.clone(); this.crowd.step(this, was.clone().lerp(t as THREE.Vector3, s / d), dt); this.walked(was.distanceTo(this.pos), dt); } }
     return this.crowd ? this.pos.distanceTo(t as THREE.Vector3) : d - s;
   }
   /** Keep the legs in time with the ground covered. */
   walked(s: number, dt: number) { this.speed += (s / Math.max(dt, 1e-4) - this.speed) * Math.min(1, dt * 10); }
-  tick(dt: number) { this.phase += this.speed * dt * 3.4; const a = Math.min(0.75, this.speed * 0.24); this.limbs.forEach((l, i) => { l.rotation.x = Math.sin(this.phase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * a * (i > 1 ? 0.8 : 1); }); this.speed *= Math.max(0, 1 - dt * 6); }
+  protected settle(dt: number) { if (!this.strode) this.stride = Math.max(0, this.stride - 10 * dt); this.strode = false; }
+  tick(dt: number) { this.settle(dt); this.phase += this.speed * dt * 3.4; const a = Math.min(0.75, this.speed * 0.24); this.limbs.forEach((l, i) => { l.rotation.x = Math.sin(this.phase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * a * (i > 1 ? 0.8 : 1); }); this.speed *= Math.max(0, 1 - dt * 6); }
 }
 export class Person extends Actor {
-  private fig: Figure | null = null; private stick: THREE.Object3D; private t = Math.random() * 60; private walk = 0; private gait = 0; private side: number | null = null; private strike = 0; private blink = 2; private turnY = 0; private turnX = 0; private smile = 0;
+  private fig: Figure | null = null; private stick: THREE.Object3D; private t = Math.random() * 60; private gait: Gait | null = null; /** What is under a foot. */ soil: Soil = (_x, y) => ({ y, slope: 0 }); private sink = 0; private side: number | null = null; private strike = 0; private blink = 2; private turnY = 0; private turnX = 0; private smile = 0;
   /** Set each frame: whether they are speaking, and whose eyes to meet. */ talking = false; gaze: THREE.Vector3 | null = null;
-  private p: Pose = { drop: 0, sway: 0, pitch: 0, twist: 0, lean: 0, look: 0, nod: 0, tilt: 0, hands: [new THREE.Vector3(), new THREE.Vector3()], elbow: [new THREE.Vector3(), new THREE.Vector3()], feet: [new THREE.Vector3(), new THREE.Vector3()], tip: [0, 0], grip: 0.3, fold: 0 };
+  private p: Pose = { drop: 0, sway: 0, pitch: 0, twist: 0, lean: 0, look: 0, nod: 0, tilt: 0, hands: [new THREE.Vector3(), new THREE.Vector3()], elbow: [new THREE.Vector3(), new THREE.Vector3()], feet: [new THREE.Vector3(), new THREE.Vector3()], tip: [0, 0], toe: [0.14, -0.14], grip: 0.3, fold: 0, hipTurn: 0, hipRoll: 0 };
   /** Metres of space overhead, and how far they are bent down to fit: 0 upright, 1 right down. */ over = 9; low = 0;
   get tall() { return this.fit.h * (1 - 0.42 * this.low); }
   constructor(readonly fit: Outfit) {
     super(); const g = this.group, k = fit.h / 1.5, hip = 0.74 * k, sh = 1.17 * k; this.stick = mesh(new Paint().in('#8a6a42').bar([0, 0, -0.16], [0, 0, 0.78], 0.03), stickMat); this.stick.visible = false; g.add(this.stick);
-    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap]().geometry(0.0062), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
+    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); this.gait = new Gait(f.hips * f.scale, 0.1 * f.scale, fit.skirt ? 0.8 : 1); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap]().geometry(0.0062), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
     if (fit.crest) { const q = 0.125 * Math.sqrt(k), a = new Paint().in('#c9ced2').drum([0, 0], q * 1.3, q * 1.25, sh + 0.05, sh + 0.24 * k, 16).drum([0, 0], q * 1.25, 0.02, sh + 0.24 * k, sh + 0.42 * k, 16).in(fit.crest).drum([0, 0], 0.235 * k, 0.21 * k, hip - 0.24, sh, 14).in('#f1e6cd').box(F0, -0.03, 0.03, 0.2 * k, 0.235 * k, hip, sh - 0.05).box(F0, -0.11, 0.11, 0.2 * k, 0.235 * k, sh - 0.22, sh - 0.16).in(fit.crest).bar([0, sh + 0.4 * k, 0], [0, sh + 0.62 * k, -0.12], 0.05); g.add(mesh(a, ghost)); }
   }
+  override put(v: V3 | THREE.Vector3) { super.put(v); this.gait?.reset(); return this; }
+  /** The feet as they are now, for checking. */ get steps() { return this.gait; }
   override tick(dt: number) {
-    super.tick(dt); const need = Math.max(0, Math.min(1, (this.fit.h + 0.07 - this.over) / (0.42 * this.fit.h))); this.low += (need - this.low) * Math.min(1, dt * (need > this.low ? 11 : 5)); if (this.low < 0.002) this.low = 0; const f = this.fig; if (!f) return; this.t += dt; const p = this.p, t = this.t, soft = Math.min(1, dt * 6), v = this.speed / f.scale, L = f.hips;
-    this.walk += (Math.min(1, v / 0.7) - this.walk) * Math.min(1, dt * 9); const w = this.walk, c = this.low, step = Math.min(0.3, 0.12 + 0.13 * v) * L / 0.8 * (1 - 0.35 * c); this.gait = (this.gait + dt * 0.6 * v / (2 * step)) % 1;
-    // Feet: on the ground for six tenths of each stride, then swung forward. Standing, one leg takes the weight.
-    const rest = Math.sin(t * 0.19 + this.t0) , bob = Math.cos(this.gait * Math.PI * 4 - 1.2);
-    for (const i of [0, 1]) {
-      const s = i ? -1 : 1, u = (this.gait + i * 0.5) % 1, q = (u - 0.6) / 0.4, e = q * q * (3 - 2 * q), z = u < 0.6 ? step - 2 * step * u / 0.6 : -step + 2 * step * e, off = u > 0.44 && u < 0.6 ? (u - 0.44) / 0.16 : u < 0.6 ? 0 : 1 - Math.min(1, q * 1.7), tip = 0.62 * off - (q > 0.45 ? 0.26 * Math.sin((q - 0.45) / 0.55 * Math.PI) : u < 0.1 ? 0.16 * (1 - u / 0.1) : 0), lift = u < 0.6 ? 0 : 0.055 * Math.sin(q * Math.PI);
-      p.feet[i].set(s * (0.105 - 0.03 * w), f.ankle + (lift + 0.1 * Math.max(0, tip)) * w, z * w + (1 - w) * (0.02 + 0.03 * s * this.t0s)); p.tip[i] = tip * w;
-      const a = Math.sin((this.gait + i * 0.5) * Math.PI * 2 + 2.4) * w, [x, y, zs] = f.shoulder; p.hands[i].set(s * (x + 0.05 + 0.012 * Math.sin(t * 0.8 + i)), y - p.drop - f.reach * (0.965 - 0.05 * w), zs + 0.055 + a * (0.12 + 0.13 * v) + 0.03 * w); p.elbow[i].set(s * 0.35, 0, -1);
-    }
-    p.drop = 0.012 + w * (0.02 + 0.012 * bob + 0.02 * Math.min(1, v / 2)); p.sway = (1 - w) * 0.018 * rest + w * 0.012 * Math.sin(this.gait * Math.PI * 2 + 0.6); p.twist = w * 0.09 * Math.sin(this.gait * Math.PI * 2 + 0.9); p.lean = -(1 - w) * 0.02 * rest; p.pitch = 0.02 + w * 0.035 * Math.min(2, v) + 0.006 * Math.sin(t * 1.6);
+    super.tick(dt); const need = Math.max(0, Math.min(1, (this.fit.h + 0.07 - this.over) / (0.42 * this.fit.h))); this.low += (need - this.low) * Math.min(1, dt * (need > this.low ? 11 : 5)); if (this.low < 0.002) this.low = 0; const f = this.fig; if (!f) return; this.t += dt; const p = this.p, t = this.t, soft = Math.min(1, dt * 6), L = f.hips, G = this.gait!, yaw = this.group.rotation.y, k = f.scale;
+    G.update(this.pos, yaw, dt, this.low, this.soil); const w = G.go, run = G.run, c = this.low, v = G.v, walk = 1 - run, fwd = Math.max(-1, Math.min(1, G.ahead)), u0 = G.phase, TAU = Math.PI * 2, mid = Math.cos(TAU * (u0 - G.duty / 2)), hop = Math.cos(2 * TAU * (u0 - G.duty / 2)), brisk = Math.min(1, v / 1.2), rest = Math.sin(t * 0.19 + this.t0) * (1 - w), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    // The hips rise over the straight leg in a walk and dip into the bent one in a run; they swing to the leg that carries, turn with the stride and sag a little on the other side.
+    p.sway = 0.02 * rest + w * (0.02 * walk + 0.008 * run) * mid; p.hipTurn = -w * fwd * (0.075 * walk * brisk + 0.13 * run) * Math.cos(TAU * u0); p.hipRoll = w * (0.05 * walk * brisk + 0.055 * run) * mid + 0.035 * rest; p.twist = w * fwd * (0.07 * walk * brisk + 0.2 * run) * Math.cos(TAU * (u0 - 0.02));
+    p.pitch = 0.015 + 0.007 * Math.sin(t * 1.55) + w * fwd * (0.03 * walk * brisk + (0.11 + 0.012 * v) * run) + Math.max(-0.1, Math.min(0.14, G.push * 0.022)); p.lean = -0.025 * rest - w * 0.02 * mid - Math.max(-0.16, Math.min(0.16, G.spin * v * 0.022)); let sink = 0.01 + 0.004 * Math.sin(t * 1.55) + w * ((0.024 - 0.016 * hop * brisk) * walk + (0.05 + 0.03 * hop) * run); let need2 = 0;
+    for (const i of [0, 1] as const) { const q = G.feet[i], [z, up] = G.ankle(q.tip, f.ankle * k), dx = q.at.x - this.pos.x + Math.sin(q.yaw) * z, dz = q.at.z - this.pos.z + Math.cos(q.yaw) * z, s = i ? -1 : 1; p.feet[i].set((dx * cy - dz * sy) / k, f.ankle + (q.at.y - this.pos.y + up + q.lift) / k, (dx * sy + dz * cy) / k); p.tip[i] = q.tip - q.slope; const e = q.yaw - yaw; p.toe[i] = Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(e), Math.cos(e))));
+      { const hx = s * f.hipWide + p.sway, hy = L - f.hipDrop - sink, a = p.feet[i], x = a.x - hx, y = a.y - hy, z = a.z, d = Math.hypot(x, y, z), m = 0.5 * f.leg; if (d < m && d > 0.01 && c < 0.05) a.set(hx + x * m / d, hy + y * m / d, z * m / d); } // a knee only folds so far
+      if (q.air < 0) { const h = Math.hypot(p.feet[i].x - s * f.hipWide - p.sway, p.feet[i].z), l = f.leg * 0.992; need2 = Math.max(need2, L - f.hipDrop - p.feet[i].y - Math.sqrt(Math.max(0.01, l * l - h * h))); } }
+    this.sink += (Math.min(0.2 * L, Math.max(0, need2 - sink)) - this.sink) * (1 - Math.exp(-dt * 22)); sink += this.sink; p.drop = sink;
+    // Arms swing against the legs: long and easy in a walk, bent and pumping in a run.
+    { const [x, y, zs] = f.shoulder, [a1, a2] = f.arm, lean = Math.sin(p.pitch * 0.85) * (y - L), down = (1 - Math.cos(p.pitch * 0.85)) * (y - L); for (const i of [0, 1]) { const s = i ? -1 : 1, front = -Math.cos(TAU * (u0 + i * 0.5 - 0.03)) * fwd, amp = w * (Math.min(0.36, 0.1 + 0.17 * v) * walk + 0.62 * run), th = 0.03 + 0.02 * Math.sin(t * 0.8 + i * 2) + amp * front - (0.3 * run + 0.1 * walk) * w, bend = 0.2 + w * ((0.02 + 0.13 * Math.max(0, front) * brisk) * walk + (1.42 + 0.22 * front) * run), out = 0.05 + 0.012 * Math.sin(t * 0.7 + i) - w * run * (0.05 + 0.1 * Math.max(0, front));
+      p.hands[i].set(s * (x + out) + p.sway, y - p.drop - down - a1 * Math.cos(th) - a2 * Math.cos(th + bend) + 0.006, zs + lean - s * x * Math.sin(p.twist) + a1 * Math.sin(th) + a2 * Math.sin(th + bend)); p.elbow[i].set(s * (0.3 + 0.25 * run), 0, -1); } }
     // Eyes and head: towards whoever is near, otherwise idly about.
     let wantY = Math.sin(t * 0.43) * 0.16 + Math.sin(t * 0.17) * 0.12, wantX = Math.sin(t * 0.31) * 0.05; if (this.gaze) { const d = V1.copy(this.gaze).sub(this.pos), y = Math.atan2(d.x, d.z) - this.group.rotation.y, a = Math.atan2(Math.sin(y), Math.cos(y)), far = Math.hypot(d.x, d.z); if (Math.abs(a) < 1.7 && far < 5) { wantY = Math.max(-1.05, Math.min(1.05, a)); wantX = Math.max(-0.5, Math.min(0.45, -Math.atan2(d.y - this.tall * 0.92, far))); } }
-    if (this.talking) { wantX += 0.035 * Math.sin(t * 5.1) + 0.03 * Math.sin(t * 2.3); wantY += 0.05 * Math.sin(t * 1.7); } this.turnY += (wantY - this.turnY) * soft; this.turnX += (wantX - this.turnX) * soft; p.look = this.turnY - p.twist; p.nod = this.turnX; p.tilt = 0.03 * Math.sin(t * 0.37) + (this.talking ? 0.03 * Math.sin(t * 1.3) : 0);
+    if (this.talking) { wantX += 0.035 * Math.sin(t * 5.1) + 0.03 * Math.sin(t * 2.3); wantY += 0.05 * Math.sin(t * 1.7); } this.turnY += (wantY - this.turnY) * soft; this.turnX += (wantX - this.turnX) * soft; p.look = Math.max(-1.1, Math.min(1.1, this.turnY - p.twist * 0.9)); p.nod = this.turnX; p.tilt = 0.03 * Math.sin(t * 0.37) + (this.talking ? 0.03 * Math.sin(t * 1.3) : 0);
     if (this.talking) for (const i of [0, 1]) { const k = Math.max(0, Math.sin(t * 1.1 + i * 2.2)) ** 2 * (1 - w) * (i ? 0.55 : 0.8), h = p.hands[i]; h.y += 0.2 * k + 0.02 * k * Math.sin(t * 6); h.z += 0.2 * k; h.x -= (i ? -1 : 1) * 0.05 * k; }
     // The stick fight: the hand and the stick show the side well before the blow lands.
-    if (this.side !== null) { const s = this.side, a = this.strike, [x, y] = f.shoulder, h = p.hands[0], g = p.hands[1]; h.set(x * 0.2 + s * 0.17 * (1 - a) + 0.02, y + 0.12 * (1 - a) + (s ? 0 : 0.16 * (1 - a)) - 0.12 * a, 0.39 + 0.07 * a); V1.set(s * (0.95 - 1.15 * a), s ? 0.62 * (1 - a) + 0.12 : 1.2 * (1 - a) + 0.12, 0.25 + 0.9 * a).normalize(); g.copy(h).addScaledVector(V1, -0.13); p.elbow[0].set(1, -0.8, 0.25); p.elbow[1].set(-1, -0.8, 0.25); p.twist = s * 0.3 * (1 - a); p.feet[0].z = 0.14; p.feet[1].z = -0.14; p.drop = 0.045; p.pitch = 0.06 + 0.1 * a; p.grip = 1;
+    if (this.side !== null) { const s = this.side, a = this.strike, [x, y] = f.shoulder, h = p.hands[0], g = p.hands[1]; h.set(x * 0.2 + s * 0.17 * (1 - a) + 0.02, y + 0.12 * (1 - a) + (s ? 0 : 0.16 * (1 - a)) - 0.12 * a, 0.39 + 0.07 * a); V1.set(s * (0.95 - 1.15 * a), s ? 0.62 * (1 - a) + 0.12 : 1.2 * (1 - a) + 0.12, 0.25 + 0.9 * a).normalize(); g.copy(h).addScaledVector(V1, -0.13); p.elbow[0].set(1, -0.8, 0.25); p.elbow[1].set(-1, -0.8, 0.25); p.twist = s * 0.3 * (1 - a); p.feet[0].set(0.11, f.ankle, 0.14); p.feet[1].set(-0.11, f.ankle, -0.14); p.tip[0] = p.tip[1] = 0; p.toe[0] = 0.14; p.toe[1] = -0.3; p.hipTurn = p.hipRoll = 0; this.gait!.reset(); p.drop = 0.045; p.pitch = 0.06 + 0.1 * a; p.grip = 1;
       V2.copy(h).addScaledVector(V3.set(0, -0.03, 0.035), 1); this.stick.position.copy(V2).multiplyScalar(f.scale); this.stick.quaternion.setFromUnitVectors(V3.set(0, 0, 1), V1); } else p.grip = 0.32;
     // Under a low roof: down on bent knees, back folded over, hands ready to touch the floor.
     p.fold = 0; if (c > 0) {
       const e = c * c * (3 - 2 * c), [sx, sy] = f.shoulder; p.drop += 0.56 * L * e; p.fold = 0.5 * e; p.pitch += 1.12 * e; p.nod -= 0.1 * e; const y = L - p.drop + Math.cos(p.pitch * 0.85) * (sy - L), z = Math.sin(p.pitch * 0.85) * (sy - L);
-      for (const i of [0, 1]) { const s = i ? -1 : 1, a = Math.sin((this.gait + i * 0.5) * Math.PI * 2 + 2.4) * w; p.feet[i].x += s * 0.045 * e; p.feet[i].z += 0.06 * e; p.tip[i] += 0.3 * e; p.feet[i].y += 0.035 * e; V1.set(s * (sx + 0.03), Math.max(0.13, y - f.reach * 0.78), z + 0.16 + 0.1 * a); p.hands[i].lerp(V1, e); p.elbow[i].set(s * (0.35 + 0.35 * e), 0, -1); }
+      for (const i of [0, 1]) { const s = i ? -1 : 1, a = -Math.cos((u0 + i * 0.5) * TAU) * w; p.feet[i].x += s * 0.045 * e; p.feet[i].z += 0.06 * e; p.tip[i] += 0.3 * e; p.feet[i].y += 0.035 * e; V1.set(s * (sx + 0.03), Math.max(0.13, y - f.reach * 0.78), z + 0.16 + 0.1 * a); p.hands[i].lerp(V1, e); p.elbow[i].set(s * (0.35 + 0.35 * e), 0, -1); }
     }
     f.pose(p); this.blink -= dt; if (this.blink < -0.22) this.blink = 1.5 + Math.random() * 4; const lid = 0.07 + 0.2 * Math.min(1, this.fit.age ?? 0), b = Math.max(lid, this.blink < 0 ? Math.sin(Math.min(1, -this.blink / 0.2) * Math.PI) : 0), jaw = this.talking ? Math.max(0, 0.16 + 0.16 * Math.sin(t * 13) + 0.12 * Math.sin(t * 21.7 + 1)) : 0; this.smile += ((this.gaze || this.talking ? 0.22 : 0.06) * (this.fit.age && this.fit.age > 0.9 ? 0.3 : 1) - this.smile) * soft * 0.5;
     f.mood({ blinkL: b, blinkR: b, jaw, smileL: this.smile, smileR: this.smile * 0.85, browIn: this.talking ? 0.2 + 0.2 * Math.sin(t * 1.9) : 0 });
   }
-  private t0 = Math.random() * 6; private t0s = Math.random() * 2 - 1;
+  private t0 = Math.random() * 6;
   /** Stick pose for the duel: -1 left, 0 above, 1 right, null for none. */
   swing(side: number | null, t = 0) { this.side = side; this.strike = Math.max(0, Math.min(1, t)); this.stick.visible = side !== null; }
 }
@@ -135,9 +147,9 @@ export class Watch {
   /** Returns true once they are certain. */
   step(dt: number, at: THREE.Vector3, h: number, lit: boolean) {
     const s = this.sees(at, h, lit); this.seen = Math.max(0, Math.min(1, this.seen + (s > 0 ? s * 1.1 : -0.35) * dt));
-    if (s > 0.6 || (this.seen > 0.1 && s > 0)) this.who.face(at.x, at.z, Math.min(1, dt * 4));
+    if (s > 0.6 || (this.seen > 0.1 && s > 0)) this.who.steer(at.x, at.z, dt, 4);
     else if (this.wait > 0) this.wait -= dt;
-    else if (this.path.length) { const t = this.path[this.leg]; if (this.who.toward({ x: t[0], y: t[1], z: t[2] }, 1.25, dt) < 0.15) { this.leg = (this.leg + 1) % this.path.length; this.wait = 1.2; } }
+    else if (this.path.length) { const t = this.path[this.leg]; const p = this.who.pos; if (this.who.toward({ x: t[0], y: t[1], z: t[2] }, Math.min(1.25, 0.25 + Math.sqrt(3 * Math.hypot(t[0] - p.x, t[2] - p.z))), dt) < 0.15) { this.leg = (this.leg + 1) % this.path.length; this.wait = 1.2; } }
     this.who.tick(dt); return this.seen >= 1;
   }
 }

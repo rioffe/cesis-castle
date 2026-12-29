@@ -89,11 +89,11 @@ export function wall(out: Tris, w: Wall) {
   }
 }
 
-export interface Parts { stone: THREE.BufferGeometry; roof: THREE.BufferGeometry; plaster: THREE.BufferGeometry; wood: THREE.BufferGeometry; town: THREE.BufferGeometry; townRoof: THREE.BufferGeometry }
+export interface Parts { stone: THREE.BufferGeometry; roof: THREE.BufferGeometry; plaster: THREE.BufferGeometry; wood: THREE.BufferGeometry }
 
 /** All solid geometry, grouped by material. Every group is also collision. */
 export function buildCastle(): Parts {
-  const stone = new Tris(), roof = new Tris(), plaster = new Tris(), wood = new Tris(), houses = new Tris(), townRoof = new Tris();
+  const stone = new Tris(), roof = new Tris(), plaster = new Tris(), wood = new Tris();
   for (const w of WALLS) wall(stone, w);
   for (const b of BLOCKS) {
     const c = Math.cos(CASTLE_TURN) * b.s / 2, s = Math.sin(CASTLE_TURN) * b.s / 2;
@@ -146,14 +146,7 @@ export function buildCastle(): Parts {
   }
   for (let s = 6; s < L - 3; s += 6) for (const o of [-1.1, 1.1]) strip(s - 0.15, s + 0.15, o - 0.15, o + 0.15, -7, y - 0.3);
 
-  // Town, for orientation only
-  for (const h of town.buildings) { const p = h.p as V2[]; const g = Math.min(...p.map(q => ground(...q))); houses.prism(p, g - 1, g + h.h); townRoof.loft(at(inset(p, -0.3), g + h.h), at(inset(p, 6), g + h.h + 3.2)); }
-  const ch = town.church as V2[], cx = ch.map(q => q[0]), minX = Math.min(...cx), west = ch.filter(q => q[0] < minX + 14);
-  houses.prism(ch, -1, 14);
-  const sc: V2 = [west.reduce((s, q) => s + q[0], 0) / west.length + 3, west.reduce((s, q) => s + q[1], 0) / west.length];
-  houses.prism(ring(sc, 6, 4), 14, 34); townRoof.loft(at(ring(sc, 6, 4), 34), at(ring(sc, 0.1, 4), 62));
-
-  return { stone: stone.geometry(), roof: roof.geometry(), plaster: plaster.geometry(), wood: wood.geometry(), town: houses.geometry(), townRoof: townRoof.geometry() };
+  return { stone: stone.geometry(), roof: roof.geometry(), plaster: plaster.geometry(), wood: wood.geometry() };
 }
 
 export interface Tree { x: number; y: number; z: number; h: number }

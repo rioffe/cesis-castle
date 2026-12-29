@@ -1,5 +1,11 @@
-import { PLATEAU, PARK_Y, PARK_FALL, MOAT, CASTLE_FLOOR, ZWINGER, CELLARS, RIEKSTU, TOWERS, TRENCH, PASSAGE, inside, edgeDist, segDist, type V2 } from './layout';
+import { PLATEAU, PARK_Y, PARK_FALL, MOAT, CASTLE_FLOOR, ZWINGER, CELLARS, RIEKSTU, TOWERS, TRENCH, PASSAGE, edgeDist, segDist, type V2 } from './layout';
 import town from './town.json';
+
+/** Is a point in this outline? Made once for each, with a quick look at its box first: this is asked hundreds of thousands of times while the game loads. */
+const area = (p: readonly V2[]) => {
+  const n = p.length, X = Float64Array.from(p, q => q[0]), Z = Float64Array.from(p, q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z);
+  return (x: number, z: number) => { if (x < x0 || x > x1 || z < z0 || z > z1) return false; let c = false; for (let i = 0, j = n - 1; i < n; j = i++) if ((Z[i] > z) !== (Z[j] > z) && x < (X[j] - X[i]) * (z - Z[i]) / (Z[j] - Z[i]) + X[i]) c = !c; return c; };
+};
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const POND = town.pond as V2[];
@@ -9,24 +15,28 @@ const surface = (x: number, z: number) => {
   const t = Math.max(Math.abs(x - TRENCH.c[0]) - TRENCH.a, Math.abs(z - TRENCH.c[1]) - TRENCH.b);
   return t < 0.5 ? -TRENCH.depth * (1 - smooth(0, 0.5, t)) : 0;
 };
+const inFloor = area(CASTLE_FLOOR), inWest = area(TOWERS.west.base), inZwinger = area(ZWINGER.p), inPlateau = area(PLATEAU), inPond = area(POND), inCellar = CELLARS.map(c => area(c.p));
+/** Beyond this box there is only the level park and the pond. */
+const NEAR = (() => { const far = Math.max(PARK_FALL, MOAT.reach) + 1, r = RIEKSTU.topR + RIEKSTU.reach, [tx, tz] = TRENCH.c, all: V2[] = [...PLATEAU, ...CASTLE_FLOOR, ...ZWINGER.p, ...MOAT.line, [RIEKSTU.c[0] - r, RIEKSTU.c[1] - r], [RIEKSTU.c[0] + r, RIEKSTU.c[1] + r], [tx - TRENCH.a, tz - TRENCH.b], [tx + TRENCH.a, tz + TRENCH.b], TOWERS.south.c as V2]; const xs = all.map(q => q[0]), zs = all.map(q => q[1]); return [Math.min(...xs) - far, Math.max(...xs) + far, Math.min(...zs) - far, Math.max(...zs) + far]; })();
 /** Ground height in metres at any point. Analytic, so physics and mesh agree. */
 export function ground(x: number, z: number): number {
+  if (x < NEAR[0] || x > NEAR[1] || z < NEAR[2] || z > NEAR[3]) return inPond(x, z) ? PARK_Y - 1.6 * smooth(0, 5, edgeDist(x, z, POND)) : PARK_Y;
   if (Math.hypot(x - TOWERS.south.c[0], z - TOWERS.south.c[1]) < 5.4) return -6;
-  if (inside(x, z, CASTLE_FLOOR)) {
+  if (inFloor(x, z)) {
     // Hollow under the West Tower, which brings its own floors.
-    if (inside(x, z, TOWERS.west.base) && edgeDist(x, z, TOWERS.west.base) > 1.2) return -6;
-    for (const c of CELLARS) if (inside(x, z, c.p)) return c.y * smooth(0, 4, Math.min(...c.p.slice(1).map((q, i) => segDist(x, z, c.p[i], q))));
+    if (inWest(x, z) && edgeDist(x, z, TOWERS.west.base) > 1.2) return -6;
+    for (let k = 0; k < CELLARS.length; k++) if (inCellar[k](x, z)) { const c = CELLARS[k]; return c.y * smooth(0, 4, Math.min(...c.p.slice(1).map((q, i) => segDist(x, z, c.p[i], q)))); }
     return 0;
   }
-  if (inside(x, z, ZWINGER.p)) return ZWINGER.y;
+  if (inZwinger(x, z)) return ZWINGER.y;
   let y = 0;
-  if (!inside(x, z, PLATEAU)) y = PARK_Y * smooth(0, PARK_FALL, edgeDist(x, z, PLATEAU));
+  if (!inPlateau(x, z)) y = PARK_Y * smooth(0, PARK_FALL, edgeDist(x, z, PLATEAU));
   let m = Infinity;
   for (let i = 0; i + 1 < MOAT.line.length; i++) m = Math.min(m, segDist(x, z, MOAT.line[i], MOAT.line[i + 1]));
   y = Math.min(y, y * 0.3 - MOAT.depth * (1 - smooth(MOAT.flat, MOAT.reach, m)));
   const d = Math.hypot(x - RIEKSTU.c[0], z - RIEKSTU.c[1]);
   y += RIEKSTU.h * (1 - smooth(RIEKSTU.topR, RIEKSTU.topR + RIEKSTU.reach, d));
-  if (inside(x, z, POND)) y -= 1.6 * smooth(0, 5, edgeDist(x, z, POND));
+  if (inPond(x, z)) y -= 1.6 * smooth(0, 5, edgeDist(x, z, POND));
   return y + surface(x, z);
 }
 /** What holds you up: nothing but its own floor, once you are down in the passage. */

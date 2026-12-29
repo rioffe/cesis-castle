@@ -1,11 +1,12 @@
 import { buildCastle, plantTrees } from '../src/build';
+import { buildTown } from '../src/town';
 import { makeCollider, Player } from '../src/player';
 import { buildWestTower, towerSolids } from '../src/westTower';
 import { buildInteriors, interiorSolids } from '../src/interiors';
 import { solidProps } from '../src/props';
 import type { V2 } from '../src/layout';
 export const parts = buildCastle(), trees = plantTrees(), tower = await buildWestTower(), rooms = await buildInteriors(), props = solidProps().painted();
-export const bvh = makeCollider([...Object.values(parts), ...towerSolids(tower), ...interiorSolids(rooms), props]);
+export const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), props]);
 export const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** Walk straight between points; fail if any leg stops making progress. */
 export function walk(route: V2[], who = new Player(bvh, trees)) { who.place(...route[0]); return go(who, route.slice(1)); }
