@@ -1,0 +1,162 @@
+import * as THREE from 'three';
+import type { MeshBVH } from 'three-mesh-bvh';
+import { Paint } from './props';
+import { Frame } from './solid';
+import { paper } from './look';
+import { Clay, CLOTH, HAIR, HARD } from './sculpt';
+import { Figure, hasPerson, type Look, type Pose } from './humanoit';
+import type { Crowd } from './crowd';
+import type { V2 } from './layout';
+import type { V3 } from './story/quest';
+
+const F0 = new Frame([0, 0], 0);
+const mat = paper({ vertex: true, kind: 'body' }), ghost = paper({ vertex: true, ghost: true });
+const stickMat = paper({ vertex: true });
+const mesh = (p: Paint, m: THREE.Material) => { const o = new THREE.Mesh(p.painted(), m); o.castShadow = m !== ghost; o.receiveShadow = true; return o; };
+
+export interface Outfit extends Look { crest?: string; cap?: 'flat' | 'sun' | 'helmet' }
+/** The cast. The friends are the Ilze and Andris of Riga Downhill, a year or two younger; the grown-ups are Liga, Inga, Juris and Maris, many years older. */
+export const OUTFITS: Record<string, Outfit> = {
+  f1: { who: 'ilze', h: 1.5, slight: true, head: 1.03, torso: 0.95, limbs: 0.93, hair: '#c39a5c', dye: 0.55, freckles: 0.4, blush: 0.4, tone: '#fffaf6', face: { wide: -0.025, cheeks: 0.01, jaw: -0.06, long: 0.055, chin: 0.002, nose: [-0.08, 0.002, -0.0005, -0.002], eyes: [1.02, 0.001, -0.02], brows: [0.0018, -0.001], mouth: [-0.04, 0.1] }, top: '#d8b45a', alt: '#8c3a2c', pattern: 1, legs: '#9fb0d0', denim: true, shoes: '#c9c2b4', crest: '#2f5d8a' },
+  f2: { who: 'andris', h: 1.46, head: 1.03, shoulders: 0.78, torso: 0.82, limbs: 0.84, blush: 0.35, freckles: 0.15, face: { cheeks: 0.03, jaw: -0.05, long: -0.02, chin: -0.002, nose: [-0.04, 0.0015, -0.001, 0], eyes: [1.04, 0.0005, 0.01], brows: [0.001, 0] }, top: '#a8483a', legs: '#6f7890', denim: true, shoes: '#ffffff', crest: '#c8432f' },
+  care: { who: 'maris', h: 1.76, head: 0.93, torso: 0.93, limbs: 0.93, shoulders: 0.8, age: 1, stubble: 0.75, blush: 0.75, tone: '#efd2bc', hair: '#8d8a84', dye: 0.9, face: { wide: 0.03, cheeks: -0.05, jaw: 0.09, long: 0.13, chin: 0.004, nose: [0.26, -0.003, 0.005, 0.0035], eyes: [0.93, 0, -0.1], brows: [-0.0035, -0.002], mouth: [0.08, -0.25] }, top: '#565a49', pattern: 4, legs: '#4a4742', shoes: '#4c3d30', hat: [0.108, -0.1], cap: 'flat' },
+  arch: { who: 'liga', h: 1.7, slight: true, head: 0.95, torso: 0.96, limbs: 0.98, shoulders: 1, hips: 1.08, age: 0.4, hair: '#5e3f27', dye: 0.85, blush: 0.4, freckles: 0.3, tone: '#f6dfcb', face: { wide: -0.03, cheeks: -0.04, jaw: 0, long: 0.11, chin: 0.003, nose: [0.02, -0.001, 0.003, 0.0025], eyes: [0.98, 0.001, -0.03], brows: [-0.0005, 0.0005], mouth: [0.1, 0.2] }, top: '#c9bd9c', legs: '#6b705c', shoes: '#6a5138', hat: [0.115, -0.12], cap: 'sun' },
+  att: { who: 'inga', h: 1.63, slight: true, head: 0.98, torso: 1.02, limbs: 0.95, shoulders: 0.98, hips: 1.1, age: 0.95, blush: 0.5, tone: '#f3dccd', hair: '#a19b95', dye: 0.95, face: { wide: 0.03, cheeks: 0.02, jaw: 0.07, long: 0.09, chin: 0.001, nose: [0.12, -0.002, 0.003, 0.002], eyes: [0.94, 0, -0.08], brows: [-0.001, -0.0015], mouth: [0.04, -0.15] }, top: '#75596f', pattern: 3, legs: '#8a6f5e', shoes: '#3a2d28', skirt: '#4a4550' },
+  rest: { who: 'juris', h: 1.79, head: 0.94, torso: 0.84, limbs: 0.88, shoulders: 0.8, age: 0.3, stubble: 0.45, blush: 0.3, tone: '#f3dcc8', face: { jaw: 0.05, long: 0.11, chin: 0.004, nose: [0.08, -0.001, 0.002, 0.003], eyes: [0.96, 0, -0.03], brows: [-0.002, 0.0005] }, top: '#cf6420', pattern: 3, legs: '#5a6070', denim: true, shoes: '#7a5a38', hat: [0.1, -0.04], cap: 'helmet' },
+};
+
+function ember() { const k = document.createElement('canvas'); k.width = k.height = 32; const x = k.getContext('2d')!, g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#ff7a4a'); g.addColorStop(0.35, '#ff2a1260'); g.addColorStop(1, '#ff2a1200'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(k); }
+/** Moves toward a wanted angle by the short way round. */
+const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+/** Somebody made of a few simple limbs. Faces +Z when unturned. */
+export class Actor {
+  readonly group = new THREE.Group(); protected limbs: THREE.Object3D[] = []; protected phase = 0; protected speed = 0;
+  /** Set when they share the ground with others. */ crowd: Crowd | null = null;
+  get pace() { return this.speed; }
+  get pos() { return this.group.position; }
+  put(v: V3 | THREE.Vector3) { if (Array.isArray(v)) this.pos.set(...v); else this.pos.copy(v); this.speed = 0; return this; }
+  face(x: number, z: number, k = 1) { const dx = x - this.pos.x, dz = z - this.pos.z; if (dx * dx + dz * dz > 0.01) this.group.rotation.y = turn(this.group.rotation.y, Math.atan2(dx, dz), k); }
+  /** Head for a point; returns the distance left. */
+  toward(t: { x: number; y: number; z: number }, max: number, dt: number) {
+    const d = this.pos.distanceTo(t as THREE.Vector3), s = Math.min(d, max * dt); if (!this.crowd) this.walked(s, dt);
+    if (d > 0.02) { if (Math.hypot(t.x - this.pos.x, t.z - this.pos.z) > 0.05) this.face(t.x, t.z, Math.min(1, dt * 9)); if (!this.crowd) this.pos.lerp(t as THREE.Vector3, s / d); else { const was = this.pos.clone(); this.crowd.step(this, was.clone().lerp(t as THREE.Vector3, s / d), dt); this.walked(was.distanceTo(this.pos), dt); } }
+    return this.crowd ? this.pos.distanceTo(t as THREE.Vector3) : d - s;
+  }
+  /** Keep the legs in time with the ground covered. */
+  walked(s: number, dt: number) { this.speed += (s / Math.max(dt, 1e-4) - this.speed) * Math.min(1, dt * 10); }
+  tick(dt: number) { this.phase += this.speed * dt * 3.4; const a = Math.min(0.75, this.speed * 0.24); this.limbs.forEach((l, i) => { l.rotation.x = Math.sin(this.phase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * a * (i > 1 ? 0.8 : 1); }); this.speed *= Math.max(0, 1 - dt * 6); }
+}
+export class Person extends Actor {
+  private fig: Figure | null = null; private stick: THREE.Object3D; private t = Math.random() * 60; private walk = 0; private gait = 0; private side: number | null = null; private strike = 0; private blink = 2; private turnY = 0; private turnX = 0; private smile = 0;
+  /** Set each frame: whether they are speaking, and whose eyes to meet. */ talking = false; gaze: THREE.Vector3 | null = null;
+  private p: Pose = { drop: 0, sway: 0, pitch: 0, twist: 0, lean: 0, look: 0, nod: 0, tilt: 0, hands: [new THREE.Vector3(), new THREE.Vector3()], elbow: [new THREE.Vector3(), new THREE.Vector3()], feet: [new THREE.Vector3(), new THREE.Vector3()], tip: [0, 0], grip: 0.3, fold: 0 };
+  /** Metres of space overhead, and how far they are bent down to fit: 0 upright, 1 right down. */ over = 9; low = 0;
+  get tall() { return this.fit.h * (1 - 0.42 * this.low); }
+  constructor(readonly fit: Outfit) {
+    super(); const g = this.group, k = fit.h / 1.5, hip = 0.74 * k, sh = 1.17 * k; this.stick = mesh(new Paint().in('#8a6a42').bar([0, 0, -0.16], [0, 0, 0.78], 0.03), stickMat); this.stick.visible = false; g.add(this.stick);
+    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap]().geometry(0.0062), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
+    if (fit.crest) { const q = 0.125 * Math.sqrt(k), a = new Paint().in('#c9ced2').drum([0, 0], q * 1.3, q * 1.25, sh + 0.05, sh + 0.24 * k, 16).drum([0, 0], q * 1.25, 0.02, sh + 0.24 * k, sh + 0.42 * k, 16).in(fit.crest).drum([0, 0], 0.235 * k, 0.21 * k, hip - 0.24, sh, 14).in('#f1e6cd').box(F0, -0.03, 0.03, 0.2 * k, 0.235 * k, hip, sh - 0.05).box(F0, -0.11, 0.11, 0.2 * k, 0.235 * k, sh - 0.22, sh - 0.16).in(fit.crest).bar([0, sh + 0.4 * k, 0], [0, sh + 0.62 * k, -0.12], 0.05); g.add(mesh(a, ghost)); }
+  }
+  override tick(dt: number) {
+    super.tick(dt); const need = Math.max(0, Math.min(1, (this.fit.h + 0.07 - this.over) / (0.42 * this.fit.h))); this.low += (need - this.low) * Math.min(1, dt * (need > this.low ? 11 : 5)); if (this.low < 0.002) this.low = 0; const f = this.fig; if (!f) return; this.t += dt; const p = this.p, t = this.t, soft = Math.min(1, dt * 6), v = this.speed / f.scale, L = f.hips;
+    this.walk += (Math.min(1, v / 0.7) - this.walk) * Math.min(1, dt * 9); const w = this.walk, c = this.low, step = Math.min(0.3, 0.12 + 0.13 * v) * L / 0.8 * (1 - 0.35 * c); this.gait = (this.gait + dt * 0.6 * v / (2 * step)) % 1;
+    // Feet: on the ground for six tenths of each stride, then swung forward. Standing, one leg takes the weight.
+    const rest = Math.sin(t * 0.19 + this.t0) , bob = Math.cos(this.gait * Math.PI * 4 - 1.2);
+    for (const i of [0, 1]) {
+      const s = i ? -1 : 1, u = (this.gait + i * 0.5) % 1, q = (u - 0.6) / 0.4, e = q * q * (3 - 2 * q), z = u < 0.6 ? step - 2 * step * u / 0.6 : -step + 2 * step * e, off = u > 0.44 && u < 0.6 ? (u - 0.44) / 0.16 : u < 0.6 ? 0 : 1 - Math.min(1, q * 1.7), tip = 0.62 * off - (q > 0.45 ? 0.26 * Math.sin((q - 0.45) / 0.55 * Math.PI) : u < 0.1 ? 0.16 * (1 - u / 0.1) : 0), lift = u < 0.6 ? 0 : 0.055 * Math.sin(q * Math.PI);
+      p.feet[i].set(s * (0.105 - 0.03 * w), f.ankle + (lift + 0.1 * Math.max(0, tip)) * w, z * w + (1 - w) * (0.02 + 0.03 * s * this.t0s)); p.tip[i] = tip * w;
+      const a = Math.sin((this.gait + i * 0.5) * Math.PI * 2 + 2.4) * w, [x, y, zs] = f.shoulder; p.hands[i].set(s * (x + 0.05 + 0.012 * Math.sin(t * 0.8 + i)), y - p.drop - f.reach * (0.965 - 0.05 * w), zs + 0.055 + a * (0.12 + 0.13 * v) + 0.03 * w); p.elbow[i].set(s * 0.35, 0, -1);
+    }
+    p.drop = 0.012 + w * (0.02 + 0.012 * bob + 0.02 * Math.min(1, v / 2)); p.sway = (1 - w) * 0.018 * rest + w * 0.012 * Math.sin(this.gait * Math.PI * 2 + 0.6); p.twist = w * 0.09 * Math.sin(this.gait * Math.PI * 2 + 0.9); p.lean = -(1 - w) * 0.02 * rest; p.pitch = 0.02 + w * 0.035 * Math.min(2, v) + 0.006 * Math.sin(t * 1.6);
+    // Eyes and head: towards whoever is near, otherwise idly about.
+    let wantY = Math.sin(t * 0.43) * 0.16 + Math.sin(t * 0.17) * 0.12, wantX = Math.sin(t * 0.31) * 0.05; if (this.gaze) { const d = V1.copy(this.gaze).sub(this.pos), y = Math.atan2(d.x, d.z) - this.group.rotation.y, a = Math.atan2(Math.sin(y), Math.cos(y)), far = Math.hypot(d.x, d.z); if (Math.abs(a) < 1.7 && far < 5) { wantY = Math.max(-1.05, Math.min(1.05, a)); wantX = Math.max(-0.5, Math.min(0.45, -Math.atan2(d.y - this.tall * 0.92, far))); } }
+    if (this.talking) { wantX += 0.035 * Math.sin(t * 5.1) + 0.03 * Math.sin(t * 2.3); wantY += 0.05 * Math.sin(t * 1.7); } this.turnY += (wantY - this.turnY) * soft; this.turnX += (wantX - this.turnX) * soft; p.look = this.turnY - p.twist; p.nod = this.turnX; p.tilt = 0.03 * Math.sin(t * 0.37) + (this.talking ? 0.03 * Math.sin(t * 1.3) : 0);
+    if (this.talking) for (const i of [0, 1]) { const k = Math.max(0, Math.sin(t * 1.1 + i * 2.2)) ** 2 * (1 - w) * (i ? 0.55 : 0.8), h = p.hands[i]; h.y += 0.2 * k + 0.02 * k * Math.sin(t * 6); h.z += 0.2 * k; h.x -= (i ? -1 : 1) * 0.05 * k; }
+    // The stick fight: the hand and the stick show the side well before the blow lands.
+    if (this.side !== null) { const s = this.side, a = this.strike, [x, y] = f.shoulder, h = p.hands[0], g = p.hands[1]; h.set(x * 0.2 + s * 0.17 * (1 - a) + 0.02, y + 0.12 * (1 - a) + (s ? 0 : 0.16 * (1 - a)) - 0.12 * a, 0.39 + 0.07 * a); V1.set(s * (0.95 - 1.15 * a), s ? 0.62 * (1 - a) + 0.12 : 1.2 * (1 - a) + 0.12, 0.25 + 0.9 * a).normalize(); g.copy(h).addScaledVector(V1, -0.13); p.elbow[0].set(1, -0.8, 0.25); p.elbow[1].set(-1, -0.8, 0.25); p.twist = s * 0.3 * (1 - a); p.feet[0].z = 0.14; p.feet[1].z = -0.14; p.drop = 0.045; p.pitch = 0.06 + 0.1 * a; p.grip = 1;
+      V2.copy(h).addScaledVector(V3.set(0, -0.03, 0.035), 1); this.stick.position.copy(V2).multiplyScalar(f.scale); this.stick.quaternion.setFromUnitVectors(V3.set(0, 0, 1), V1); } else p.grip = 0.32;
+    // Under a low roof: down on bent knees, back folded over, hands ready to touch the floor.
+    p.fold = 0; if (c > 0) {
+      const e = c * c * (3 - 2 * c), [sx, sy] = f.shoulder; p.drop += 0.56 * L * e; p.fold = 0.5 * e; p.pitch += 1.12 * e; p.nod -= 0.1 * e; const y = L - p.drop + Math.cos(p.pitch * 0.85) * (sy - L), z = Math.sin(p.pitch * 0.85) * (sy - L);
+      for (const i of [0, 1]) { const s = i ? -1 : 1, a = Math.sin((this.gait + i * 0.5) * Math.PI * 2 + 2.4) * w; p.feet[i].x += s * 0.045 * e; p.feet[i].z += 0.06 * e; p.tip[i] += 0.3 * e; p.feet[i].y += 0.035 * e; V1.set(s * (sx + 0.03), Math.max(0.13, y - f.reach * 0.78), z + 0.16 + 0.1 * a); p.hands[i].lerp(V1, e); p.elbow[i].set(s * (0.35 + 0.35 * e), 0, -1); }
+    }
+    f.pose(p); this.blink -= dt; if (this.blink < -0.22) this.blink = 1.5 + Math.random() * 4; const lid = 0.07 + 0.2 * Math.min(1, this.fit.age ?? 0), b = Math.max(lid, this.blink < 0 ? Math.sin(Math.min(1, -this.blink / 0.2) * Math.PI) : 0), jaw = this.talking ? Math.max(0, 0.16 + 0.16 * Math.sin(t * 13) + 0.12 * Math.sin(t * 21.7 + 1)) : 0; this.smile += ((this.gaze || this.talking ? 0.22 : 0.06) * (this.fit.age && this.fit.age > 0.9 ? 0.3 : 1) - this.smile) * soft * 0.5;
+    f.mood({ blinkL: b, blinkR: b, jaw, smileL: this.smile, smileR: this.smile * 0.85, browIn: this.talking ? 0.2 + 0.2 * Math.sin(t * 1.9) : 0 });
+  }
+  private t0 = Math.random() * 6; private t0s = Math.random() * 2 - 1;
+  /** Stick pose for the duel: -1 left, 0 above, 1 right, null for none. */
+  swing(side: number | null, t = 0) { this.side = side; this.strike = Math.max(0, Math.min(1, t)); this.stick.visible = side !== null; }
+}
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
+/** Hats, in metres round the middle of a head of size 1. */
+const CAPS: Record<'flat' | 'sun' | 'helmet', () => Clay> = {
+  sun: () => new Clay().in('#d4c7a4', CLOTH).egg([0, 0.088, -0.012], [0.09, 0.062, 0.102], 0.01).egg([0, 0.066, -0.006], [0.165, 0.011, 0.172], 0.02).in('#7a6a4c', CLOTH).egg([0, 0.079, -0.012], [0.0935, 0.012, 0.1055], 0.003),
+  flat: () => new Clay().in('#5a5c50', CLOTH).egg([0, 0.078, -0.02], [0.1, 0.046, 0.112], 0.02).egg([0, 0.066, 0.02], [0.088, 0.032, 0.09], 0.03).egg([0, 0.056, 0.088], [0.06, 0.006, 0.05], 0.012),
+  helmet: () => new Clay().in('#e8e5dc', HARD).egg([0, 0.07, -0.012], [0.092, 0.085, 0.106], 0.02).egg([0, 0.062, 0.078], [0.09, 0.012, 0.045], 0.02).egg([0, -0.045, 0], [0.13, 0.1, 0.15], 0.01, true),
+};
+export class Dog extends Actor {
+  private body = new THREE.Group(); private head = new THREE.Group(); private tail = new THREE.Group(); private eyes = new THREE.MeshBasicMaterial({ color: '#ff3018', fog: false }); private pose = 0; private glow = new THREE.SpriteMaterial({ map: ember(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); private fur: ReturnType<typeof paper>;
+  mood: 'sit' | 'stand' | 'lie' = 'sit'; wag = 0; calm = 0;
+  constructor() {
+    super(); const c = '#131215', m = this.fur = paper({ vertex: true, kind: 'body' }), add = (p: Clay, to: THREE.Object3D, cell = 0.014) => { const o = new THREE.Mesh(p.geometry(cell), m); o.castShadow = o.receiveShadow = true; to.add(o); }, fur = () => new Clay().in(c, HAIR);
+    add(fur().egg([0, -0.01, 0.24], [0.165, 0.225, 0.24]).limb([0, 0.02, 0.2], [0, 0.03, -0.32], 0.17, 0.135, 0.08).egg([0, 0.0, -0.34], [0.14, 0.17, 0.17], 0.08).limb([0, 0.07, 0.34], [0, 0.34, 0.56], 0.15, 0.1, 0.1).egg([-0.115, -0.02, 0.29], [0.07, 0.16, 0.1], 0.06).egg([0.115, -0.02, 0.29], [0.07, 0.16, 0.1], 0.06), this.body);
+    const h = fur().egg([0, 0.01, -0.01], [0.098, 0.092, 0.115]).limb([0, -0.015, 0.07], [0, -0.035, 0.235], 0.063, 0.045, 0.04).limb([0, -0.06, 0.05], [0, -0.078, 0.2], 0.04, 0.028, 0.02).egg([-0.045, 0.058, 0.07], [0.028, 0.017, 0.03], 0.02).egg([0.045, 0.058, 0.07], [0.028, 0.017, 0.03], 0.02);
+    for (const s of [-1, 1]) h.limb([s * 0.075, 0.075, -0.03], [s * 0.125, 0.0, -0.015], 0.032, 0.03, 0.015, 0.5).limb([s * 0.125, 0.0, -0.015], [s * 0.128, -0.07, 0.0], 0.03, 0.016, 0.02, 0.5).egg([s * 0.047, 0.036, 0.112], [0.017, 0.012, 0.014], 0.012, true); h.in('#050506', HARD).egg([0, -0.012, 0.275], [0.026, 0.02, 0.018], 0.008); add(h, this.head, 0.0085);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 14, 10), this.eyes); e.position.set(s * 0.045, 0.036, 0.094); const h = new THREE.Sprite(this.glow); h.position.copy(e.position).setZ(0.12); h.scale.setScalar(0.17); this.head.add(e, h); }
+    this.head.position.set(0, 0.4, 0.64); this.body.add(this.head); add(fur().limb([0, 0, 0], [0, 0.03, -0.24], 0.042, 0.04, 0.03).limb([0, 0.03, -0.24], [0, 0.13, -0.48], 0.04, 0.012, 0.04), this.tail); this.tail.position.set(0, 0.06, -0.46); this.body.add(this.tail);
+    for (const [x, z] of [[-0.1, 0.3], [0.1, 0.3], [0.1, -0.36], [-0.1, -0.36]]) { const l = new THREE.Group(), back = z < 0; l.position.set(x, 0.74, z); const p = fur(); if (back) p.egg([0, -0.06, 0.02], [0.062, 0.17, 0.115]).limb([0, -0.18, 0.04], [0, -0.42, -0.07], 0.06, 0.034, 0.05).limb([0, -0.42, -0.07], [0, -0.68, 0.0], 0.034, 0.03, 0.03); else p.limb([0, 0.02, 0], [0, -0.36, -0.015], 0.066, 0.042, 0.05).limb([0, -0.36, -0.015], [0, -0.68, 0.01], 0.04, 0.032, 0.03); p.egg([0, -0.705, 0.045], [0.044, 0.034, 0.065], 0.03); for (const t of [-1, 0, 1]) p.egg([t * 0.024, -0.712, 0.092], [0.015, 0.022, 0.026], 0.008); add(p, l); this.group.add(l); this.limbs.push(l); }
+    this.group.add(this.body);
+  }
+  /** 0: burning eyes, 1: brown ones. */
+  soften(k: number) { this.calm += (k - this.calm) * 0.02; this.eyes.color.set('#ff3018').lerp(new THREE.Color('#5a3416'), this.calm); this.glow.opacity = Math.max(0, 1 - this.calm * 1.6); this.fur.color.setScalar(1 + this.calm * 1.6); }
+  override tick(dt: number) {
+    super.tick(dt); const want = this.mood === 'stand' || this.speed > 0.4 ? 0 : this.mood === 'sit' ? 1 : 2; this.pose += Math.sign(want - this.pose) * Math.min(Math.abs(want - this.pose), dt * 1.4);
+    const s = Math.max(0, 1 - Math.abs(this.pose - 1)), l = Math.max(0, this.pose - 1), b = this.body, t = performance.now() / 1000;
+    // Sitting: chest up on straight front legs, haunches down. Lying: flat, front legs stretched forward.
+    b.position.set(0, 0.8 - 0.2 * s - 0.56 * l + 0.008 * Math.sin(t * 2), -0.05 * s); b.rotation.x = -0.75 * s; this.head.rotation.x += (0.75 * s + 0.1 * l + (this.want ?? 0) - this.head.rotation.x) * Math.min(1, dt * 3);
+    const [f0, f1, b0, b1] = this.limbs; for (const f of [f0, f1]) { f.position.set(f.position.x, 0.74 - 0.62 * l, 0.3 - 0.12 * s); if (l > 0) f.rotation.x = -1.52 * l; } for (const h of [b0, b1]) { h.position.set(h.position.x, 0.74 - 0.62 * Math.min(1, s + l), -0.36 + 0.02 * s - 0.08 * l); if (s + l > 0.01) h.rotation.x = -1.5 * Math.min(1, s + l); h.scale.y = 1 - 0.4 * Math.min(1, s + l); }
+    this.tail.rotation.set(-0.7 - 0.3 * s, Math.sin(t * 9) * 0.6 * this.wag, 0);
+  }
+  want?: number; look = false;
+}
+
+/** A grown-up walking a regular round. Pure enough to test. */
+export class Watch {
+  seen = 0; private leg = 0; private wait = 0; private ray = new THREE.Ray();
+  constructor(readonly who: Person, public path: V3[], private bvh: MeshBVH, private range = 13) {}
+  reset() { this.seen = 0; this.leg = 0; this.wait = 0; if (this.path[0]) this.who.put(this.path[0]); }
+  /** Can they see a child standing here? Crouching, and a covered lantern, make you harder to spot. */
+  sees(at: THREE.Vector3, h: number, lit: boolean) {
+    const p = this.who.pos, dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz), r = this.range * (h < 1 ? 0.6 : 1) * (lit ? 1.25 : 1);
+    if (d > r || Math.abs(at.y - p.y) > 2.2) return 0; const a = this.who.group.rotation.y, dot = (Math.sin(a) * dx + Math.cos(a) * dz) / Math.max(d, 0.01); if (dot < 0.5 && d > 1.3) return 0;
+    this.ray.origin.set(p.x, p.y + 1.55, p.z); const t = new THREE.Vector3(at.x, at.y + h * 0.85, at.z), L = this.ray.origin.distanceTo(t); this.ray.direction.copy(t).sub(this.ray.origin).normalize();
+    const hit = this.bvh.raycastFirst(this.ray, THREE.DoubleSide); if (hit && hit.distance < L - 0.3) return 0; return 1.25 - d / r;
+  }
+  /** Returns true once they are certain. */
+  step(dt: number, at: THREE.Vector3, h: number, lit: boolean) {
+    const s = this.sees(at, h, lit); this.seen = Math.max(0, Math.min(1, this.seen + (s > 0 ? s * 1.1 : -0.35) * dt));
+    if (s > 0.6 || (this.seen > 0.1 && s > 0)) this.who.face(at.x, at.z, Math.min(1, dt * 4));
+    else if (this.wait > 0) this.wait -= dt;
+    else if (this.path.length) { const t = this.path[this.leg]; if (this.who.toward({ x: t[0], y: t[1], z: t[2] }, 1.25, dt) < 0.15) { this.leg = (this.leg + 1) % this.path.length; this.wait = 1.2; } }
+    this.who.tick(dt); return this.seen >= 1;
+  }
+}
+
+/** Friends walk exactly where you walked, a few steps behind, so stairs and crawls just work. */
+export class Trail {
+  private pts: THREE.Vector3[] = [];
+  reset(p: THREE.Vector3, back?: V2) { this.pts = []; if (back) for (let i = 0; i < 6; i++) this.pts.push(new THREE.Vector3(p.x + back[0] * (1 - i / 6), p.y, p.z + back[1] * (1 - i / 6))); this.pts.push(p.clone()); }
+  add(p: THREE.Vector3) { const l = this.pts[this.pts.length - 1]; if (!l || l.distanceTo(p) > 0.35) { this.pts.push(p.clone()); if (this.pts.length > 160) this.pts.shift(); } }
+  /** Where a follower at p should head to stay this far back: null if already close enough. Returns the metres still to go. */
+  next(p: THREE.Vector3, you: THREE.Vector3, back: number, out: THREE.Vector3, clear: (to: THREE.Vector3) => boolean = () => false): number | null {
+    if (p.distanceTo(you) <= back + 0.2 && Math.abs(p.y - you.y) < 1) return null; const l = this.pts; let at = -1, near = 0, low = 1e9; for (let i = l.length - 1; i >= 0; i--) { const h = Math.hypot(l[i].x - p.x, l[i].z - p.z), dy = Math.abs(l[i].y - p.y); if (dy < 0.6 && h < 0.3) { at = i; break; } if (h + dy < low) { low = h + dy; near = i; } }
+    // Off the path, perhaps because someone else stands on it: join it as far along as you can walk straight to.
+    let join = false; if (at < 0) for (let i = l.length - 1; i >= 0; i--) if (Math.abs(l[i].y - p.y) < 0.6 && Math.hypot(l[i].x - p.x, l[i].z - p.z) < 1.4 && clear(l[i])) { at = i; join = true; break; }
+    if (at < 0) { out.copy(l[near]); return low; } let left = at < l.length - 1 ? you.distanceTo(l[l.length - 1]) : you.distanceTo(p); for (let i = at; i < l.length - 1; i++) left += l[i].distanceTo(l[i + 1]);
+    if (left <= back + 0.2) return null; const hit = l[at], then = l[at + 1], on = !join && (Math.hypot(hit.x - p.x, hit.z - p.z) < 0.15 || !!then && Math.hypot(then.x - p.x, then.z - p.z) < Math.hypot(then.x - hit.x, then.z - hit.z)); out.copy(l[Math.min(on ? at + 1 : at, l.length - 1)]); return left - back;
+  }
+  /** The point this many metres back along your path. */
+  behind(p: THREE.Vector3, d: number, out = new THREE.Vector3()) {
+    let a = p; for (let i = this.pts.length - 1; i >= 0; i--) { const b = this.pts[i], l = a.distanceTo(b); if (l >= d) return out.copy(a).lerp(b, d / l); d -= l; a = b; } return out.copy(a);
+  }
+}

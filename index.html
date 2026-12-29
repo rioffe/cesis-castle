@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Black Dog of Cēsis</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --k: 1; --ink: #23282b; --paper: #f6f3e8; --line: #a9a797; --mark: #b4431f; --blue: #a9c3d455; }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #1a1c1f; color: var(--ink); font: calc(17px * var(--k))/1.45 Georgia, "Times New Roman", serif; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+  .over { position: fixed; color: #fff; text-shadow: 0 1px 3px #000d, 0 0 12px #0008; pointer-events: none; }
+  .fade { opacity: 0; transition: opacity .35s; } .fade.on { opacity: 1; }
+  #dot { left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fffc; box-shadow: 0 0 3px #0009; }
+  #prompt { left: 50%; top: 56%; transform: translateX(-50%); white-space: pre; }
+  #thought { left: 50%; bottom: 17%; transform: translateX(-50%); font-style: italic; max-width: 80vw; text-align: center; }
+  #goal { left: 28px; top: 22px; max-width: min(440px, 60vw); font-size: 1.12em; }
+  #caption { right: 28px; bottom: 24px; font-style: italic; font-size: .92em; }
+  #zone { left: 28px; bottom: 22px; font-size: 1.1em; }
+  #spot { left: 50%; top: 9%; transform: translateX(-50%); width: 190px; height: 7px; background: #0007; border-radius: 4px; overflow: hidden; } #spot i { display: block; height: 100%; width: 0; background: #ffcf5a; }
+  .busy #dot, .busy #zone, .menu #dot, .menu #zone, .menu #goal, .menu #prompt, .menu #thought { visibility: hidden; }
+  .sheet { position: fixed; background: var(--paper); box-shadow: 0 10px 44px #000a; }
+  .sheet.talk { left: 50%; bottom: 6%; transform: translateX(-50%); width: min(720px, 92vw); padding: 16px 22px 18px; } .talk b { color: var(--mark); font-weight: normal; } .talk p { margin: 2px 0 0; font-size: 1.12em; } .talk i { position: absolute; right: 14px; bottom: 8px; font: .75em system-ui, sans-serif; color: #77756a; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
+  .sheet.talk.aside { background: #22262aee; color: #f3efe2; } .talk.aside i { color: #c9c5b6; } .sheet.talk.far { background: #27303fee; color: #dfe9ff; } .talk.far p { font-style: italic; } .talk.far b { color: #a9c1ea; }
+  .talk button { display: block; width: 100%; text-align: left; margin-top: 8px; border-color: #77756a; }
+  #card { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; color: #f3efe2; background: #0d0e10; opacity: 0; pointer-events: none; transition: opacity .7s; } #card.on { opacity: 1; } #card h2 { font-weight: normal; font-size: clamp(30px, 5vw, 60px); margin: 0; } #card p { margin: 10px 0 0; font-style: italic; color: #c9c5b6; }
+  #menu { left: clamp(20px, 7vw, 110px); top: 50%; transform: translateY(-50%); width: min(520px, 90vw); max-height: 92vh; overflow: auto; padding: 30px 34px; }
+  h1 { margin: 0 0 8px; font-size: 1.95em; font-weight: normal; line-height: 1.15; } h3 { font-weight: normal; color: var(--mark); margin: 0 0 2px; font-size: 1em; } p { margin: 0 0 12px; }
+  button, select, input { font: inherit; color: inherit; } button { padding: 7px 14px; background: transparent; border: 1px solid var(--line); cursor: pointer; } button:hover, button.pick { background: #b4431f1f; border-color: var(--mark); } :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  button.go { background: var(--ink); color: var(--paper); border-color: var(--ink); } button.go:hover { background: #3a4247; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; } .row + p, .row + label { margin-top: 12px; } .stack { display: grid; gap: 8px; margin: 18px 0 0; } .stack button { text-align: left; padding: 9px 16px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 18px; margin: 14px 0 0; font-size: .92em; } dd { margin: 0; }
+  form label { display: block; margin: 0 0 12px; font-size: .92em; } form label input { display: block; width: 100%; padding: 7px 9px; margin-top: 3px; border: 1px solid var(--line); background: #fff; font-size: 1.05em; }
+  .options label { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 0; border-bottom: 1px solid #0001; } input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--mark); } input[type=range] { accent-color: var(--mark); } select { padding: 4px 8px; background: #fff; border: 1px solid var(--line); }
+  #book { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(960px, 95vw); height: min(840px, 94vh); display: flex; flex-direction: column; background: repeating-linear-gradient(0deg, transparent 0 21px, var(--blue) 21px 22px), repeating-linear-gradient(90deg, transparent 0 21px, var(--blue) 21px 22px), var(--paper); border-left: 14px solid #48617a; }
+  #tabs { display: flex; gap: 4px; padding: 12px 20px 0; } #tabs button { background: #ffffffb0; } #tabs button.pick { background: var(--mark); color: #fff; }
+  #page { flex: 1; overflow: auto; padding: 18px 26px; min-height: 0; } #page .now { font-size: 1.3em; margin: 0 0 8px; } #page .hint { font-style: italic; } #page.diary div { margin-top: 22px; } #page.diary div h3 { margin-top: 14px; } #page.diary p { margin-bottom: 6px; }
+  #page.map { display: grid; place-items: center; padding: 6px; overflow: hidden; } #page.map canvas { max-width: 100%; max-height: 100%; min-height: 0; } #page.sketch { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; align-content: start; } figure { margin: 0; } figure canvas { width: 100%; } figcaption { font-style: italic; }
+  .find { display: grid; grid-template-columns: 12em 1fr; gap: 12px; padding: 6px 0; } .find b { font-weight: normal; color: #48617a; } #bookKeys { padding: 6px 26px 10px; font-size: .82em; color: #5f6060; }
+  #mini { left: 50%; bottom: 5%; transform: translateX(-50%); padding: 10px 14px 12px; text-align: center; } #mini canvas { display: block; width: min(560px, 90vw); } #miniHint { font-size: .9em; }
+  #mini.clear { background: none; box-shadow: none; bottom: auto; top: 50%; transform: translate(-50%, -50%); } #mini.clear #miniHint { color: #fff; text-shadow: 0 1px 3px #000d, 0 0 12px #0008; }
+  #note { left: 50%; bottom: 12%; transform: translateX(-50%); width: min(480px, 92vw); padding: 18px 20px; } textarea { width: 100%; height: 84px; font: inherit; margin: 6px 0 10px; padding: 8px; border: 1px solid var(--line); background: #fff; color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .fade, #card { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="dot" class="over" hidden></div>
+<div id="spot" class="over" hidden><i></i></div>
+<div id="prompt" class="over fade"></div>
+<div id="thought" class="over fade" role="status"></div>
+<div id="goal" class="over fade" role="status"></div>
+<div id="caption" class="over fade"></div>
+<div id="zone" class="over"></div>
+<div id="card" role="status"></div>
+<div id="talk" class="talk sheet" hidden aria-live="polite"></div>
+<div id="mini" class="sheet" hidden><canvas width="700" height="400"></canvas><div id="miniHint"></div></div>
+<div id="book" class="sheet" hidden><div id="tabs"></div><div id="page" class="diary"></div><div id="bookKeys"></div></div>
+<div id="menu" class="sheet"><p>Cēsis…</p></div>
+<form id="note" class="sheet" hidden><label for="text"></label><textarea id="text"></textarea><button class="go" type="submit"></button> <button type="button" id="cancel"></button></form>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
