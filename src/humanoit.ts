@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { paper } from './look';
+import { Body, Skirt, type Frames } from './cloth';
 import { LITE } from './device';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), M4 = () => new THREE.Matrix4();
@@ -146,7 +147,7 @@ export class Figure {
       for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const i of [1, 2, 3]) { const b = B[`${S}Hand${f}${i}`]; if (b) this.fingers.push([b, b.quaternion.clone(), i === 1 ? 1 : 1.15]); } const t = B[`${S}HandThumb2`]; if (t) this.fingers.push([t, t.quaternion.clone(), 0.5]);
     }
     this.ankle = at.LeftFoot.y; this.hips = at.Hips.y; this.shoulder = [Math.abs(at.LeftArm.x), at.LeftArm.y, at.LeftArm.z]; this.reach = this.limb[0].a1 + this.limb[0].a2; this.arm = [this.limb[0].a1, this.limb[0].a2]; this.leg = this.limb[0].l1 + this.limb[0].l2; this.hipWide = Math.abs(this.limb[0].hip.x); this.hipDrop = -this.limb[0].hip.y;
-    if (l.skirt) this.skirt(l.skirt, meshes.find(m => m.name === 'jeans')!);
+    if (!(l as { alive?: boolean }).alive) this.dress(meshes, l.skirt);
   }
   private base: THREE.Vector3; private model: THREE.Object3D;
   /** The face, and the points it moves by. H: from the stored points to the head as in `warp`. */
@@ -167,30 +168,53 @@ export class Figure {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(T.nor!, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(T.col!, 3, true)); g.setIndex(new THREE.BufferAttribute(T.idx!, 1)); g.morphTargetsRelative = true;
     g.morphAttributes.position = Object.keys(T.moves).map(s => { const r = new Float32Array(n * 3); for (let i = 0; i < n; i++) { q.fromArray(T.pos, i * 3); p.fromArray(T.moves[s], i * 3).add(q); warp(p, f); warp(q, f); p.sub(q).toArray(r, i * 3); } const b = new THREE.BufferAttribute(r, 3); b.name = s; return b; }); return g;
   }
-  /** A skirt to below the knee, held by the hips and, lower down, by the legs. */
-  private skirt(color: string, like: THREE.SkinnedMesh) {
-    const { at } = this, y0 = at.Hips.y + 0.07, y1 = at.LeftLeg.y - 0.13, N = 72, R = 16, pos: number[] = [], uv: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], k = like.skeleton, id = (n: string) => k.bones.findIndex(b => b.name === n), low = this.model.position.y, S = metres(like).invert(), S1 = M4().makeTranslation(-this.model.position.x, -low, -this.model.position.z), v = V();
-    for (let r = 0; r <= R; r++) for (let i = 0; i <= N; i++) { const t = r / R, a = i / N * Math.PI * 2, fold = 0.013 * t * Math.sin(a * 9 + 0.6 * Math.sin(a * 2)) + 0.004 * t * Math.sin(a * 23), rx = 0.125 + 0.065 * Math.min(1, t * 3.2) + 0.05 * t + fold, rz = 0.104 + 0.052 * Math.min(1, t * 3) + 0.115 * t + fold, x = Math.sin(a) * rx, y = y0 + (y1 - y0) * t; v.set(x, y, Math.cos(a) * rz + at.Hips.z).applyMatrix4(S1).applyMatrix4(S); pos.push(v.x, v.y, v.z); uv.push(i / N * 4, t * 3); const leg = up(0.12, 0.9, t) * 0.62, l = up(-0.09, 0.09, x); si.push(id('Hips'), id('LeftUpLeg'), id('RightUpLeg'), 0); sw.push(1 - leg, leg * l, leg * (1 - l), 0); if (r && i) { const c = r * (N + 1) + i; idx.push(c - N - 2, c - 1, c, c - N - 2, c, c - N - 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
-    const o = new THREE.SkinnedMesh(g, paper({ kind: 'cloth', rest: S1.clone().invert().multiply(metres(like)), color, double: true, rough: 0.95, normal: cloths.hessian_230_nor })); o.position.copy(like.position); o.quaternion.copy(like.quaternion); o.scale.copy(like.scale); like.parent!.add(o); o.bind(k, like.bindMatrix); o.boundingSphere = like.boundingSphere; o.castShadow = o.receiveShadow = true;
+  private body: Body | null = null; private cloth: Skirt | null = null; private frames: Frames = {}; private aside = [0, 0];
+  /** Learns the size of the clothes, for the hands to go round, and hangs a skirt over the legs if there is one. */
+  private dress(meshes: THREE.SkinnedMesh[], skirt?: string) {
+    const { at } = this, points: { bone: string; p: THREE.Vector3 }[] = [], jeans = meshes.find(m => m.name === 'jeans')!, home = this.model.position;
+    if (skirt) { // under a skirt, stockings: the trousers drawn in round the legs
+      const S = metres(jeans), back = S.clone().invert(), P = jeans.geometry.attributes.position as THREE.BufferAttribute, I = jeans.geometry.attributes.skinIndex, W = jeans.geometry.attributes.skinWeight, v = V(), a = V(), b = V();
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(S).add(home); let w = 0, side = 'Left'; for (let c = 0; c < 4; c++) { const n = jeans.skeleton.bones[I.getComponent(i, c)].name; if (/Leg$/.test(n)) { w += W.getComponent(i, c); side = n.startsWith('Left') ? 'Left' : 'Right'; } }
+        const up1 = v.y > at[side + 'Leg'].y, h = at[side + 'UpLeg'], k = at[side + 'Leg'], f = at[side + 'Foot']; a.copy(up1 ? h : k); b.copy(up1 ? k : f); const t = (v.y - a.y) / (b.y - a.y); a.lerp(b, t); const thin = 1 - w * (up1 ? 0.26 * Math.min(1, Math.max(0, t * 1.6)) : 0.26 + 0.1 * Math.min(1, t)); v.x = a.x + (v.x - a.x) * thin; v.z = a.z + (v.z - a.z) * thin; v.sub(home).applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+    }
+    for (const m of meshes) { if (!m.visible || (skirt ? m !== jeans : !/^(jeans|knit|tee|shirt)$/.test(m.name))) continue; const S = metres(m), P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight; for (let i = 0; i < P.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (W.getComponent(i, c) > W.getComponent(i, k)) k = c; points.push({ bone: m.skeleton.bones[I.getComponent(i, k)].name, p: V().fromBufferAttribute(P, i).applyMatrix4(S).add(home) }); } }
+    this.body = new Body(points, at); for (const { bone } of this.body.balls) this.frames[bone] ??= { at: at[bone].clone(), turn: Q() };
+    if (!skirt) return; const c = this.cloth = new Skirt(at.Hips, at.Hips.y + 0.07, at.LeftLeg.y - 0.13, this.body), mat = paper({ kind: 'cloth', rest: M4(), color: skirt, double: true, rough: 0.95, normal: cloths.hessian_230_nor }), was = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
+    mat.onBeforeCompile = (sh, r) => { was.call(mat, sh, r); sh.vertexShader = 'attribute vec3 home;\n' + sh.vertexShader.replace('uAt * vec4(position', 'uAt * vec4(home'); }; mat.customProgramCacheKey = () => key() + 'skirt'; // the weave stays where it is in the cloth
+    const o = new THREE.Mesh(c.geometry, mat); o.name = 'skirt'; o.castShadow = o.receiveShadow = true; this.group.add(o);
   }
   /** Puts a mood on the face: how closed the eyes are, a smile, an open mouth. */
-  mood(w: Record<string, number>) { for (const o of this.moving) { const d = o.morphTargetDictionary, i = o.morphTargetInfluences; if (d && i) for (const k in d) i[d[k]] = w[k] ?? 0; } if (this.teeth) this.teeth.visible = (w.jaw ?? 0) + (w.smileL ?? 0) > 0.04; }
+  mood(w: Record<string, number>) { for (const o of this.moving) { const d = o.morphTargetDictionary, i = o.morphTargetInfluences; if (d && i) for (const k in d) i[d[k]] = w[k] ?? 0; } if (this.teeth) this.teeth.visible = (w.jaw ?? 0) + (w.smileL ?? 0) + (w.scared ?? 0) > 0.04; }
   private q = Q(); private tq = Q();
   private place(name: string, over: string, world: THREE.Quaternion) { (this.now[name] ??= Q()).copy(world); this.B[name].quaternion.copy(this.q.copy(this.now[over] ?? Q()).invert()).multiply(world); }
   private turn(name: string, over: string, by: THREE.Quaternion) { this.place(name, over, this.tq.copy(by).multiply(this.rest[name])); }
   private e = new THREE.Euler(); private full = Q(); private bend = Q(); private none = Q(); private hipQ = Q(); private r1 = Q(); private r2 = Q(); private r3 = Q(); private chest = V(); private sh = V(); private t = V(); private d = V(); private pv = V(); private j = V(); private hi = V(); private lo = V(); private pole = V(); private sole = V(); private hc = V();
   private solve(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3) { const { d, pv, j } = this; d.subVectors(b, a); const n = Math.min(l1 + l2 - 0.002, Math.max(0.05, d.length())); d.normalize(); const u = (l1 * l1 - l2 * l2 + n * n) / (2 * n), h = Math.sqrt(Math.max(0, l1 * l1 - u * u)); pv.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(); j.copy(a).addScaledVector(d, u).addScaledVector(pv, h); this.hi.subVectors(j, a); this.lo.copy(a).addScaledVector(d, n).sub(j); }
-  pose(p: Pose) {
+  /** Notes where a bone is, for the clothes. */
+  private mark(name: string, a: THREE.Vector3) { const f = this.frames[name]; if (f) { f.at.copy(a); f.turn.copy(this.now[name]).multiply(this.q.copy(this.rest[name]).invert()); } }
+  /** Holds a hand far enough out from the side to miss the clothes; it goes out at once and comes back gently. */
+  private keepClear(k: number, s: number, from: THREE.Vector3, hand: THREE.Vector3, dt: number) {
+    const { t, d } = this, l = this.limb[k], x0 = hand.x; let need = 0; for (let n = 0; n < 4; n++) {
+      hand.x = x0 + s * need; this.solve(from, hand, l.a1, l.a2, this.pole.set(s * 0.3, 0, -1)); let more = 0; d.copy(this.lo).normalize(); t.copy(from).add(this.hi);
+      for (const [e, r] of [[0.55, 0.045], [0.8, 0.045], [1, 0.042], [1.18, 0.05], [1.36, 0.045], [1.5, 0.036]]) { const z = l.a2 * e, x = t.x + d.x * z, y = t.y + d.y * z, c = (this.cloth ?? this.body!).clear(s, y, t.z + d.z * z, r); if (c > x * s) more = Math.max(more, (c - x * s) / Math.min(1, 0.35 + 0.65 * e)); } if (more < 5e-4) break; need += more;
+    }
+    need = Math.min(0.26, need); this.aside[k] = Math.max(need, this.aside[k] + (need - this.aside[k]) * (1 - Math.exp(-dt * 5))); hand.x = x0 + s * this.aside[k];
+  }
+  pose(p: Pose, dt = 0) {
     const { at, full, bend, r1, r2, r3, sh, t, chest, none, hc } = this; if (p.grip !== this.grip) { this.grip = p.grip; for (const [b, q, a] of this.fingers) b.quaternion.copy(q).multiply(this.q.setFromAxisAngle(bz.set(0, 0, 1), a * p.grip)); }
     this.model.position.set(this.base.x + p.sway, this.base.y - p.drop, this.base.z); hc.set(p.sway, at.Hips.y - p.drop, 0); full.setFromEuler(this.e.set(p.pitch, p.twist, p.lean, 'XYZ')); this.now.root = none.identity(); const { hipQ } = this; hipQ.setFromEuler(this.e.set(p.fold, p.hipTurn, p.hipRoll, 'YXZ')); this.turn('Hips', 'root', hipQ);
     sh.copy(hc); let last = 'Hips'; ['Spine', 'Spine1', 'Spine2'].forEach((n, i) => { t.copy(at[n]).sub(at[last]).applyQuaternion(i ? bend : hipQ); sh.add(t); bend.copy(hipQ).slerp(full, (i + 1) / 3); this.turn(n, last, bend); last = n; }); chest.copy(sh);
     r1.setFromEuler(this.e.set(p.nod - p.pitch * 0.8, p.look, p.tilt - p.lean * 0.8, 'YXZ')).premultiply(full); r2.copy(full).slerp(r1, 0.4); this.turn('Neck', 'Spine2', r2); this.turn('Head', 'Neck', r1);
+    this.mark('Hips', hc); if (this.body) { t.copy(hc); let under = 'Hips'; for (const n of ['Spine', 'Spine1']) { this.d.copy(at[n]).sub(at[under]).applyQuaternion(under === 'Hips' ? hipQ : r1.copy(hipQ).slerp(full, 1 / 3)); t.add(this.d); this.mark(n, t); under = n; } }
+    // Legs first: the clothes hang on them, and the hands go round the clothes.
     this.limb.forEach((l, k) => {
-      const s = k ? -1 : 1; r3.setFromAxisAngle(bz.set(0, 0, 1), -s * 0.2).premultiply(full); this.turn(l.shoulder, 'Spine2', r3); sh.copy(l.armOff).applyQuaternion(r3).add(t.copy(l.shOff).applyQuaternion(full)).add(chest); this.solve(sh, p.hands[k], l.a1, l.a2, p.elbow[k]);
-      this.turnTo(l.arm[0], l.shoulder, basis(this.hi, this.pv, r1).multiply(l.A1)); this.turnTo(l.arm[1], l.arm[0], basis(this.lo, this.pv, r2).multiply(l.A2)); this.turnTo(l.arm[2], l.arm[1], r2);
-      sh.copy(l.hip).applyQuaternion(hipQ).add(hc); this.solve(sh, p.feet[k], l.l1, l.l2, this.pole.set(s * 0.06 + 0.7 * Math.sin(p.toe[k]), 0.2, 1)); this.turnTo(l.leg[0], 'Hips', basis(this.hi, this.pv, r1).multiply(l.L1)); this.turnTo(l.leg[1], l.leg[0], basis(this.lo, this.pv, r2).multiply(l.L2));
+      const s = k ? -1 : 1; sh.copy(l.hip).applyQuaternion(hipQ).add(hc); this.solve(sh, p.feet[k], l.l1, l.l2, this.pole.set(s * 0.06 + 0.7 * Math.sin(p.toe[k]), 0.2, 1)); this.turnTo(l.leg[0], 'Hips', basis(this.hi, this.pv, r1).multiply(l.L1)); this.turnTo(l.leg[1], l.leg[0], basis(this.lo, this.pv, r2).multiply(l.L2)); this.mark(l.leg[0], sh); this.mark(l.leg[1], sh.add(this.hi));
       const a = p.tip[k], c = Math.cos(a), n = Math.sin(a), y = p.toe[k], sx = Math.sin(y), cx = Math.cos(y); this.turnTo(l.leg[2], l.leg[1], basis(this.sole.set(-n * sx, -c, -n * cx), t.set(c * sx, -n, c * cx), r3).multiply(l.F));
+    });
+    this.body?.move(this.frames); this.cloth?.move(hc, hipQ);
+    this.limb.forEach((l, k) => {
+      const s = k ? -1 : 1; r3.setFromAxisAngle(bz.set(0, 0, 1), -s * 0.2).premultiply(full); this.turn(l.shoulder, 'Spine2', r3); sh.copy(l.armOff).applyQuaternion(r3).add(t.copy(l.shOff).applyQuaternion(full)).add(chest); if (this.body) this.keepClear(k, s, sh, p.hands[k], dt); this.solve(sh, p.hands[k], l.a1, l.a2, p.elbow[k]);
+      this.turnTo(l.arm[0], l.shoulder, basis(this.hi, this.pv, r1).multiply(l.A1)); this.turnTo(l.arm[1], l.arm[0], basis(this.lo, this.pv, r2).multiply(l.A2)); this.turnTo(l.arm[2], l.arm[1], r2);
     });
   }
   private turnTo(name: string, over: string, by: THREE.Quaternion) { this.turn(name, over, by); }

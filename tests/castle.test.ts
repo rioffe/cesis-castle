@@ -85,7 +85,7 @@ describe('story places', () => {
   });
   it('museum: every room, and up to the study', () => {
     const M = museumFrame, U = MUSEUM, t = U.tower, w = (u: number, v: number) => M.world(u, v);
-    const who = walk([w(0, -14), w(0, -5), w(1.9, -2), w(1.9, 2), w(0, 4), w(-6, 4), w(-6, -4.6), w(0, -4.6), w(6, -4.6), w(6, 4), w(9.5, -3.2), w(t.u - 2.2, t.v + 1.2), w(t.u, t.v), w(t.u + 1.8, t.v - 1.03)]);
+    const who = walk([w(0, -14), w(0, -5), w(1.9, -2), w(1.9, 2), w(0, 4), w(-6, 4), w(-6, -4.6), w(0, -4.6), w(6, -4.6), w(6, 4), w(9.9, 2.6), w(9.9, 0), w(9.5, -3.2), w(t.u - 2.2, t.v + 1.2), w(t.u, t.v), w(t.u + 1.8, t.v - 1.03)]);
     go(who, round(M, studyStair, 0, STUDY_STAIR.total), 0.35); go(who, [w(t.u, t.v)], 0.4);
     expect(Math.abs(who.pos.y - t.study)).toBeLessThan(0.2);
   });

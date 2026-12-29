@@ -12,24 +12,28 @@ let mid = null; // how finely each tree is drawn is settled once for a shot, fro
 G.world.tick = (at, fine) => tick0(cur && mid ? mid : at, true);
 G.air.step = (dt, at, indoors) => { if (cur) { place(); dress(); at = G.camera.position; G.air.now.expo = expo * (o.gain ?? 1); } step0(dt, at, indoors); };
 G.air.render = c => { if (cur) { place(); dress(); G.air.fear = 0; G.air.fade = o.fade ?? 0; } render0(c); };
+/** A shot is made for 16:9. For a wide or an upright picture the view opens or closes a little, and the shot may say how it wants to be framed instead. */
+const SHAPE = innerWidth > innerHeight * 2 ? 'wide' : innerWidth < innerHeight ? 'tall' : '';
+function act(s, t, u, dt) { o.shape = SHAPE; o.open = SHAPE === 'wide' ? 0.87 : SHAPE === 'tall' ? 1.3 : 1; s.move(o, t, u, dt); if (SHAPE) { s[SHAPE]?.(o, t, u); o.fov = Math.min(100, 2 * Math.atan(Math.tan(o.fov * Math.PI / 360) * o.open) * 180 / Math.PI); } }
 /** What the game would decide from the player's own doings, decided by the shot instead. */
 function dress() {
   const e = o.eyes ?? 0, L = o.lamp ?? 0, t = K.t; G.U.uEyes.value = e; G.world.imagined.visible = e > 0.02; G.world.dig.visible = e < 0.6;
+  if (SHAPE) { const h = 0.5 * Math.tan(G.camera.fov * Math.PI / 360), w = h * innerWidth / innerHeight; lantern.position.set(Math.min(0.28, w - 0.075), SHAPE === 'tall' ? 0.1 - h : Math.max(-0.25, 0.06 - h), -0.5); } // held where the picture shows it
   lantern.visible = !!o.hold && e < 0.5; lantern.userData.cover.visible = L < 0.05; lantern.userData.wick.visible = L >= 0.05; lantern.rotation.z = Math.sin(t * 1.7) * 0.03 + Math.sin(t * 5) * 0.02;
   /* o.flame: the lantern has been set down there */ if (o.flame) flame.position.set(...o.flame); else flame.position.set(0.1, -0.1, -0.05).applyMatrix4(G.camera.matrixWorld); flame.intensity = L * 2.5 * (1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - e); flame.color.set('#ffc283');
   if (cur.stage) for (const id of cur.stage) G.world.stage[id].visible = id !== 'windowEyes' || K.t - cur.t0 > 1.2; for (const f of Object.values(G.world.finds)) f.visible = false;
 }
 function go(t, dt) { // t: seconds into the shot
-  K.t = cur.t0 + t; o.eyes = o.lamp = o.fade = 0; o.hold = false; o.gain = 1; cur.move(o, t, t / (cur.b - cur.a), dt); const p = G.player; p.fly = false; p.crouch = false; p.h = 1.5; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); p.vel.set(0, 0, 0); G.setLit(o.lamp > 0.05);
+  K.t = cur.t0 + t; o.eyes = o.lamp = o.fade = 0; o.hold = false; o.gain = 1; act(cur, t, t / (cur.b - cur.a), dt); const p = G.player; p.fly = false; p.crouch = false; p.h = 1.5; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); p.vel.set(0, 0, 0); G.setLit(o.lamp > 0.05);
   const f = K.next; K.next = null; f(K.t * 1000);
 }
 let fps = 60;
 export async function begin(i, rate) {
-  fps = rate; const s = cur = shots[i]; s.t0 = 100 + s.a; K.seed(i + 1); K.on = false; o = { cast: all, at: [0, 5, 0], to: [0, 0, 1], fov: 50, shake: 0 }; s.move(o, (s.b - s.a) / 2, 0.5, 0); mid = G.camera.position.clone().set(...o.at); s.move(o, 0, 0, 0); await wait(120); K.on = true; K.t = s.t0 - 4; for (let k = 0; k < 40 && !K.next; k++) await wait(50);
-  G.setMode('free'); G.arrange(true); G.air.to(s.light, true); expo = G.air.now.expo; for (const [id, a] of Object.entries(all)) { a.group.visible = (s.cast ?? []).includes(id) || (id === 'dog' && !!s.dog); a.talking = false; a.gaze = null; if (a.swing) a.swing(null); if ('over' in a) a.over = 9; }
+  fps = rate; const s = cur = shots[i]; s.t0 = 100 + s.a; K.seed(i + 1); K.on = false; o = { cast: all, at: [0, 5, 0], to: [0, 0, 1], fov: 50, shake: 0 }; act(s, (s.b - s.a) / 2, 0.5, 0); mid = G.camera.position.clone().set(...o.at); act(s, 0, 0, 0); await wait(120); K.on = true; K.t = s.t0 - 4; for (let k = 0; k < 40 && !K.next; k++) await wait(50);
+  G.setMode('free'); G.arrange(true); G.air.to(s.light, true); expo = G.air.now.expo; for (const [id, a] of Object.entries(all)) { a.group.visible = (s.cast ?? []).includes(id) || (id === 'dog' && !!s.dog); a.talking = false; a.gaze = null; a.scared = 0; if (a.swing) a.swing(null); if ('over' in a) a.over = 9; }
   for (const id of ['windowEyes', 'stairEyes', 'letter']) G.world.stage[id].visible = false; G.U.uTime.value = s.t0; go(0, 0); for (let k = 0; k < 5; k++) { await wait(200); go(0, 0); }
   // Four seconds before the shot, for the eyes to get used to the dark and the people to settle
-  for (let k = 40; k > 0; k--) { K.t = s.t0 - k * 0.1; o.eyes = o.lamp = 0; o.hold = false; s.move(o, 0, 0, 0.1); const p = G.player; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); const f = K.next; K.next = null; f(K.t * 1000); }
+  for (let k = 40; k > 0; k--) { K.t = s.t0 - k * 0.1; o.eyes = o.lamp = 0; o.hold = false; act(s, 0, 0, 0.1); const p = G.player; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); const f = K.next; K.next = null; f(K.t * 1000); }
   G.U.uTime.value = s.t0;
 }
 export const frame = f => go(f / fps, f ? 1 / fps : 0), jpeg = q => view.toDataURL('image/jpeg', q).slice(23), list = () => shots.map(({ id, a, b }) => ({ id, a, b }));

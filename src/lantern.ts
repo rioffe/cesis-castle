@@ -7,7 +7,7 @@ let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const draw = (w: number, h: number, d: (x: CanvasRenderingContext2D) => void, colour = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; d(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 /** Metal shows what is round it. A small made-up room will do: dim, with a pale window and the warmth of the flame. */
-function room(renderer: THREE.WebGLRenderer) {
+export function room(renderer: THREE.WebGLRenderer) {
   const t = draw(256, 128, x => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#8d97a0'); g.addColorStop(0.45, '#5d5a54'); g.addColorStop(0.55, '#3a322a'); g.addColorStop(1, '#17120e'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.filter = 'blur(3px)'; x.fillStyle = '#f4f6f8'; x.fillRect(30, 26, 20, 34); x.fillRect(150, 30, 12, 30); x.fillStyle = '#ffb566'; x.fillRect(92, 52, 16, 22); x.fillRect(214, 56, 12, 16); });
   t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return e;
 }

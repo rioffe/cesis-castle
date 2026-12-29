@@ -4,7 +4,7 @@
 //   node trailer/make.mjs render [id…]    every shot, frame by frame                          -> work/clips/<id>.mp4
 //   node trailer/make.mjs cards           the words, on a see-through background              -> work/cards-<lang>.mov
 //   node trailer/make.mjs film            clips + words + work/sound.wav                      -> work/black-dog-trailer-<lang>.mp4
-// --lang en|lv|ru   --size 1920x1080 (16:9)   --fps 60   --jobs 4 (Chromes at once)   --at 3 (stills of a shot)   --scale 1.5 (drawn larger, then shrunk)
+// --lang en|lv|ru   --size 1920x1080 (or 2580x1080, 1080x1920: each shot is framed for the shape)   --fps 60   --jobs 4 (Chromes at once)   --at 3 (stills of a shot)   --scale 1.5 (drawn larger, then shrunk)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.dirname(HERE), WORK = path.join(HERE, 'work'), args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; };
-const LANG = opt('lang', 'en'), FPS = +opt('fps', 60), JOBS = +opt('jobs', 4), AT = +opt('at', 3), SCALE = +opt('scale', 1.5), LONG = 96, [WIDE, TALL] = opt('size', '1920x1080').split('x').map(Number), [cmd = 'help', ...ids] = args, W = 1920, H = 1080;
-const KIND = TALL === 1080 && FPS === 60 ? '' : `-${TALL}p${FPS}`, CLIPS = path.join(WORK, 'clips' + KIND), CARDS = path.join(WORK, `cards-${LANG}${KIND}.mov`), wait = ms => new Promise(r => setTimeout(r, ms));
+const LANG = opt('lang', 'en'), FPS = +opt('fps', 60), JOBS = +opt('jobs', 4), AT = +opt('at', 3), SCALE = +opt('scale', 1.5), LONG = 96, [WIDE, TALL] = opt('size', '1920x1080').split('x').map(Number), [cmd = 'help', ...ids] = args, UNIT = Math.min(WIDE, TALL) / 1080, W = Math.round(WIDE / UNIT), H = Math.round(TALL / UNIT), USUAL = W === 1920 && H === 1080;
+const KIND = !USUAL ? `-${WIDE}x${TALL}${FPS === 60 ? '' : 'p' + FPS}` : TALL === 1080 && FPS === 60 ? '' : `-${TALL}p${FPS}`, CLIPS = path.join(WORK, 'clips' + KIND), CARDS = path.join(WORK, `cards-${LANG}${KIND}.mov`), wait = ms => new Promise(r => setTimeout(r, ms));
 const run = a => { const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', ...a], { stdio: 'inherit' }); if (r.status) throw new Error('ffmpeg failed'); };
 const pipe = a => { const p = spawn('ffmpeg', ['-loglevel', 'error', '-y', ...a], { stdio: ['pipe', 'inherit', 'inherit'] }), end = new Promise((ok, no) => p.on('close', c => c ? no(new Error('ffmpeg failed')) : ok())); return { put: b => new Promise(ok => p.stdin.write(b) ? ok() : p.stdin.once('drain', ok)), end: () => { p.stdin.end(); return end; } }; };
 async function serve() { const s = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, hmr: false, watch: null } }); await s.listen(); return { port: s.httpServer.address().port, close: () => s.close() }; }
@@ -23,9 +23,9 @@ async function open(port, tag, scale) {
   await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.cesis', { timeout: 120000, polling: 200 }); await p.evaluate(async () => { window.film = await import('/trailer/film/stage.js'); }); return { b, p, shut: () => b.process()?.kill('SIGKILL') };
 }
 async function shots(stills) {
-  const out = stills ? path.join(WORK, 'stills') : CLIPS, srv = await serve(), t0 = Date.now(); let queue = null, total = 0, done = 0; fs.mkdirSync(out, { recursive: true });
+  const out = stills ? path.join(WORK, 'stills' + (USUAL ? '' : KIND)) : CLIPS, srv = await serve(), t0 = Date.now(); let queue = null, total = 0, done = 0; fs.mkdirSync(out, { recursive: true });
   await Promise.all(Array.from({ length: JOBS }, async (_, j) => {
-    await wait(j * 1200); const { p, shut } = await open(srv.port, 'chrome ' + j, stills ? 1 : SCALE * WIDE / W);
+    await wait(j * 1200); const { p, shut } = await open(srv.port, 'chrome ' + j, stills ? 1 : SCALE * UNIT);
     try {
       const list = await p.evaluate(() => film.list()); if (!queue) { queue = list.map((s, i) => ({ ...s, i, n: Math.round((s.b - s.a) * FPS) })).filter(s => !ids.length || ids.some(q => s.id.startsWith(q))).sort((a, b) => b.n - a.n); total = queue.reduce((q, s) => q + s.n, 0); }
       for (let s; (s = queue.shift());) {

@@ -12,9 +12,11 @@ await S.ready;
 const [src, out] = process.argv.slice(2), buf = readFileSync(src), jl = buf.readUInt32LE(12), J = JSON.parse(buf.subarray(20, 20 + jl)), bin = buf.subarray(28 + jl);
 const FACE = { blinkL: ['eyeBlinkLeft'], blinkR: ['eyeBlinkRight'], jaw: ['jawOpen'], smileL: ['mouthSmileLeft'], smileR: ['mouthSmileRight'], browIn: ['browInnerUp'], sad: ['mouthFrownLeft', 'mouthFrownRight'] };
 const GAZE = { lookL: ['eyeLookOutLeft', 'eyeLookInRight'], lookR: ['eyeLookInLeft', 'eyeLookOutRight'], lookU: ['eyeLookUpLeft', 'eyeLookUpRight'], lookD: ['eyeLookDownLeft', 'eyeLookDownRight'] };
+/** Fear, muscle by muscle: brows up and drawn together, eyes wide, lips pulled back and a little apart. Humanoit's own "Concern" and "Surprise" are near, but neither is it. */
+const both = (n, k) => [[n + 'Left', k], [n + 'Right', k]], SCARED = [['browInnerUp', 1], ...both('browOuterUp', 0.3), ...both('browDown', 0.3), ...both('eyeWide', 0.95), ...both('mouthStretch', 0.6), ...both('mouthFrown', 0.3), ...both('mouthLowerDown', 0.3), ['jawOpen', 0.14]];
 /** head: the size of the head next to the one hats are made for; found from the eyes. open: how far below the neck and to the side the skin shows, and from where on the forearm. seam: the side seams, looked for below this height. */
 /** Children in a long-sleeved top worn outside the jeans; stripes: two colours, and how wide a pair of them is. */
-const KID = { head: 1, face: { ...FACE, ...GAZE, squint: ['cheekSquintLeft', 'cheekSquintRight', 'eyeSquintLeft', 'eyeSquintRight'], round: ['mouthFunnel'], wide: ['mouthStretchLeft', 'mouthStretchRight'], browUp: ['browOuterUpLeft', 'browOuterUpRight'] }, gaze: GAZE, shoes: 'Canvas high-tops', open: [0.1, 0.12, 0.7], fronts: ['front', 'front'], seam: 1.16, corner: (a, X, Y) => { let n = 0; a.forEach((i, q) => { if (X(i) - Y(i) > X(a[n]) - Y(a[n])) n = q; }); return n; } };
+const KID = { head: 1, face: { ...FACE, ...GAZE, squint: ['cheekSquintLeft', 'cheekSquintRight', 'eyeSquintLeft', 'eyeSquintRight'], round: ['mouthFunnel'], wide: ['mouthStretchLeft', 'mouthStretchRight'], browUp: ['browOuterUpLeft', 'browOuterUpRight'], scared: SCARED }, gaze: { ...GAZE, scared: SCARED }, shoes: 'Canvas high-tops', open: [0.1, 0.12, 0.7], fronts: ['front', 'front'], seam: 1.16, corner: (a, X, Y) => { let n = 0; a.forEach((i, q) => { if (X(i) - Y(i) > X(a[n]) - Y(a[n])) n = q; }); return n; } };
 const WHO = {
   vera: { name: 'Vera', head: 0.94, face: FACE, gaze: {}, top: 'Work shirt', shoes: 'Lace-up boots', open: [0.19, 0.15, 0.2], fronts: ['frontL', 'frontR'], seam: 1.225, corner: (a, X, Y) => { let n = 0; a.forEach((i, q) => { if (X(i) > X(a[n]) || Y(i) > 1.05) n = q; }); return n; } },
   ilze: { name: 'Ilze', top: 'Striped top', stripes: ['d8b45a', '8c3a2c', 0.046], ...KID },
@@ -41,7 +43,7 @@ function part(name, moves = {}) {
     const mat = J.materials[p.material], A = p.attributes; if ((mat.pbrMetallicRoughness.baseColorFactor?.[3] ?? 1) === 0) return []; // hidden in the editor
     const g = { mat, pos: read(A.POSITION), nor: read(A.NORMAL), uv: read(A.TEXCOORD_0), idx: Uint32Array.from(read(p.indices)), move: {}, turn: {} }, n = g.pos.length / 3, f = mat.pbrMetallicRoughness.baseColorFactor ?? [1, 1, 1, 1];
     g.col = new Float32Array(n * 3); const c = A.COLOR_0 != null && read(A.COLOR_0), cn = c ? c.length / n : 0; for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) g.col[i * 3 + q] = f[q] * (c ? c[i * cn + q] : 1);
-    for (const [m, from] of Object.entries(moves)) { const add = key => { const r = new Float32Array(n * 3); for (const s of from) { const t = p.targets[names.indexOf(s)]; if (t?.[key] != null) read(t[key]).forEach((x, i) => { r[i] += x; }); } return r; }; g.move[m] = add('POSITION'); g.turn[m] = add('NORMAL'); }
+    for (const [m, from] of Object.entries(moves)) { const add = key => { const r = new Float32Array(n * 3); for (const f of from) { const [s, k] = [f, 1].flat(), t = p.targets[names.indexOf(s)]; if (t?.[key] != null) read(t[key]).forEach((x, i) => { r[i] += x * k; }); } return r; }; g.move[m] = add('POSITION'); g.turn[m] = add('NORMAL'); }
     if (A.JOINTS_0 != null) { g.ji = read(A.JOINTS_0); g.jw = read(A.WEIGHTS_0); }
     else { const h = bone.indexOf('Head'), m = world[ni], nm = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3(); g.ji = new Float32Array(n * 4); g.jw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { v.fromArray(g.pos, i * 3).applyMatrix4(m).toArray(g.pos, i * 3); v.fromArray(g.nor, i * 3).applyMatrix3(nm).normalize().toArray(g.nor, i * 3); g.ji[i * 4] = h; g.jw[i * 4] = 1; } }
     return [g];
@@ -125,7 +127,7 @@ for (const side of [1, -1]) {
   });
   for (let q = 0; q < n; q++) for (let w = 0; w < 4; w++) { const o = q * 5 + w; for (const t of [[o, o + 5, o + 6], [o, o + 6, o + 1]]) { const [p, u, v_] = t.map(i => new THREE.Vector3().fromArray(g.pos, i * 3)), N = u.sub(p).cross(v_.sub(p)); g.idx.push(...(N.dot(new THREE.Vector3().fromArray(g.nor, t[0] * 3)) < 0 ? [t[0], t[2], t[1]] : t)); } } g.idx = Uint32Array.from(g.idx); shirt.push(g); console.log('   side seam', n, 'points, up to', Math.round(wide * 1000), 'mm');
 }
-const teeth = join_(part('Teeth', { jaw: MOVES.jaw })); teeth.uv.fill(0);
+const teeth = join_(part('Teeth', { jaw: MOVES.jaw, ...(MOVES.scared && { scared: MOVES.scared }) })); teeth.uv.fill(0);
 const parts = {
   skin: simplify(plain(body), 15000, 0.35, true), eyes: simplify(join_([...part('Right eye', lids), ...part('Left eye', lids)].map(plain)), 1500), hair: compact(part('Baked hair cards')[0]),
   lashes: join_([some(part('Individual brow hairs', { ...lids, browIn: MOVES.browIn })[0], 2), some(part('Articulated lashes', { ...lids, browIn: MOVES.browIn })[0], 2)]), teeth: simplify(teeth, 2500, 0.2, true),

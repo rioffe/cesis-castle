@@ -50,7 +50,8 @@ export async function buildInteriors(url?: string): Promise<Interiors> {
   ];
   const air: Manifold[] = [U.a, U.hall, U.b].map(([u0, u1]) => k.box(u0, u1, U.v0, U.v1, U.floor, U.top));
   for (const v of U.doors) air.push(k.box(U.a[1] - 0.2, U.hall[0] + 0.2, v - 0.65, v + 0.65, U.floor, U.floor + 2.2), k.box(U.hall[1] - 0.2, U.b[0] + 0.2, v - 0.65, v + 0.65, U.floor, U.floor + 2.2));
-  air.push(k.box(-0.8, 0.8, -12, U.v0 + 0.2, U.floor, U.floor + 2.4)); // door from the yard
+  air.push(k.box(-0.95, 0.95, -12, U.v0 + 0.2, U.floor, U.floor + 3)); // door from the yard
+  for (const u of U.hallWindows) air.push(k.box(u - 0.6, u + 0.6, U.v1 - 0.1, 12, 1.1, 2.9));
   for (const [u0, u1] of [U.a, U.b]) for (const f of [0.22, 0.5, 0.78]) {
     const u = u0 + (u1 - u0) * f;
     air.push(k.box(u - 0.6, u + 0.6, U.v1 - 0.1, 12, 1.1, 2.9)); if (u < 9) air.push(k.box(u - 0.6, u + 0.6, -12, U.v0 + 0.1, 1.1, 2.9));

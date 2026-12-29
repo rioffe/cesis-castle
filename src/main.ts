@@ -38,7 +38,7 @@ const air = new Atmosphere(renderer, scene);
 // In a function of its own, so that what the building was made from can be forgotten afterwards.
 const { bvh, world, trees } = await (async () => {
 const parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted(); release(); 
-const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(scene, parts, tower, rooms, trees, art));
+const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(renderer, scene, parts, tower, rooms, trees, art));
 // Phones keep the shapes on the graphics chip only.
 if (LITE) scene.traverse(o => { if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return; const g = o.geometry as THREE.BufferGeometry; g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function (this: { array: unknown }) { this.array = null; }); });
 return { bvh, world, trees }; })(), { stage } = world;
@@ -52,10 +52,16 @@ const caretaker = new Watch(cast.care, SHED_ROUND, bvh, 12), attendant = new Wat
 
 // ---- Lantern
 const watching: Record<string, (open: number) => void> = { windowEyes: eyesInTheDark(stage.windowEyes, 9.5, 0.15, 0.56), stairEyes: eyesInTheDark(stage.stairEyes, 1.7, 0.085) };
+const sight = new THREE.Ray(); let glare = 1;
+/** You can stand closer to a wall than the lantern hangs in front of you. So it is drawn just as it is, but counts as `K` times as far away: nearer than any wall can come. */
+function keepInFront(held: THREE.Object3D) {
+  const K = 0.36; held.traverse(o => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) { if (m.userData.held) continue; m.userData.held = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+    m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); const end = sh.vertexShader.lastIndexOf('}'); sh.vertexShader = `${sh.vertexShader.slice(0, end)} gl_Position.z += projectionMatrix[3][2] * ${(1 / K - 1).toFixed(4)};\n}`; }; m.customProgramCacheKey = () => key() + 'held'; } });
+}
 const lantern = new THREE.Group(), flame = new THREE.PointLight('#ffc283', 0, 16, 1.15), lamp0 = makeLantern(renderer); scene.add(flame);
 {
   const warm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint('#ffb45a'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); warm.scale.setScalar(0.24); warm.position.set(0, -0.024, 0.06); warm.material.opacity = 0.3; lamp0.wick.add(warm);
-  lamp0.group.scale.setScalar(0.62); lantern.add(lamp0.group); lantern.position.set(0.28, -0.25, -0.5); camera.add(lantern); lantern.userData = { wick: lamp0.wick, cover: lamp0.cover };
+  lamp0.group.scale.setScalar(0.62); lantern.add(lamp0.group); lantern.position.set(0.28, -0.25, -0.5); camera.add(lantern); keepInFront(lamp0.group); lantern.userData = { wick: lamp0.wick, cover: lamp0.cover };
   // Another like it hangs in the caretaker's shed until somebody borrows it
   const other = makeLantern(renderer); other.wick.visible = other.cover.visible = false; other.light(0.35, false); other.group.position.copy(stage.lantern.position); other.group.visible = stage.lantern.visible; other.group.traverse(o => { if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.remove(stage.lantern); scene.add(other.group); stage.lantern = other.group;
 }
@@ -71,7 +77,9 @@ const hasLamp = () => mode === 'free' || (past('lantern') && !past('back')) || m
 
 const block = (at: V3, r: number, y0: number, y1: number): Block => { const b = { x: at[0], z: at[2], r, y0, y1, on: false }; player.blocks.push(b); return b; };
 const S = SOUTH_IN, crawlAt = (a: number): V3 => { const p = southFrame.world(Math.cos(a) * S.crawl.r, Math.sin(a) * S.crawl.r); return [p[0], S.crawl.floor, p[1]]; };
-const gates = { rubble: block(crawlAt(S.rubble), 0.35, 0, 2), plug: block(crawlAt(S.thinWall), 0.35, 0, 2), museum: block(inMuseum(0, MUSEUM.v0 - 0.3), 0.75, -1, 3), tower: block(g3(westLocal(9.3, WEST_IN.entrance.v)), 0.75, -1, 3) };
+/** Where you stand when the museum's door is in your way. */
+const DOORSTEP = inMuseum(0, MUSEUM.v0 - 0.7);
+const gates = { rubble: block(crawlAt(S.rubble), 0.35, 0, 2), plug: block(crawlAt(S.thinWall), 0.35, 0, 2), museum: block(DOORSTEP, 0.95, -1, 3), tower: block(g3(westLocal(9.3, WEST_IN.entrance.v)), 0.75, -1, 3) };
 
 /** Make the world match the current step. */
 function arrange(jump: boolean) {
@@ -80,7 +88,7 @@ function arrange(jump: boolean) {
   gates.rubble.on = story && i <= at('rubble'); gates.plug.on = story && i <= at('hollow'); gates.museum.on = story && st!.ch !== 3; gates.tower.on = story && i <= at('lantern');
   const show = (id: string, on: boolean) => { stage[id].visible = on; };
   show('token', is('token')); show('lantern', story && i <= at('lantern')); show('star', true); stage.star.position.set(i > at('star') && story ? 0.45 : 0, i > at('star') && story ? 0.02 : 0, i > at('star') && story ? 0.25 : 0);
-  for (let k = 0; k < 3; k++) show(`rubble${k}`, gates.rubble.on && k < rubbleLeft); show('plug', gates.plug.on); show('letter', story && i <= at('letter')); show('archStones', story && i <= at('stones') || modern()); show('museumDoor', gates.museum.on); show('grating', !(st?.ch === 5)); show('coin', !save?.gold); show('windowEyes', is('window')); show('stairEyes', is('eyes'));
+  for (let k = 0; k < 3; k++) show(`rubble${k}`, gates.rubble.on && k < rubbleLeft); show('plug', gates.plug.on); show('letter', story && i <= at('letter')); show('archStones', story && i <= at('stones') || modern()); show('grating', !(st?.ch === 5)); show('coin', !save?.gold); show('windowEyes', is('window')); show('stairEyes', is('eyes'));
   const vis = (a: keyof typeof cast, on: boolean) => { cast[a].group.visible = on; }, friends = story && !modern();
   vis('f1', friends); vis('f2', friends); vis('care', story && !!st && (st.ch <= 2 || is('back'))); vis('arch', story && !!st && (st.ch === 0 || is('tell'))); vis('att', story && st?.ch === 3); vis('rest', modern()); dog.group.visible = story && (i >= at('hound') && i <= at('hill') || is('last'));
   if (st) for (const k of ['f1', 'f2'] as const) { const p = st.post?.[k]; if (jump || (p && cast[k].pos.distanceTo(new THREE.Vector3(...p)) > 14)) { if (p) cast[k].put(p); else if (st.with?.includes(k)) crowd.of(cast[k]).lost = true; } }
@@ -239,7 +247,7 @@ function watchFor() {
   const st = step(); if (!st) return; camera.getWorldDirection(look); const p = player.pos, seeing = (t: V3, cos: number, far: number) => { dv.set(...t).sub(camera.position); const l = dv.length(); return l < far && dv.dot(look) / l > cos; }, d = (t: V3) => Math.hypot(t[0] - p.x, t[2] - p.z);
   const go = (ok: boolean, k: string, e: string, hold = 0) => { still = ok ? still + 1 / 60 : 0; if (still > hold) { still = 0; void tell(k, e)(); } };
   if (st.need === 'eyes:shield') go(eyes > 0.9 && seeing(SPOT.shield, 0.96, 22), 'shield', st.need, 0.7); else if (st.need === 'eyes:sky') go(eyes > 0.9 && d(SPOT.master) < 6 && p.y > 4 && p.y < 7 && look.y > 0.6, 'sky', st.need, 0.9); else if (st.need === 'eyes:stove') go(eyes > 0.9 && seeing(SPOT.stove, 0.85, 11), 'stove', st.need, 0.7);
-  else if (is('window')) go(d(SPOT.hill) < 13 && p.y > ground(-85, -32) - 3 && seeing(SPOT.window, 0.94, 120), 'window', st.need, 0.8); else if (is('climb')) go(d(SPOT.master) < 4.6 && Math.abs(p.y - WEST_IN.master.floor) < 0.7, 'climb', st.need); else if (is('eyes')) { if (d([SPOT.dogEyes[0], 0, SPOT.dogEyes[2]]) < 3.6 && p.y < 2.6) { sound.play('growl'); go(true, 'eyes', st.need); } }
+  else if (is('window')) go(d(SPOT.hill) < 13 && p.y > ground(-85, -32) - 3 && seeing(SPOT.window, 0.94, 120), 'window', st.need, 0.8); else if (is('climb')) go(d(SPOT.master) < 4.6 && Math.abs(p.y - WEST_IN.master.floor) < 0.7, 'climb', st.need); else if (is('eyes')) { if (d([SPOT.dogEyes[0], 0, SPOT.dogEyes[2]]) < 3.6 && p.y < 2.6 && p.y > -2) { sound.play('growl'); go(true, 'eyes', st.need); } }
   else if (is('run')) go(!where().indoors && d(SPOT.gate) < 9, 'run', st.need); else if (is('away')) go(!where().indoors && d(SPOT.museumDoor) > 4, 'away', st.need); else if (is('hound')) go(under() && d(SPOT.den) < 7 && seeing(SPOT.chest, 0.6, 14), 'hound', st.need); else if (is('hill')) go(d(SPOT.hill) < 3.6, 'hill', st.need);
 }
 /** The dog shows the way out, waiting at each corner. */
@@ -272,7 +280,9 @@ function frame() {
   eyesHeld = !stop && !!on('KeyQ') && !under() && mode !== 'title' && !player.fly && !modern(); const want = eyesHeld || forced ? 1 : 0; if (want && eyes === 0) sound.play('eyesOn'); if (!want && eyes === 1) sound.play('eyesOff'); eyes = Math.max(0, Math.min(1, eyes + (want ? dt : -dt) * 1.9)); U.uEyes.value = eyes; world.imagined.visible = eyes > 0.02; world.dig.visible = !modern() && eyes < 0.6; if (mode === 'story') stage.archStones.visible = (idx() <= stepIndex('stones') || modern()) && eyes < 0.5;
   // Lantern, carried in the right hand, with an uneven flame
   const t = U.uTime.value, lamp = hasLamp() && mode !== 'title', L = lit && lamp; lantern.visible = lamp && !modern() && eyes < 0.5; shutters += ((L ? 1 : 0) - shutters) * Math.min(1, dt * 9); lantern.userData.cover.visible = !L; lantern.userData.wick.visible = L; lamp0.light(U.uUnder.value ? 0 : (1 - night) * (w.indoors ? 0.3 : 0.75), lantern.userData.wick.visible); lantern.rotation.z = settings.calm ? 0 : Math.sin(t * 1.7) * 0.03 + Math.sin(bob * 6) * 0.03;
-  camera.updateMatrixWorld(); flame.position.set(0.1, -0.1, -0.05).applyMatrix4(camera.matrixWorld); flame.color.set(modern() ? '#eaf2ff' : '#ffc283'); flame.intensity = shutters * 2.5 * (modern() ? 1 : 1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - eyes);
+  camera.updateMatrixWorld(); flame.position.set(0.1, -0.1, -0.05).applyMatrix4(camera.matrixWorld); flame.color.set(modern() ? '#eaf2ff' : '#ffc283'); { // eyes get used to a lamplit wall right in front of them
+    camera.getWorldDirection(sight.direction); sight.origin.copy(camera.position); const h = bvh.raycastFirst(sight, THREE.DoubleSide, 0, 2); glare += (Math.max(0.16, Math.min(1, ((h?.distance ?? 2) / 1.5) ** 1.15)) - glare) * Math.min(1, dt * 5); }
+  flame.intensity = glare * shutters * 2.5 * (modern() ? 1 : 1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - eyes);
   U.uUnder.value = mode !== 'title' && under() ? 1 : 0;
   // People
   const st = step(); if (st && !paused) {
@@ -296,7 +306,7 @@ function frame() {
   // Crouch hint, in the wall passage
   if (!stop && mode !== 'title' && player.h > 1 && flat(TOWERS.south.c) < 5 && Math.hypot(player.pos.x - crawlAt(S.crawl.from)[0], player.pos.z - crawlAt(S.crawl.from)[2]) < 2.6 && (lowWarn -= dt) < 0) { lowWarn = 8; ui.think(THOUGHT.crouch); }
   if (!stop && mode !== 'title') aim(); else { ui.prompt(''); spark.visible = false; }
-  for (const g of world.grass) g.visible = !U.uUnder.value && player.pos.y > -3 + (w.indoors ? 0 : -9); world.tick(camera.position, settings.quality);
+  for (const g of world.grass) g.visible = !U.uUnder.value && player.pos.y > -3 + (w.indoors ? 0 : -9); world.tick(camera.position, settings.quality); world.museum.tick(camera.position); if (world.museum.door(dt, gates.museum.on || modern(), Math.min(flat([DOORSTEP[0], DOORSTEP[2]]), cast.att.group.visible ? Math.hypot(cast.att.pos.x - DOORSTEP[0], cast.att.pos.z - DOORSTEP[2]) : 99)) && !stop) sound.play('creak');
   $('#zone').textContent = paused || !w.name ? '' : PLACE[w.name]; air.step(dt, camera.position, w.indoors); sound.step({ place: w.place, night, rain: air.now.rain, tension: Math.max(1 - courage, dog.group.visible && !past('calm') ? 0.8 : 0, is('run') ? 1 : 0) * (paused ? 0 : 1), dogFar: !!st && !modern() && (is('window') || is('climb') || is('listen') || is('night') || is('stove') || is('hound')) });
   air.render(camera);
 }

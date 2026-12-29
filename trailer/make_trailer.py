@@ -6,6 +6,8 @@
     python3 trailer/make_trailer.py --shots 12,24    # draw only these again and put the film back together
     python3 trailer/make_trailer.py --stills         # just a few frames of every shot, on sheets
     python3 trailer/make_trailer.py --size 3840x2160 # any 16:9 size
+    python3 trailer/make_trailer.py --size 2580x1080 # widescreen, 2.39:1
+    python3 trailer/make_trailer.py --size 1080x1920 # upright, for phones
 """
 import argparse, os, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.join(HERE, 'work')
@@ -16,7 +18,7 @@ def run(*c):
     if subprocess.run(c).returncode: wrong.append(os.path.basename(c[1])); raise SystemExit(f'{" ".join(c)} failed')
 make = lambda cmd, *x: run('node', os.path.join(HERE, 'make.mjs'), cmd, *x, '--lang', a.lang, '--size', a.size, '--fps', a.fps, '--jobs', a.jobs)
 ids = a.shots.split(',') if a.shots else []; t0 = time.time(); sound = os.path.join(WORK, 'sound.wav')
-if a.stills: make('stills', *ids); sys.exit(print(os.path.join(WORK, 'stills')))
+if a.stills: make('stills', *ids); sys.exit()
 fresh = os.path.exists(sound) and all(os.path.getmtime(sound) > os.path.getmtime(os.path.join(HERE, f)) for f in ('sound.py', 'SCRIPT.md'))
 th = threading.Thread(target=lambda: fresh or run(sys.executable, os.path.join(HERE, 'sound.py'))); th.start()
 if not a.reuse: make('render', *ids)

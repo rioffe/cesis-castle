@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { hash, type Parts, type Tree } from './build';
 import { ground, POND, WATER_Y } from './terrain';
-import { WALLS, TOWERS, WEST_IN, TRENCH, PITCH, BRIDGE, SOUTH_IN, MUSEUM, PASSAGE, CASTLE_TURN, NEW_CASTLE, P, westLocal, inside, segDist, edgeDist, CASTLE_FLOOR, type V2 } from './layout';
+import { WALLS, TOWERS, WEST_IN, TRENCH, PITCH, BRIDGE, SOUTH_IN, PASSAGE, CASTLE_TURN, NEW_CASTLE, P, westLocal, inside, segDist, edgeDist, CASTLE_FLOOR, type V2 } from './layout';
 import { paper, type Paper } from './look';
 import { dress } from './dress';
 import { Wood, Grass, litter, boulders, plantBushes, type Meadow } from './flora';
@@ -12,27 +12,28 @@ import { digProps, softProps, solidProps, Paint, shedFrame } from './props';
 import { southFrame, museumFrame, type Interiors } from './interiors';
 import { imagine } from './imagined';
 import { letter } from './letter';
+import { museum, type Museum } from './museum';
 import { buildTown, models, paving, type Stuff, type Thing } from './town';
 import { DECALS, texture, type Sketch } from './draw';
 import { Frame } from './solid';
 import { SPOT, FIND_AT, STEPS } from './story/quest';
 import { SHED_ROUND } from './rounds';
 
-export interface World { imagined: THREE.Group; dig: THREE.Mesh; stage: Record<string, THREE.Object3D>; finds: Record<string, THREE.Object3D>; era(modern: boolean): void; grass: THREE.InstancedMesh[]; /** Keep the trees sorted as you walk. */ tick(at: THREE.Vector3, fine: boolean): void }
+export interface World { imagined: THREE.Group; dig: THREE.Mesh; stage: Record<string, THREE.Object3D>; finds: Record<string, THREE.Object3D>; museum: Museum; era(modern: boolean): void; grass: THREE.InstancedMesh[]; /** Keep the trees sorted as you walk. */ tick(at: THREE.Vector3, fine: boolean): void }
 interface Tower { stone: THREE.BufferGeometry; vault: THREE.BufferGeometry; ribs: THREE.BufferGeometry; treads: THREE.BufferGeometry; wood: THREE.BufferGeometry }
 
-export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Art): World {
+export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Art): World {
   const add = (g: THREE.BufferGeometry, o: Paper, shadow = true, to: THREE.Object3D = scene) => { const m = new THREE.Mesh(g, paper(o)); m.castShadow = shadow; m.receiveShadow = true; to.add(m); return m; };
   const PALE = '#efe3c4', masonry = { edge: LITE ? 1.05 : 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: LITE ? 1.4 : 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
   add(ruins, { flat: PALE, kind: 'stone' }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
   add(dress(tower.vault), { flat: '#22347f', kind: 'plaster' }, false); add(dress(tower.ribs), { flat: '#f0d891', kind: 'brick', double: true }, false); add(dress(tower.wood), { flat: '#b98a4c', kind: 'wood', color: '#c9bca8' });
-  add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
+  const south = add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
   const roof = add(dress(parts.roof), { flat: '#b9502f', kind: 'roof', double: true }); add(dress(parts.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(parts.wood), { flat: '#b98a4c', kind: 'wood', color: '#d8d0c4' });
   // The town. What is fixed flat to a wall is drawn a touch nearer than the wall: from across the town the few centimetres between them are too little to tell, and they would flicker.
   const proud = (m: THREE.Mesh, k: number) => { if (k) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 * k }); };
   { const T = buildTown(), M = models(); for (const [k, p] of Object.entries(T.skin) as [Stuff, Paint][]) if (p.pos.length) proud(add(dress(p.painted()), { kind: k, vertex: true, double: k === 'tile' || k === 'sheet' }), k === 'paint' ? 1 : 0);
     const m4 = new THREE.Matrix4(); for (const [k, { at, tint }] of Object.entries(T.things) as [Thing, typeof T.things.window][]) { const pane = k === 'glass' || k === 'lancetGlass'; for (const east of [true, false]) { const pick = at.map((_, i) => i).filter(i => (at[i].elements[12] > 0) === east); if (!pick.length) continue; const m = new THREE.InstancedMesh(M[k], paper(pane ? { kind: 'glass', flat: k === 'glass' ? '#5b87a0' : '#40607a', rough: 0.1, fine: true } : { vertex: true, rough: 0.8, fine: true }), pick.length); pick.forEach((i, j) => { m.setMatrixAt(j, m4.copy(at[i])); if (!pane) m.setColorAt(j, tint[i]); }); proud(m, { window: 0, glass: 0, casing: 2, shutter: 2, door: 2, lancetGlass: 2, lancet: 3 }[k]); m.receiveShadow = true; m.castShadow = k === 'casing' || k === 'door'; m.computeBoundingSphere(); scene.add(m); } } }
-  const painted = (p: Paint) => { const m = add(dress(p.painted(false)), { vertex: true, kind: 'paint' }); if (p.stones.length) add(boulders(p.stones), { vertex: true, kind: 'rock' }, true, m); return m; }; painted(solidProps()); painted(softProps()); const dig = painted(digProps());
+  const painted = (p: Paint) => { const m = add(dress(p.painted(false)), { vertex: true, kind: 'paint' }); if (p.stones.length) add(boulders(p.stones), { vertex: true, kind: 'rock' }, true, m); return m; }; painted(solidProps(false)); painted(softProps()); const dig = painted(digProps());
 
   // ---- Ground: 1 m grid near the castle, 4 m beyond, mixed from turf, path, soil and fallen leaves
   const paths: [V2, V2][] = [[P(772, 978), P(424, 930)], [[...BRIDGE.a], P(431, 645)], [P(424, 930), P(500, 1050)]], clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -88,6 +89,8 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
     const g = new THREE.ShapeGeometry(star); g.rotateX(Math.PI / 2); const at: THREE.Vector3[] = []; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) if ((i + j) % 2 === 0 && !(i === 3 && j === -3)) at.push(over(i / 6 * M.a * 0.96, j / 6 * M.b * 0.96)); const s = new THREE.InstancedMesh(g, paper({ flat: '#ffd23e', ghost: true, double: true, glow: 0.7 }), at.length); at.forEach((p, i) => s.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.07, p.z))); imagined.add(s);
     const pin = over(M.a * 0.5, -M.b * 0.5), c = D.channel, d = v(c[0] - pin.x, 0, c[2] - pin.z).setLength(0.3); add(new Paint().in('#2e2a28').bar([pin.x, pin.y + 0.1, pin.z], [pin.x, pin.y - 0.16, pin.z], 0.03).bar([pin.x, pin.y - 0.16, pin.z], [pin.x + d.x, pin.y - 0.2, pin.z + d.z], 0.026).painted(), { vertex: true }); (D.missing as unknown as number[])[1] = pin.y - 0.15; }
 
+  const show = museum(renderer, LITE ? [parts.stone] : [parts.stone, tower.stone, parts.roof]); scene.add(show.group);
+
   // ---- Things that come and go with the story
   const stage: World['stage'] = {}, put = (id: string, p: Paint, glow = 0) => (stage[id] = p.stones.length ? add(boulders(p.stones), { vertex: true, kind: 'rock' }) : add(p.painted(), { vertex: true, glow }));
   { const t = D.token; put('token', new Paint().in('#9fa3a8').drum([t[0], t[2]], 0.045, 0.045, t[1] + 0.02, t[1] + 0.035, 14), 0.4); }
@@ -95,9 +98,12 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
   { const s = D.star, f = new Frame([s[0], s[2]], CASTLE_TURN), g = new THREE.Group(); add(new Paint().in('#aaa493').box(f, -0.34, 0.34, -0.26, 0.26, -0.3, 0.3).painted(), { color: '#ffffff', vertex: true }, true, g); const a = Math.atan2(-1.6 - s[0], -2.6 - s[2]); decal(DECALS.dogMark, 0.4, 0.4, [s[0], 0.312, s[2]], 0, {}, g).rotation.set(-Math.PI / 2, 0, a); scene.add(g); stage.star = g; }
   { const r = D.rubble; for (let i = 0; i < 3; i++) put(`rubble${i}`, new Paint().in(['#8f897b', '#a29b8b', '#7d7770'][i]).rock(r[0] + 0.3 * wobble(i), r[1] - 0.2 + i * 0.22, r[2] + 0.3 * wobble(i + 4), 0.36, i * 9).rock(r[0] - 0.25 * wobble(i), r[1] + 0.1 + i * 0.12, r[2] - 0.2, 0.26, i * 9 + 3)); }
   { const c = SOUTH_IN.crawl, a = SOUTH_IN.thinWall, p = new Paint().in('#b3aa96'); for (let i = 0; i < 26; i++) { const w = southFrame.world(Math.cos(a + 0.05 * hash(i)) * (c.r - 0.45 + 0.9 * hash(i + 3)), Math.sin(a + 0.05 * hash(i)) * (c.r - 0.45 + 0.9 * hash(i + 3))); p.rock(w[0], c.floor + 1.05 * hash(i + 8), w[1], 0.24, i, 0.7); } put('plug', p); }
-  { const l = D.letter, g = letter(); g.position.set(l[0], l[1], l[2]); g.rotation.y = 0.5; scene.add(g); stage.letter = g; }
+  { // laid on the highest stone under it, so that it neither floats nor sinks in
+    // The floor there slopes: lie along it, touching at the highest spot
+    const l = D.letter, g = letter(), ray = new THREE.Raycaster(v(0, 0, 0), v(0, -1, 0), 0, 1), hits: number[][] = []; for (const a of [-0.1, 0, 0.1]) for (const b of [-0.07, 0, 0.07]) { ray.ray.origin.set(l[0] + a, l[1] + 0.3, l[2] + b); const h = ray.intersectObject(south)[0]; if (h) hits.push([a, b, h.point.y]); }
+    const whole = hits.length === 9, sum = (f: (h: number[]) => number) => hits.reduce((q, h) => q + f(h), 0), sx = whole ? sum(h => h[0] * h[2]) / 0.06 : 0, sz = whole ? sum(h => h[1] * h[2]) / 0.0294 : 0, y = whole ? Math.max(...hits.map(h => h[2] - sx * h[0] - sz * h[1])) : l[1] - 0.05;
+    g.position.set(l[0], y + 0.0005, l[2]); g.quaternion.setFromUnitVectors(v(0, 1, 0), v(-sx, 1, -sz).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), 0.5)); scene.add(g); stage.letter = g; }
   { const a = D.arch, f = new Frame([a[0], a[2]], CASTLE_TURN), p = new Paint().in('#9b9585'); for (let i = 0; i < 22; i++) { const h = i / 22, w = f.world(0.15 + 0.5 * (1 - h) * hash(i), (hash(i + 5) - 0.5) * (1.5 - h * 0.6)); p.rock(w[0], -2.55 + h * 1.55, w[1], 0.3, i, 0.8); } put('archStones', p); const h = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.75), new THREE.MeshBasicMaterial({ color: '#050404' })), w = f.world(0.02, 0); h.position.set(w[0], -1.72, w[1]); h.rotation.y = Math.PI / 2 - CASTLE_TURN; scene.add(h); }
-  { const p = museumFrame, U = MUSEUM; put('museumDoor', new Paint().in('#5a4632').box(p, -0.8, 0.8, U.v0 - 0.35, U.v0 - 0.25, U.floor, U.floor + 2.4)); }
   { const o = D.mouth, h = new THREE.Mesh(new THREE.CircleGeometry(1.25, 20), new THREE.MeshBasicMaterial({ color: '#070606', side: THREE.DoubleSide })), out = D.out; h.position.set(o[0] - 0.35, o[1] + 0.75, o[2] - 0.05); h.lookAt(out[0], o[1] + 0.75, out[2]); scene.add(h); const n = v(out[0] - o[0], 0, out[2] - o[2]).normalize(), s = v(-n.z, 0, n.x), g = new Paint().in('#4a3a30'); for (let i = -3; i <= 3; i++) { const b = v(h.position.x, 0, h.position.z).addScaledVector(n, 0.12).addScaledVector(s, i * 0.28); g.bar([b.x, o[1] - 0.3, b.z], [b.x, o[1] + 1.95, b.z], 0.05); } put('grating', g); }
   { const g = D.gold; put('coin', new Paint().in('#ffdc6b').drum([g[0], g[2]], 0.05, 0.05, g[1] + 0.02, g[1] + 0.035, 12), 0.5); }
   for (const [id, p] of [['windowEyes', D.window], ['stairEyes', D.dogEyes]] as const) { const g = new THREE.Group(); g.position.set(p[0], p[1], p[2]); scene.add(g); stage[id] = g; } // main.ts puts the dog's eyes here
@@ -106,7 +112,7 @@ export function buildScene(scene: THREE.Scene, parts: Parts, tower: Tower, rooms
 
   const finds: World['finds'] = {}, shine = new THREE.SpriteMaterial({ map: glint('#ffe9a8'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   for (const [i, [id, p]] of Object.entries(FIND_AT).entries()) { const g = new THREE.Group(), s = new THREE.Sprite(shine.clone()); s.position.y = 0.09; s.scale.setScalar(0.3); g.add(new THREE.Mesh(new Paint().in(['#b8bcc0', '#b98a3a', '#7da38c'][i % 3]).drum([0, 0], 0.045, 0.04, 0.02, 0.04, 9).painted(), paper({ vertex: true, glow: 0.25 })), s); g.position.set(p[0], p[1], p[2]); scene.add(g); finds[id] = g; }
-  return { imagined, dig, stage, finds, grass: [...grass.mesh, ...extras], tick: (at, fine) => wood.update(at, false, fine ? 32 : LITE ? 12 : 20, fine ? 85 : LITE ? 34 : 50), era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
+  return { imagined, dig, stage, finds, museum: show, grass: [...grass.mesh, ...extras], tick: (at, fine) => wood.update(at, false, fine ? 32 : LITE ? 12 : 20, fine ? 85 : LITE ? 34 : 50), era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
 }
 const wobble = (n: number) => hash(n + 0.7) * 2 - 1;
 /** Soft round glow with a small cross, for things worth noticing. */

@@ -1,7 +1,7 @@
 import { LITE } from './device';
 import * as THREE from 'three';
 import { TOWERS, WEST_IN, SOUTH_IN, MUSEUM, westLocal, type V2 } from './layout';
-import { southFrame, museumFrame } from './interiors';
+import { southFrame, museumFrame, studyStair } from './interiors';
 import type { Light } from './story/quest';
 import { LAYERS, layer, loadSky, type Art, type LayerId } from './art';
 import SKIES from './skies.json';
@@ -38,12 +38,25 @@ float inTower() {
   float s = (1.0 - smoothstep(5.8, 6.6, distance(vW.xz, ${v2(TOWERS.south.c)}))) * step(vW.y, 19.5);
   return max(w, s);
 }
-float inMuseum() {
-  vec2 d = vW.xz - ${v2(M.o)}, q = vec2(d.x * ${f(M.c)} + d.y * ${f(M.s)}, -d.x * ${f(M.s)} + d.y * ${f(M.c)});
+/* The museum's own directions: x along the building, y across it */
+vec2 along() { vec2 d = vW.xz - ${v2(M.o)}; return vec2(d.x * ${f(M.c)} + d.y * ${f(M.s)}, -d.x * ${f(M.s)} + d.y * ${f(M.c)}); }
+float inMuseum() { vec2 q = along();
   float hall = step(-12.95, q.x) * step(q.x, 11.15) * step(-7.8, q.y) * step(q.y, 6.95) * step(vW.y, 3.9);
   float tower = (1.0 - smoothstep(4.9, 5.9, distance(vW.xz, ${v2(mc)}))) * step(vW.y, ${f(mt.studyTop + 0.1)});
-  return max(hall, tower) * step(-0.2, vW.y);
+  float porch = step(abs(q.x), 1.0) * step(-8.4, q.y) * step(q.y, -7.7) * step(vW.y, 3.2);
+  float well = step(distance(q, ${v2([studyStair.u, studyStair.v])}), ${f(studyStair.r + 0.1)}) * step(vW.y, ${f(mt.study + 2.45)});
+  return max(max(max(hall, porch), tower), well) * step(-0.2, vW.y);
 }
+/* What the lamps give, warm, and what comes in at the windows. w: how much of the plain daylight is left */
+vec4 museumLight(vec3 n) { vec2 q = along(); vec3 p = vec3(q.x, vW.y, q.y), m = vec3(n.x * ${f(M.c)} + n.z * ${f(M.s)}, n.y, -n.x * ${f(M.s)} + n.z * ${f(M.c)}), lamp = vec3(0.0); float day = 0.0, tower = step(11.1, q.x);
+  if (tower > 0.5) { vec3 d = vec3(${f(mt.u)}, vW.y > ${f(mt.study - 0.15)} ? ${f(mt.studyTop - 0.85)} : 2.85, ${f(mt.v)}) - p; float r = dot(d, d); lamp += (0.35 + 0.65 * max(0.0, dot(m, d) / sqrt(r + 0.02))) / (0.7 + 0.3 * r); return vec4(lamp * vec3(1.0, 0.7, 0.42) * 4.4, 0.42); }
+  float side = q.x < -3.2 ? -1.0 : q.x > 3.2 ? 1.0 : 0.0, u = side < 0.0 ? ${f((MUSEUM.a[0] + MUSEUM.a[1]) / 2)} : side > 0.0 ? ${f((MUSEUM.b[0] + MUSEUM.b[1]) / 2)} : 0.0;
+  for (int i = 0; i < 2; i++) { vec3 d = vec3(u, 2.75, i == 0 ? ${f(MUSEUM.lamps[0])} : ${f(MUSEUM.lamps[1])}) - p; float r = dot(d, d); lamp += (0.3 + 0.7 * max(0.0, dot(m, d) / sqrt(r + 0.02))) / (0.7 + 0.3 * r); }
+  for (int i = 0; i < 6; i++) { bool far = i > 2; float j = float(far ? i - 3 : i) - 1.0; if (side == 0.0 && (far || j == 0.0) || side > 0.0 && far && j > 0.5) continue; vec3 d = vec3(side == 0.0 ? j * ${f(MUSEUM.hallWindows[1])} : u + j * (side < 0.0 ? ${f(0.28 * (MUSEUM.a[1] - MUSEUM.a[0]))} : ${f(0.28 * (MUSEUM.b[1] - MUSEUM.b[0]))}), 2.05, far ? ${f(MUSEUM.v0 - 0.3)} : ${f(MUSEUM.v1 + 0.3)}) - p; float r = dot(d, d); day += (0.15 + 0.85 * max(0.0, dot(m, d) / sqrt(r + 0.02))) * max(0.0, (far ? -d.z : d.z) / sqrt(r + 0.02)) / (0.6 + 0.35 * r); }
+  return vec4(lamp * vec3(1.0, 0.7, 0.42) * 3.6, 0.3 + 1.9 * day); }
+/* The lamp over the museum's door */
+vec3 doorLamp(vec3 n) { vec2 q = along(); vec3 d = vec3(-q.x, 3.5 - vW.y, -9.45 - q.y); float r = dot(d, d); if (r > 49.0 || q.y > -7.9) return vec3(0.0); vec3 m = vec3(n.x * ${f(M.c)} + n.z * ${f(M.s)}, n.y, -n.x * ${f(M.s)} + n.z * ${f(M.c)});
+  return vec3(1.0, 0.66, 0.36) * (0.15 + 0.85 * max(0.0, dot(m, d) / sqrt(r + 0.02))) * 5.0 / (0.8 + r) * smoothstep(49.0, 16.0, r) * step(-0.5, vW.y); }
 float skylight(vec3 n) { float s = 0.07;
   for (int i = 0; i < ${NW}; i++) { vec3 d = vW - uWin[i].xyz; float q = dot(d, d);
     s += uWin[i].w / (2.0 + q * 0.5) * (0.12 + 0.88 * max(0.0, -dot(n, d) / sqrt(q + 0.01))) * (1.0 - smoothstep(4.4, 5.4, d.y)) * (1.0 - smoothstep(3.2, 3.8, -d.y)); }
@@ -55,6 +68,23 @@ Skin tap(float l, vec2 p, vec2 a, vec2 b, float size, float gain, float r) { vec
 /* Change from one to the other along the shapes of the stones, not in a straight fade */
 Skin over(Skin a, Skin b, float k) { k = clamp((k - 0.5) * 3.0 + 0.5 + (b.h - a.h) * 5.0 * k * (1.0 - k), 0.0, 1.0); return Skin(mix(a.c, b.c, k), mix(a.n, b.n, k), mix(a.h, b.h, k), mix(a.r, b.r, k)); }
 vec3 grey(vec3 c, float k) { return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), k); }
+`;
+/** The museum's floors, papered walls and joinery. */
+const INDOORS = /* glsl */`/* How much a dark line wide metres across shows at e metres from its middle, when a dot covers dot1: thinner than a dot, it only greys the dot a little */
+float seam(float e, float wide, float dot1) { float w = max(wide, dot1 * 1.5); return (1.0 - smoothstep(0.0, w, e)) * min(1.0, wide / w); }
+/* Wood by the metre: x along the grain. dot1: metres to a dot on the screen */
+Skin oak(vec2 p, float dot1) { float near = 1.0 - smoothstep(0.003, 0.014, dot1), fine = 1.0 - smoothstep(0.0005, 0.0018, dot1), grain = mix(0.5, n3(vec3(p.x * 5.0, p.y * 120.0, 3.0)), 1.0 - smoothstep(0.002, 0.007, dot1)), bend = n3(vec3(p.x * 1.1, p.y * 7.0, 2.0)), ring = 0.5 + 0.5 * sin((p.y * 46.0 + bend * 6.0) * 3.14159), pore = mix(0.14, smoothstep(0.62, 0.86, n3(vec3(p.x * 26.0, p.y * 520.0, 5.0))), fine), tone = n3(vec3(p.x * 0.9, p.y * 13.0, 9.0));
+  return Skin(mix(vec3(0.78, 0.74, 0.68), vec3(1.2, 1.18, 1.12), tone * 0.55 + 0.45 * mix(0.5, ring, 0.35 + 0.65 * near)) * (1.0 - 0.38 * pore) * (0.82 + 0.36 * grain), vec2(0.0, (ring - 0.5) * 0.1 * near - 0.12 * pore * fine), 0.75 - 0.4 * pore, 0.42 + 0.22 * pore); }
+/* Herringbone: strips a wide and four times as long */
+Skin parquet(vec2 p) { float dot1 = length(fwidth(p)); p = vec2(p.x + p.y, p.y - p.x) * 0.70711; float a = 0.085; vec2 g = floor(p / a); float k = mod(g.x - g.y, 8.0); vec2 at, id; if (k < 4.0) { at = vec2(p.x - (g.x - k) * a, fract(p.y / a) * a); id = vec2(g.x - k, g.y); } else { float j = 7.0 - k; at = vec2(p.y - (g.y - j) * a, fract(p.x / a) * a); id = vec2(g.x, g.y - j) + 0.5; }
+  float h = h3(vec3(id, 3.0)), e = min(min(at.x, 4.0 * a - at.x), min(at.y, a - at.y)); Skin s = oak(at + h * 31.0, dot1); s.c *= (k < 4.0 ? vec3(0.40, 0.235, 0.12) : vec3(0.33, 0.185, 0.092)) * (0.78 + 0.44 * h) * (1.0 - 0.6 * seam(e, 0.0025, dot1)); s.n = vec2(0.0); s.r = 0.3 + 0.2 * h; return s; }
+void museumWalls(inout Skin s, vec2 uv) { vec2 q = along(); float l = dot(s.c, vec3(0.6)), tower = step(11.1, q.x), room = tower > 0.5 ? 2.0 : q.x < -3.2 ? -1.0 : q.x > 3.2 ? 1.0 : 0.0;
+  if (vUp > 0.6) { if (room == 0.0) { vec2 p = vec2(q.x + q.y, q.y - q.x) * 0.70711 / 0.32, t = floor(p), e = min(fract(p), 1.0 - fract(p)); float k = mod(t.x + t.y, 2.0); { float w = clamp(length(fwidth(q)) / 0.32 * 0.7, 0.0001, 0.5); vec2 m = 0.5 * (1.0 - smoothstep(0.0, w, e)); float other = m.x + m.y - 2.0 * m.x * m.y; k = mix(k, 1.0 - k, other); } float h = h3(vec3(t, 5.0)); s.c = mix(vec3(0.075, 0.07, 0.068), vec3(0.60, 0.55, 0.46), k) * (0.82 + 0.3 * n3(vec3(q * 5.0, h * 20.0)) + 0.1 * h) * (1.0 - 0.5 * seam(min(e.x, e.y) * 0.32, 0.004, length(fwidth(q)))); s.n = vec2(0.0); s.r = 0.26 + 0.25 * n3(vec3(q * 2.0, 3.0)); s.h = 0.8; } else s = parquet(q); }
+  else if (vUp < -0.6) { s.c = vec3(0.80, 0.77, 0.69) * (0.9 + 0.12 * l); s.n *= 0.15; s.h = 0.8; s.r = 0.95; }
+  else if (room == -1.0 || room == 2.0 && distance(q, ${v2([mt.u, mt.v])}) < (vW.y > ${f(mt.study - 0.3)} ? ${f(mt.studyR + 0.06)} : ${f(mt.r + 0.06)})) { vec2 g = vec2(uv.x / 0.2, vW.y / 0.29); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 c = fract(g) - 0.5; float a = atan(c.y, abs(c.x)), r = length(c * vec2(1.25, 1.0)), w = 0.03 + 7.0 * length(fwidth(uv)), leaf = smoothstep(w, 0.0, abs(r - 0.27 - 0.09 * cos(a * 5.0)) - 0.022) + smoothstep(w, 0.0, r - 0.1 - 0.045 * cos(a * 6.0)) + smoothstep(w, 0.0, abs(abs(c.x) - 0.47 + 0.09 * cos(c.y * 6.2832)) - 0.014); leaf = min(leaf, 1.0) * min(1.0, 0.055 / (0.02 + w)); // softer the smaller it looks
+    vec3 ground = room < 0.0 ? vec3(0.27, 0.34, 0.25) : vW.y > ${f(mt.study - 0.3)} ? vec3(0.17, 0.23, 0.31) : vec3(0.40, 0.22, 0.17); s.c = mix(ground, ground * 1.25 + vec3(0.05, 0.04, 0.015), leaf) * (0.86 + 0.2 * n3(vW * 0.9)); s.n *= 0.1; s.h = 0.75; s.r = mix(0.8, 0.5, leaf); }
+  else { s.c = (room == 0.0 ? vec3(0.66, 0.53, 0.33) : vec3(0.70, 0.66, 0.57)) * (0.8 + 0.22 * l) * (0.92 + 0.12 * n3(vW * 0.7)); s.n *= room == 0.0 ? 0.25 : 0.7; s.r = 0.9; }
+}
 `;
 /** The photographed sky, two at a time so one can melt into the next. */
 export const SKY = /* glsl */`
@@ -72,6 +102,7 @@ const HAZE = /* glsl */`
 const skin = (id: LayerId, uv = 'vUv2') => { const l = LAYERS[layer(id)]; return `tap(${f(layer(id))}, ${uv}, gx, gy, ${f(l.size)}, ${f(l.gain)}, ${f(l.rough)})`; };
 /** What each kind of surface is made of. Each sets `s`, starting from the picture coordinates vUv2, in metres. */
 const STUFF: Record<string, string> = {
+  oak: `s = oak(vUv2, length(fwidth(vUv2)));`,
   stone: `float ins = max(inTower(), inMuseum()), big = n3(vW * 0.21), mid = n3(vW * 0.63 + 7.0), fine = n3(vW * 4.0);
     s = ${skin('rubble')}; s = over(s, ${skin('worn')}, smoothstep(0.42, 0.62, big)); s = over(s, ${skin('slabs')}, smoothstep(0.55, 0.72, mid) * 0.9); s.c = grey(s.c, 0.3) * vec3(1.34, 1.29, 1.2);
     { float d = distance(vW.xz, ${v2(TOWERS.south.c)}), k = (1.0 - smoothstep(8.6, 9.0, d)) * smoothstep(7.2, 3.8, vW.y + 2.0 * mid) * (1.0 - ins); if (k > 0.01) { Skin b = ${skin('boulders')}; b.c = grey(b.c, 0.15) * vec3(1.06, 0.98, 0.95); s = over(s, b, k); }
@@ -86,7 +117,7 @@ const STUFF: Record<string, string> = {
   plaster: `s = ${skin('plaster')}; s.c = grey(s.c, 0.35) * (0.8 + 0.4 * n3(vW * 0.8)); s.c = mix(s.c, s.c * vec3(0.6, 0.58, 0.5), smoothstep(0.55, 0.8, n3(vW * 0.5 + 4.0)));`,
   render: `float ins = inMuseum(), m = n3(vW * 0.4); s = ${skin('render')}; s.c = mix(grey(s.c, 0.35) * (0.86 + 0.28 * m), (0.62 + 0.55 * dot(s.c, vec3(0.6))) * vec3(0.80, 0.74, 0.60) * (0.92 + 0.12 * m), ins); if (ins < 0.5) { float bare = smoothstep(0.7, 0.8, n3(vW * 0.7 + 5.0) * 0.8 + 0.2 * n3(vW * 4.0) + 0.16 * (1.0 - smoothstep(0.0, 1.4, vHigh))); if (bare > 0.01) { Skin b = ${skin('brick')}; s = over(s, b, bare); }
     s.c *= mix(1.0, 0.7, smoothstep(0.55, 0.85, n3(vec3(vW.x * 1.7, vW.y * 0.14, vW.z * 1.7)))); s.c = mix(s.c, s.c * vec3(0.55, 0.58, 0.45), 1.0 - smoothstep(0.0, 1.1, vHigh)); }
-    else if (vUp > 0.6) { s = ${skin('planks')}; s.c *= 0.9; }`,
+    else museumWalls(s, vUv2);`,
   house: `{ s = ${skin('render')}; float l = dot(s.c, vec3(0.33)), big = n3(vW * 0.23), mid = n3(vW * 1.1 + 3.0), fine = n3(vW * 5.0); s.c = vec3(0.62 + 0.75 * l) * (0.84 + 0.3 * big); s.c = mix(s.c, s.c * vec3(1.06, 1.0, 0.9), mid);
     float low = 1.0 - smoothstep(0.0, 1.5, vHigh), gone = smoothstep(0.735, 0.775, 0.62 * n3(vW * 0.62 + 20.0) + 0.2 * mid + 0.14 * fine + 0.1 * low), under = smoothstep(0.69, 0.725, 0.62 * n3(vW * 0.62 + 20.0) + 0.2 * mid + 0.14 * fine + 0.1 * low); s.c = mix(s.c, vec3(0.72, 0.68, 0.6) * (0.7 + 0.6 * l), under * 0.8); if (gone > 0.01) { Skin b = ${skin('brick')}; b.c = grey(b.c, 0.2) * 1.7; s = over(s, b, gone); }
     float run = n3(vec3(vW.x * 2.1, vW.y * 0.13, vW.z * 2.1)); s.c *= mix(1.0, 0.7, smoothstep(0.56, 0.88, run)); s.c = mix(s.c, s.c * vec3(0.5, 0.5, 0.4), low * (0.45 + 0.5 * mid)); }`,
@@ -122,7 +153,7 @@ const STUFF: Record<string, string> = {
 /** Light through and around thin leaves: soft on the lit side, glowing when the sun is behind. */
 const LEAFLIGHT = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', `float nl = dot(geometryNormal, directLight.direction); float thru = pow(saturate(dot(-geometryViewDir, directLight.direction)), 5.0);
 	float dotNL = saturate(nl * 0.7 + 0.3) * 0.85; reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor * vec3(1.25, 1.2, 0.45)) * (0.35 * saturate(0.4 - nl) + 1.3 * thru);`);
-export type Kind = 'plain' | 'stone' | 'plaster' | 'render' | 'house' | 'board' | 'sheet' | 'glass' | 'slab' | 'rock' | 'brick' | 'roof' | 'tile' | 'wood' | 'paint' | 'ground' | 'body' | 'leaf' | 'bark' | 'blade' | 'water' | 'skin' | 'cloth' | 'hair';
+export type Kind = 'plain' | 'stone' | 'plaster' | 'render' | 'house' | 'board' | 'sheet' | 'glass' | 'slab' | 'rock' | 'brick' | 'roof' | 'tile' | 'wood' | 'oak' | 'paint' | 'ground' | 'body' | 'leaf' | 'bark' | 'blade' | 'water' | 'skin' | 'cloth' | 'hair';
 /** People: age, freckles and red cheeks laid over the skin, patterns woven into the cloth. vO is the place on the body: for skin and hair, metres from the joint of the head. */
 const HUMAN = /* glsl */`uniform vec4 uFace, uTint; uniform vec3 uAlt; uniform float uPat; uniform vec2 uHat;
 float bell(float x) { return exp(-x * x); }
@@ -185,13 +216,14 @@ export function paper(o: Paper) {
         vW = (wm * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(wm) * objectNormal).y; ${k === 'rock' ? 'vN = mat3(wm) * objectNormal;' : k === 'glass' ? 'vId = wm[3].xyz;' : ''} ${o.fine ? 'vOut = normalize(wm[2].xyz);' : ''}
         ${human ? 'vO = (uAt * vec4(position, 1.0)).xyz;' : k === 'body' ? 'vO = position;' : ''} ${k === 'ground' ? 'vUv2 = vW.xz; vHigh = 0.0; vMix = blend;' : k === 'bark' ? 'vUv2 = uv; vHigh = vW.y;' : stuff ? 'vUv2 = uv; vHigh = high;' : ''}`)
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(modelMatrix) * objectNormal).y;\n#endif');
-    let fs = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD} uniform vec3 uSunD, uSunC; uniform float uFall; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human || k === 'body' ? 'varying vec3 vO;' : ''} ${human ? HUMAN : ''} ${k === 'ground' ? 'varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''}\n${k === 'glass' ? 'varying vec3 vId; float gCurtain = 0.0;' : ''}\n${k === 'water' || k === 'glass' ? SKY : ''} ${o.fine ? FINE : ''}`);
+    let fs = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD} uniform vec3 uSunD, uSunC; uniform float uFall; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human || k === 'body' ? 'varying vec3 vO;' : ''} ${human ? HUMAN : ''} ${k === 'oak' || k === 'render' ? INDOORS : ''} ${k === 'ground' ? 'varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''}\n${k === 'glass' ? 'varying vec3 vId; float gCurtain = 0.0;' : ''}\n${k === 'water' || k === 'glass' ? SKY : ''} ${o.fine ? FINE : ''}`);
     if (thin) fs = fs.replace('#include <lights_lambert_pars_fragment>', LEAFLIGHT);
     fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
         ${o.ghost ? 'if (n3(vW * 3.0) * 0.9 + 0.08 > uEyes) discard;' : ''}
         ${stuff ? 'Skin s; vec2 gx = dFdx(vUv2), gy = dFdy(vUv2); { vec2 c0 = max(gx * gx, gy * gy); if (max(c0.x, c0.y) > 4.0) { gx = vec2(0.0); gy = gx; } }' : ''}
         { vec3 c = diffuseColor.rgb;
           ${stuff ?? ''} ${stuff ? 'c *= s.c;' : ''}
+          ${['roof', 'tile', 'wood', 'paint', 'sheet', 'board'].includes(k) ? `if (vW.y > ${f(mt.study + 1)} && vW.y < ${f(mt.studyTop + 0.1)} && distance(vW.xz, ${v2(mc)}) < ${f(mt.studyR + 0.1)}) discard; // the next roof's eaves stay out of the study` : ''}
           ${k === 'leaf' && !o.map ? 'if (uEyes > 0.5) discard;' : ''}
           ${k === 'plain' && !o.ghost ? 'c *= 0.94 + 0.12 * n3(vW * 2.3);' : ''}
           ${k === 'leaf' ? `{ float l = dot(c, vec3(0.35, 0.5, 0.15)); 
@@ -214,8 +246,8 @@ export function paper(o: Paper) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { ${thin ? 'float k = mix(1.0, 0.075, uUnder);' : `vec3 fn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float t = inTower(), k = 1.0;
           if (t > 0.0) k = mix(1.0, skylight(fn), t);
-          k *= mix(1.0, 0.85, inMuseum()); k *= mix(1.0, 0.075, uUnder);`} ${stuff ? 'k *= mix(0.72 + 0.38 * s.h, 1.0, uEyes);' : ''}
-          reflectedLight.indirectDiffuse *= max(max(k, uMin), uEyes); }`)
+          vec3 lamps = vec3(0.0); if (inMuseum() > 0.01) { vec4 q = museumLight(fn); k *= mix(1.0, q.w, inMuseum()); lamps = q.rgb * inMuseum() * (1.0 - uEyes); } lamps += doorLamp(fn) * (1.0 - uEyes) * (1.0 - uUnder); k *= mix(1.0, 0.075, uUnder);`} ${stuff ? 'k *= mix(0.72 + 0.38 * s.h, 1.0, uEyes);' : ''}
+          reflectedLight.indirectDiffuse *= max(max(k, uMin), uEyes); ${thin ? '' : 'reflectedLight.indirectDiffuse += lamps * BRDF_Lambert(material.diffuseColor);'} }`)
       .replace('#include <opaque_fragment>', `${k === 'glass' ? `{ vec3 v = normalize(vW - cameraPosition), w = inverseTransformDirection(normal, viewMatrix), r = reflect(v, w); float fr = 0.07 + 0.93 * pow(1.0 - max(dot(-v, w), 0.0), 5.0), bank = smoothstep(0.3, 0.02, r.y + 0.14 * n3(vec3(vW.xz * 0.4, 2.0))); vec3 up = mix(sky(vec3(r.x, max(r.y, 0.02), r.z)), vec3(0.03, 0.035, 0.025) * (1.0 - 0.8 * uNight), bank); float who = h3(floor(vId * 9.0) + 2.0), lamp = step(0.66, who) * step(vHigh, 0.5) * smoothstep(0.35, 0.75, uNight);
         outgoingLight = mix(outgoingLight + up * fr * 1.5 + lamp * vec3(1.0, 0.62, 0.27) * (0.16 + 0.24 * gCurtain) * (0.6 + 0.6 * vUv2.y), outgoingLight, uEyes); }` : ''}${k === 'water' ? `{ vec3 v = normalize(vW - cameraPosition); vec2 q = vW.xz; vec3 w = normalize(vec3(n3(vec3(q * 1.6, uTime * 0.5)) - 0.5 + 0.5 * (n3(vec3(q * 5.0, uTime * 0.9)) - 0.5), 9.0, n3(vec3(q.yx * 1.6 + 9.0, uTime * 0.5)) - 0.5 + 0.5 * (n3(vec3(q.yx * 5.0, uTime)) - 0.5)));
         vec3 r = reflect(v, w); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, w), 0.0), 5.0); float bank = smoothstep(0.32, 0.05, r.y + 0.1 * n3(vec3(q * 0.3, 1.0))); vec3 up = mix(sky(r), vec3(0.02, 0.03, 0.012), bank);

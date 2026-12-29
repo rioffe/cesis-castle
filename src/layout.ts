@@ -164,7 +164,7 @@ export const SOUTH_IN = {
 /** The museum on the New Castle's ground floor. Room plan is invented. */
 export const MUSEUM = {
   c: P(820, 700), turn: Math.atan2(60, 112), floor: 0.1, top: 3.75,
-  v0: -7.7, v1: 6.8, a: [-12.8, -3.4] as V2, hall: [-3, 3] as V2, b: [3.4, 11] as V2, doors: [-4.6, 4],
+  v0: -7.7, v1: 6.8, a: [-12.8, -3.4] as V2, hall: [-3, 3] as V2, b: [3.4, 11] as V2, doors: [-4.6, 4], hallWindows: [-1.75, 1.75], /** Lamps hang in pairs, at these v. */ lamps: [-4, 3.2],
   tower: { u: 16.3, v: -7, r: 3, study: 4.95, studyTop: 8.4, studyR: 3.4, dir: 2.63, stair: { a: -0.52, d: 4.75, r: 1 } },
 } as const;
 /** The passage under the hill. Pure legend: x, z, floor height. */

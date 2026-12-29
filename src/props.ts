@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { TOWERS, SHED, PITCH, TRENCH, SOUTH_IN, MUSEUM, PASSAGE, P, westLocal, type V2 } from './layout';
+import { TOWERS, SHED, PITCH, TRENCH, SOUTH_IN, PASSAGE, P, westLocal, type V2 } from './layout';
 import { ground } from './terrain';
 import { Tris, ring, at, hash } from './build';
 import { Frame } from './solid';
-import { southFrame, museumFrame } from './interiors';
+import { southFrame } from './interiors';
+import { museumSolids } from './museum';
 import { SPOT, type V3 } from './story/quest';
 
 export interface Stone { x: number; y: number; z: number; r: number; seed: number; flat: number; c: THREE.Color }
@@ -36,12 +37,12 @@ export class Paint extends Tris {
   painted(stones = true) { if (stones) for (const s of this.stones) this.lump(s); this.fill(); const g = this.geometry(); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return g; }
 }
 
-const WOOD = '#8a745a', DARK = '#5b4a3a', IRON = '#3b3a3a', GLASS = '#b9cfcc', STONE = '#a9a59a', BOULDER = '#77726d';
+const WOOD = '#8a745a', DARK = '#5b4a3a', IRON = '#3b3a3a', STONE = '#a9a59a', BOULDER = '#77726d';
 export const shedFrame = new Frame(SHED.c, SHED.turn);
 export const shedY = ground(...SHED.c);
 
-/** Things you can bump into. */
-export function solidProps(): Paint {
+/** Things you can bump into. all: with those that are drawn elsewhere. */
+export function solidProps(all = true): Paint {
   const o = new Paint(), f = shedFrame, y = shedY, { a, b, h } = SHED, t = 0.14;
   // Caretaker's shed: door on the south side
   o.in(WOOD).box(f, -a, a, -b, -b + t, y - 0.5, y + h).box(f, -a, -a + t, -b, b, y - 0.5, y + h).box(f, a - t, a, -b, b, y - 0.5, y + h)
@@ -49,14 +50,7 @@ export function solidProps(): Paint {
   o.in('#6c6f70'); { const e = 0.35, p = (u: number, v: number, q: number) => f.p3(u, v, y + q); for (const s of [-1, 1]) { const A = p(-a - e, s * (b + e), h - 0.1), B = p(a + e, s * (b + e), h - 0.1), C = p(a + e, 0, h + 1.1), D = p(-a - e, 0, h + 1.1); o.quad(A, B, C, D); o.quad(D, C, B, A); } }
   o.in(DARK).box(f, 0.4, 3.6, -b + t, -b + 0.75, y + 0.7, y + 0.8).box(f, 0.5, 0.6, -b + t, -b + 0.7, y, y + 0.7).box(f, 3.4, 3.5, -b + t, -b + 0.7, y, y + 0.7);
   o.in('#7b5a45').box(f, -3.8, -3, -1.6, -0.6, y, y + 0.55); // paraffin crate
-  // Museum: Soviet-era cases, a front desk, benches
-  const m = museumFrame, F = MUSEUM.floor;
-  for (const [u0, u1, v0, v1] of [[-10.4, -7.2, -2.2, -1.3], [-10.4, -7.2, 1.4, 2.3], [6.6, 9.4, 0.6, 1.4], [6.6, 9.4, -2.2, -1.4]]) {
-    o.in(DARK).box(m, u0, u1, v0, v1, F, F + 0.85); o.in(GLASS).box(m, u0 + 0.04, u1 - 0.04, v0 + 0.04, v1 - 0.04, F + 0.85, F + 1.2);
-  }
-  o.in(WOOD).box(m, -1.2, 1.2, -0.4, 0.4, F, F + 1).box(m, -2.8, -2.2, 0.6, 2.8, F, F + 0.45).box(m, -12.7, -11.9, 5.9, 6.7, F, F + 2.2);
-  const T = MUSEUM.tower, S = T.study; // the count's study
-  o.in(DARK).box(m, T.u - 2.5, T.u - 1.3, T.v - 1.85, T.v - 1.15, S, S + 0.82).box(m, T.u - 0.6, T.u + 0.5, T.v + 2.3, T.v + 2.8, S, S + 2);
+  if (all) museumSolids(o); // drawn by museum.ts
   { const S = SOUTH_IN.room.floor, q = southFrame.world(0, 0); o.in(DARK).drum(q, 0.56, 0.56, S - 0.12, S + 0.05, 14); o.in(IRON).box(southFrame, -0.12, 0.12, -0.03, 0.03, S + 0.05, S + 0.08); } // prison hatch
   // Chest in the dog's room
   const c = SPOT.chest, cf = new Frame([c[0], c[2]], 0.6), cy = PASSAGE.rooms[2].floor;
@@ -92,17 +86,6 @@ export function softProps(): Paint {
   // Prison: straw, a hatch ladder, and the hatch rim above
   const s = southFrame, S = SOUTH_IN; o.in('#a8965f'); for (let i = 0; i < 60; i++) { const a = 1.5 + 1.8 * hash(i), r = 0.9 + 0.9 * hash(i + 9), k = hash(i + 5) * 6; const q = s.world(Math.cos(a) * r, Math.sin(a) * r); o.bar([q[0], S.prison.floor + 0.03, q[1]], [q[0] + Math.cos(k) * 0.35, S.prison.floor + 0.06, q[1] + Math.sin(k) * 0.35], 0.02); }
   o.in(WOOD); for (const v of [-0.22, 0.22]) o.bar(s.p3(-0.2, v, S.prison.floor), s.p3(0.25, v, S.room.floor - 0.1), 0.06); for (let i = 1; i < 14; i++) { const k = i / 14, h = S.prison.floor + k * (S.room.floor - 0.1 - S.prison.floor); o.bar(s.p3(-0.2 + 0.45 * k, -0.22, h), s.p3(-0.2 + 0.45 * k, 0.22, h), 0.04); }
-  // Museum odds and ends inside the cases
-  const m = museumFrame, F = MUSEUM.floor + 0.86; for (let i = 0; i < 26; i++) { const row = [[-10.1, -1.75], [-10.1, 1.85], [6.9, -1.8]][i % 3], u = row[0] + 0.33 * Math.floor(i / 3), q = m.world(u, row[1] + 0.15 * (hash(i) - 0.5)); if (u < 9.2) o.in(['#7a5b48', '#5c6d62', '#8b8f8f', '#a98d5a'][i % 4]).drum(q, 0.05 + 0.05 * hash(i + 3), 0.03, F, F + 0.06 + 0.12 * hash(i + 7), 7); }
-  { const q = m.p3(7.05, 1, F + 0.02), r = m.p3(7.33, 1, F + 0.02); o.in('#3f6b52').box(m, 6.9, 7.5, 0.8, 1.2, F - 0.01, F + 0.01); o.in('#dfe3e4').bar(q, r, 0.018).drum([r[0], r[2]], 0.04, 0.03, F + 0.01, F + 0.03, 8); }
-  for (const [u0, u1] of [MUSEUM.a, MUSEUM.hall, MUSEUM.b]) { // worn lino, skirting, and pictures nobody looks at
-    const f0 = MUSEUM.floor, [v0, v1] = [MUSEUM.v0, MUSEUM.v1]; for (let u = u0; u < u1 - 0.1; u += 1) for (let v = v0; v < v1 - 0.1; v += 1) o.in((Math.round(u - u0) + Math.round(v - v0)) % 2 ? '#8a5f45' : '#9a7355').box(m, u, Math.min(u + 1, u1), v, Math.min(v + 1, v1), f0 - 0.02, f0 + 0.008);
-    o.in('#6f7f74'); for (const [a, b] of [[u0, u0 + 0.02], [u1 - 0.02, u1]]) for (const [c, d] of [[-7.7, -5.3], [-3.9, 3.3], [4.7, 6.8]]) if (!(u0 === MUSEUM.b[0] && a > 5)) o.box(m, a, b, c, d, f0, f0 + 1.15);
-    o.in('#3f3a34').box(m, (u0 + u1) / 2 - 0.6, (u0 + u1) / 2 + 0.6, -0.12, 0.12, 3.6, 3.7).in('#fff6da').box(m, (u0 + u1) / 2 - 0.55, (u0 + u1) / 2 + 0.55, -0.09, 0.09, 3.56, 3.61);
-  }
-  for (const [u, v, c] of [[-3.42, -2, '#8a9a7a'], [-3.42, 1.5, '#a98d5a'], [3.42, -1.5, '#7d92a6'], [3.42, 1.8, '#a86a4e']] as const) { const s = u < 0 ? -1 : 1; o.in('#5b4a3a').box(m, u - 0.03, u + 0.03, v - 0.5, v + 0.5, 1.4, 2.15).in(c).box(m, s < 0 ? u - 0.04 : u, s < 0 ? u : u + 0.04, v - 0.44, v + 0.44, 1.46, 2.09); }
-  o.in('#cabf9d').box(m, -12.76, -12.7, -1.15, 0.15, 1.1, 2.9); // portrait frame
-  { const T = MUSEUM.tower, S2 = T.study + 0.82; o.in('#6b4c33').box(m, T.u - 2.45, T.u - 1.35, T.v - 1.8, T.v - 1.5, S2, S2 + 0.3); o.in('#c9a14a').box(m, T.u - 2, T.u - 1.8, T.v - 1.5, T.v - 1.48, S2 + 0.1, S2 + 0.2); }
   // The passage: gold, old props, bones of a door
   const G = SPOT.gold; for (let i = 0; i < 46; i++) { const a = hash(i) * 6.3, r = 0.75 * Math.sqrt(hash(i + 60)); o.in(i % 4 ? '#d6a734' : '#f0cf62').drum([G[0] + Math.cos(a) * r, G[2] + Math.sin(a) * r], 0.035, 0.035, PASSAGE.rooms[2].floor, PASSAGE.rooms[2].floor + 0.02 + 0.09 * (1 - r) * hash(i + 11), 8); }
   { const k = SPOT.serpent; o.in(STONE).box(new Frame([k[0], k[2]], 0), -0.6, 0.6, -0.5, -0.05, PASSAGE.rooms[1].floor - 0.2, k[1] + 0.4); }

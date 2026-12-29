@@ -45,7 +45,7 @@ export function spiral(treads: Tris, ramps: Tris, f: Frame, s: Stair, prof: Prof
   const pt = (a: number, r: number, y: number) => f.p3(s.u + Math.cos(s.face + a) * r, s.v + Math.sin(s.face + a) * r, y);
   const n = Math.round(prof.total / TAU * STEPS), da = (prof.total + 2 * LANDING) / n, ro = s.r + 0.04;
   for (let i = 0; i < n; i++) {
-    const a0 = -LANDING + i * da, a1 = a0 + da, am = (a0 + a1) / 2, y = prof.height(am);
+    const a0 = -LANDING + i * da, a1 = a0 + da, am = (a0 + a1) / 2, y = prof.height(am) + 0.012; // a landing lies on the floor, not in it: at the same height the two flicker
     const ring = (h: number) => [pt(a0, 0.05, h), pt(a0, ro, h), pt(am, ro + 0.03, h), pt(a1 + 0.03, ro, h), pt(a1 + 0.03, 0.05, h)];
     treads.loft(ring(y - 0.22), ring(y)); treads.loft(ring(y - 0.22).reverse(), ring(y - 0.22).reverse(), true);
   }
