@@ -5,6 +5,8 @@ import type { Tris } from './build';
 let loading: Promise<ManifoldToplevel> | undefined;
 /** The solid-modelling library, loaded once. */
 export const kernel = (url?: string) => loading ??= Module(url ? { locateFile: () => url } : undefined).then(w => { w.setup(); return w; });
+/** Everything is built: let the library and its memory go. */
+export const release = () => { loading = undefined; };
 
 export const TAU = Math.PI * 2;
 export const LANDING = Math.PI / 6;

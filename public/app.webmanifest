@@ -1,0 +1,1 @@
+{ "name": "The Black Dog of Cēsis", "short_name": "Black Dog", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#1a1c1f", "theme_color": "#1a1c1f", "icons": [{ "src": "./icon.png", "sizes": "512x512", "type": "image/png" }] }

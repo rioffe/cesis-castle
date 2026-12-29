@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { paper } from './look';
+import { LITE } from './device';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), M4 = () => new THREE.Matrix4();
 /** A face: soft pushes on the skin, 0 being the model's own. nose: broader, tip up, tip out, bridge out. eyes: size, apart, slant. brows: up, outer ends up. mouth: wider, fuller. */
@@ -19,8 +20,12 @@ export const hasPerson = (who: string) => sources.has(who);
 
 export async function loadPeople(ids: string[], done: () => void = () => {}) {
   const at = (f: string) => `${import.meta.env.BASE_URL}art/people/${f}`, loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tex = new THREE.TextureLoader();
+  /** On phones, pictures half as wide and high: a quarter of the memory. */
+  const smaller = async (root: THREE.Object3D) => { const seen = new Set<THREE.Texture["source"]>(); root.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) for (const t of Object.values(m)) if (t instanceof THREE.Texture) seen.add(t.source); });
+    for (const s of seen) { const b = s.data as ImageBitmap | HTMLImageElement; if (Math.max(b.width, b.height) <= 512) continue; s.data = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if ('close' in b) b.close(); } };
   const cloth = async (id: string, n: number, srgb = false) => { const t = await tex.loadAsync(at(id + '.jpg')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(n); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; cloths[id] = t; };
-  await Promise.all([...ids.map(id => loader.loadAsync(at(id + '.glb')).then(g => { g.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && o.name === 'jeans') unwrap(o.geometry); }); sources.set(id, g.scene); done(); })), fetch(at('faces.bin')).then(r => r.arrayBuffer()).then(b => { faces = unpack(b); done(); }), cloth('denim_fabric_diff', 3, true), cloth('denim_fabric_nor', 3), cloth('hessian_230_nor', 5)]);
+  let line: Promise<unknown> = Promise.resolve(); const after = <T>(job: () => Promise<T>) => LITE ? (line = line.then(job)) : job(); // on phones one at a time
+  await Promise.all([...ids.map(id => after(() => loader.loadAsync(at(id + '.glb')).then(async g => { if (LITE) await smaller(g.scene); g.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && o.name === 'jeans') unwrap(o.geometry); }); sources.set(id, g.scene); done(); }))), fetch(at('faces.bin')).then(r => r.arrayBuffer()).then(b => { faces = unpack(b); done(); }), cloth('denim_fabric_diff', 3, true), cloth('denim_fabric_nor', 3), cloth('hessian_230_nor', 5)]);
 }
 
 /** The cloth goes round the leg, from -0.5 to 0.5. A triangle over the join would have all of it squeezed in: give it corners of its own that carry on past 0.5. */

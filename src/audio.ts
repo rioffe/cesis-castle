@@ -6,6 +6,7 @@ export class Sound {
   /** Browsers allow sound only after a click or key press. */
   wake() {
     if (this.ctx) { void this.ctx.resume(); return; }
+    const own = (navigator as { audioSession?: { type: string } }).audioSession; if (own) own.type = 'playback'; // else an iPhone with its ringer off plays nothing
     try { this.ctx = new AudioContext(); } catch { return; }
     const c = this.ctx; this.out = c.createGain(); this.out.gain.value = this.volume; const comp = c.createDynamicsCompressor(); this.out.connect(comp); comp.connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); { const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }

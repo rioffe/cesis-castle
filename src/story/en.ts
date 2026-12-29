@@ -292,6 +292,7 @@ export const UI = {
   endStats: 'You found {n} of {m} small things.', again: 'Every ending leaves something different on the stone.',
   next: 'E', end: 'The end', thanks: 'For everyone who ever looked for treasure there, and went home with muddy knees.',
   touch: {
+    home: 'For the whole screen: tap Share, then Add to Home Screen, and start the game from there.',
     eyes: 'Eyes', lamp: 'Lamp', crouch: 'Crouch', jump: 'Jump', up: 'Up', down: 'Down', fly: 'Fly', book: 'Notebook', pause: 'Pause', close: 'Close', skip: 'Skip', leave: 'Step away', open: 'Open', fits: 'It fits', pin: 'Pin a memory here',
     duel: 'Tap the side the stick comes from: left, top or right', lock: 'Tap above or below a number to turn its wheel', match: 'Drag to turn our drawing until it fits',
     keys: [['Left thumb', 'Walk. Push further to run'], ['Right thumb', 'Look around'], ['Tap', 'Talk, take, use what is in front of you'], ['Eyes', 'Knights’ eyes: hold, or tap to keep them open'], ['Lamp', 'Lantern: light or cover'], ['Notebook', 'Your goal, map and hints']],

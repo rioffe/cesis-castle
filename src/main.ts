@@ -20,7 +20,8 @@ import { SHED_ROUND, MUSEUM_ROUND, inMuseum, g3 } from './rounds';
 import { Sound, type Place } from './audio';
 import { Ui, $, settings } from './ui';
 import { TouchPad } from './touch';
-import { LITE, device } from './device';
+import { IOS, LITE, device } from './device';
+import { release } from './solid';
 import { STEPS, SPOT, FIND_AT, fresh, advance, isSave, stepIndex, type Save, type V3 } from './story/quest';
 import { TALK, GOALS, CHAPTERS, CHAT, PROMPT, THOUGHT, UI, FINDS, LEFT, PLACE, own, type PlaceName } from './story/lang';
 
@@ -31,8 +32,14 @@ ui.onLang = () => { $('#note label').textContent = UI.pin; $<HTMLTextAreaElement
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('#view'), powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.06, 700); camera.rotation.order = 'YXZ'; scene.add(camera);
-const air = new Atmosphere(renderer, scene), parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted();
-const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]), world = (useArt(art), buildScene(scene, parts, tower, rooms, trees, art)), { stage } = world;
+const air = new Atmosphere(renderer, scene);
+// In a function of its own, so that what the building was made from can be forgotten afterwards.
+const { bvh, world, trees } = await (async () => {
+const parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted(); release(); 
+const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(scene, parts, tower, rooms, trees, art));
+// Phones keep the shapes on the graphics chip only.
+if (LITE) scene.traverse(o => { if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return; const g = o.geometry as THREE.BufferGeometry; g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function (this: { array: unknown }) { this.array = null; }); });
+return { bvh, world, trees }; })(), { stage } = world;
 const player = new Player(bvh, trees), controls = new PointerLockControls(camera, renderer.domElement);
 
 // ---- People
@@ -178,10 +185,14 @@ async function begin(s: Save, isNew: boolean) { mode = 'story'; save = s; ui.nam
 function title() {
   mode = 'title'; paused = true; air.fade = 0; document.body.classList.add('menu'); $('#dot').hidden = true; arrange(true); air.to('evening', true); player.fly = true; player.pos.set(-38, 7, 62); const s = load(), b: HTMLElement[] = [];
   if (s) b.push(ui.button(`${UI.resume}: ${CHAPTERS[STEPS[s.step].ch].title}`, () => void begin(s, false), 'go')); b.push(ui.button(UI.begin, () => ui.names_(n => void begin(fresh(n), true), title, !!s), s ? '' : 'go'), ui.button(UI.free, () => { mode = 'free'; save = null; ui.names = { ...ui.names }; arrange(true); goTo(0); ui.sheet(UI.free, [device.touch ? UI.touch.free : UI.freeNote, ui.row(ui.button(UI.start, play, 'go'), ui.button(UI.back, title)), ...(device.touch ? [] : [ui.el('p', UI.freeKeys)]), placeList()]); }), ui.button(UI.settings, () => ui.options(title)), ui.button(UI.credits, () => ui.credits(title)));
-  const d = ui.el('div', '', 'stack'); d.append(...b); ui.sheet(UI.title, [ui.languages(title), UI.tag, d, ui.keyList()]);
+  const d = ui.el('div', '', 'stack'); d.append(...b); ui.sheet(UI.title, [ui.languages(title), UI.tag, d, ...(IOS && !(navigator as { standalone?: boolean }).standalone ? [UI.touch.home] : []), ui.keyList()]);
 }
 controls.addEventListener('unlock', () => { if (!paused && noteForm.hidden && $('#book').hidden) pausedMenu(); });
-renderer.domElement.addEventListener('mousedown', () => { if (paused || device.touch) return; if (!controls.isLocked) { lock(); return; } ui.keys?.('Click'); });
+// iPads with a mouse or trackpad cannot catch the pointer: there, hold the button and drag to look round
+const catches = 'requestPointerLock' in Element.prototype; if (!catches) addEventListener('mousemove', e => { if (!paused && !device.touch && !ui.keys && e.buttons & 1) lookBy(e.movementX, e.movementY); });
+// Safari's own pinches, double taps and swipes back would get in the way of thumbs
+if (IOS) { addEventListener('gesturestart', e => e.preventDefault()); renderer.domElement.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); }
+renderer.domElement.addEventListener('mousedown', () => { if (paused || device.touch) return; if (!controls.isLocked && catches) { lock(); return; } ui.keys?.('Click'); });
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) { if (e.code === 'Escape' && !noteForm.hidden) $('#cancel').click(); return; }
   if (paused || e.metaKey || e.ctrlKey || e.altKey) { if (paused && e.code === 'Escape' && mode !== 'title') play(); return; }
@@ -196,8 +207,9 @@ function press(code: string) {
   else if (code === 'KeyN') { held.clear(); noteForm.hidden = false; ui.keys = () => {}; document.body.classList.add('busy'); unlock(); noteText.focus(); }
   else if (mode === 'free' && code === 'KeyV') { player.fly = !player.fly; player.vel.set(0, 0, 0); } else if (mode === 'free' && /^Digit\d$/.test(code)) { const i = (+code[5] + 9) % 10; if (PLACES[i]) goTo(i); }
 }
+function lookBy(dx: number, dy: number) { const k = 0.0052 * settings.speed * Math.min(1, camera.fov / 70); camera.rotation.y -= dx * k; camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - dy * k)); }
 pad = new TouchPad(renderer.domElement, held, {
-  look: (dx, dy) => { const k = 0.0052 * settings.speed * Math.min(1, camera.fov / 70); camera.rotation.y -= dx * k; camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - dy * k)); }, press,
+  look: lookBy, press,
   busyTap: () => { sound.wake(); if (paused || !ui.keys || !noteForm.hidden) return false; ui.keys('Click'); return true; },
 });
 $('#prompt').addEventListener('click', () => { if (device.touch) press('KeyE'); }); addEventListener('pointerup', () => { if (device.touch) sound.wake(); });
@@ -206,13 +218,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sto
 let lostView = false; renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lostView = true; if (!document.hidden) setTimeout(() => location.reload(), 400); });
 addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => held.clear());
 /** On phones and tablets the picture gets coarser when the game cannot keep up, and finer again when it can. */
-let ease = 1, slowFor = 0, drops = 0; const pace = { t: 0, n: 0 };
+let ease = 1, slowFor = 0, drops = 0; const pace = { t: 0, n: 0, /** Low Power Mode allows only 30 pictures a second: coarser ones would not help. */ capped: false, was: 0, before: 1, vain: 0 };
 function keepUp(dt: number) {
   if (!LITE || document.hidden || dt > 0.5) return; pace.t += dt; if (++pace.n < 45) return; const f = pace.t / pace.n; pace.t = pace.n = 0; slowFor = Math.max(0, slowFor - 1);
-  if (f > 1 / 36 && ease > 0.5) { ease = Math.max(0.5, ease * 0.85); drops++; slowFor = 6 * drops; resize(); } else if (f < 1 / 54 && ease < 1 && !slowFor) { ease = Math.min(1, ease * 1.1); resize(); }
+  if (pace.capped && f < 1 / 40) pace.capped = false; const [slow, fast] = pace.capped ? [1 / 26, 1 / 29] : [1 / 36, 1 / 54];
+  if (pace.was) { pace.vain = f > pace.was * 0.94 && Math.abs(f * 30 - 1) < 0.05 ? pace.vain + 1 : 0; pace.was = 0; if (pace.vain >= 2) { pace.capped = true; pace.vain = 0; ease = pace.before; slowFor = drops = 0; resize(); return; } }
+  if (f > slow && ease > 0.5) { if (!pace.vain) pace.before = ease; pace.was = f; ease = Math.max(0.5, ease * 0.85); drops++; slowFor = 6 * drops; resize(); } else if (f < fast && ease < 1 && !slowFor) { ease = Math.min(1, ease * 1.1); resize(); }
 }
 const resize = () => { const r = LITE ? Math.min(devicePixelRatio, Math.sqrt((settings.quality ? 2.2e6 : 1.1e6) / (innerWidth * innerHeight))) * ease : Math.min(devicePixelRatio, settings.quality ? 2 : 1.25); renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); air.size(Math.round(innerWidth * r), Math.round(innerHeight * r)); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect >= 1.2 ? 70 : Math.min(88, Math.atan(Math.tan(70 * Math.PI / 360) * Math.min(2, 1.2 / camera.aspect)) * 360 / Math.PI); camera.updateProjectionMatrix(); };
-addEventListener('resize', resize); ui.onSettings = () => { resize(); controls.pointerSpeed = settings.speed; U.uMin.value = settings.bright ? 0.2 : 0; }; ui.apply();
+addEventListener('resize', resize); addEventListener('orientationchange', () => { for (const t of [150, 600]) setTimeout(resize, t); }); // iPhones report the new size a moment late
+ui.onSettings = () => { resize(); controls.pointerSpeed = settings.speed; U.uMin.value = settings.bright ? 0.2 : 0; }; ui.apply();
 
 // ---- Caught, or frightened off
 async function caught(who: 'care' | 'att') { sound.play('shout'); await talk(who === 'care' ? 'caught' : 'caughtAtt'); save!.late++; store(); await blink(() => { caretaker.reset(); attendant.reset(); if (who === 'care') put(g3([STEPS[0].spawn[0] - 2, STEPS[0].spawn[2]]), [SPOT.pitch[0], SPOT.pitch[2]]); else put(SPOT.yard, [SPOT.museumDoor[0], SPOT.museumDoor[2]]); }); if (who === 'att') ui.think(THOUGHT.keep); }
@@ -284,5 +299,12 @@ function frame() {
   $('#zone').textContent = paused || !w.name ? '' : PLACE[w.name]; air.step(dt, camera.position, w.indoors); sound.step({ place: w.place, night, rain: air.now.rain, tension: Math.max(1 - courage, dog.group.visible && !past('calm') ? 0.8 : 0, is('run') ? 1 : 0) * (paused ? 0 : 1), dogFar: !!st && !modern() && (is('window') || is('climb') || is('listen') || is('night') || is('stove') || is('hound')) });
   air.render(camera);
 }
+/** Phones get the world a few megabytes a frame: all of it at once can be more than the browser may hold. */
+async function handOver() {
+  const all: [THREE.Object3D, boolean, boolean, number][] = []; scene.traverse(o => { if (!(o instanceof THREE.Mesh)) return; let n = 0; for (const b of [...Object.values((o.geometry as THREE.BufferGeometry).attributes), o.geometry.index]) n += (b as THREE.BufferAttribute | null)?.array?.byteLength ?? 0; all.push([o, o.visible, o.frustumCulled, n]); o.visible = false; });
+  camera.position.set(-38, 7, 62); air.fade = 1; let sum = 0; for (const [i, [o, seen, , n]] of all.entries()) { o.visible = seen; o.frustumCulled = false; if ((sum += n) < 5e6 && i < all.length - 1) continue; sum = 0; air.render(camera); await new Promise(r => setTimeout(r, 30)); }
+  for (const [o, , culled] of all) o.frustumCulled = culled;
+}
+resize(); if (LITE) await handOver();
 title(); renderer.setAnimationLoop(frame);
 if (import.meta.env.DEV) Object.assign(window, { cesis: { sayKey: (k: string) => void talk(k), stair: southFrame.world(S.stair.u, S.stair.v), player, camera, air, world, cast, dog, U, deeds, SPOT, STEPS, FIND_AT, westLocal, ui, held, caretaker, attendant, begin, fresh, put, face, goTo, lock: () => {}, state: () => ({ mode, step: step()?.id, i: idx(), busy: ui.busy, paused, courage, lit, now: now?.id, save, eyes, late: save?.late }), setLit: (v: boolean) => { lit = v; }, settings, event, arrange, setMode: (m: Mode) => { mode = m; } } }); // for the automatic playthrough
