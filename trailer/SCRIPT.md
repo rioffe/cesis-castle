@@ -1,0 +1,61 @@
+# The Black Dog of Cēsis: the trailer
+
+96 seconds, 100 beats a minute, 40 bars of 2.4 s. Every picture is the game itself, drawn frame by frame; only the camera, the staging and the words are added. It stops before the story's answers: nobody learns here what the dog wants.
+
+| Bars | Time | Shot | What we see | Words |
+|---|---|---|---|---|
+| 1–2 | 0:00 | 01 castle | Over the football pitch to the castle, August afternoon | Cēsis, August 1984. |
+| 3–4 | 0:05 | 02 friends | Ilze and Andris set off for the castle | You are twelve, and the castle is yours until dark. |
+| 5, 6 | 0:10 | 03, 04 | The great hall; the courtyard | |
+| 7 | 0:14 | 05 sticks | Andris with a stick | |
+| 8 | 0:17 | 06 knights | The same fight with knights’ eyes: the castle grows roofs and flags | When we fight, I can nearly see the banners. |
+| 9–11 | 0:19 | 07, 08 | The whole castle; its courtyard with galleries | |
+| 12 | 0:26 | 09 stars | The Master’s ceiling, blue and gold, and then as it is | |
+| 13–14 | 0:29 | 10 window | Evening on Riekstu kalns: two red lights | Two red lights in the tower window. They moved. They looked back. |
+| 15 | 0:34 | 11 Ilze | Dusk at the bridge | Ilze: It has to be a real flame. |
+| 16–17 | 0:36 | 12 stair | Up the spiral stair with the lantern | It is properly dark in there. |
+| 18 | 0:41 | 13 foot | Red eyes at the foot of the stair | It didn’t bark. |
+| 19–20 | 0:43 | 14 run | Over the bridge at night | We ran. None of us will say who ran first. |
+| 21–26 | 0:48 | 15–20 | Six quick ones, a bar each | A tower without a stair. … And a caretaker without a lantern. |
+| 27–28 | 1:02 | 21 night | The courtyard, the last night | Last night of the holidays. Everyone said they weren’t scared. |
+| 29–30 | 1:07 | 22 passage | Alone under the hill; the flame goes out | I am the only one who fits. |
+| 31–33 | 1:12 | 23 eyes | Dark. Two eyes open | |
+| 34 | 1:19 | 24 hound | The dog | |
+| 35–37 | 1:22 | 25 title | Sunrise | The Black Dog of Cēsis |
+| 38–40 | 1:29 | 26 play | The castle in the evening | Play it free in your browser |
+
+The words in English, Latvian and Russian are in `film/cards.js`. Most are lines of the children’s diary, as they stand in the game.
+
+## The tune
+
+For a kokle, in the Dorian mode; in D major where the castle is whole. `sound.py` reads it from here.
+
+```abc
+X:1
+T:Melnais suns
+M:4/4
+L:1/8
+Q:1/4=100
+K:Ddor
+% I. August: the kokle alone, then a cello
+"Dm" D2 FG A4 | "C" G2 FE G4 | "F" F2 GA c4 | "G" B2 AG A4 |
+"Dm" d2 cB A4 | "C" c2 BA G4 | "F" A2 GF E2 F2 | "A" E2 FE ^C4 |
+% II. Knights' eyes: the same tune with its face in the sun
+"D" D2 ^FG A4 | "G" B2 AG d4 | "Bm" d2 ^cB ^F4 | "Asus" E2 ^FG E4 |
+% III. The next evening
+"Dm" D8 | "Dm" A,2 D2 E2 F2 | "Bb" _B2 A2 F4 | "Gm" G2 F2 D4 |
+"Dm" A2 GF E2 D2 | "A" ^C8 | "Dm" d2 AF D2 F2 | "A" E2 ^CE A4 |
+% IV. Four days, a bar each
+"Dm" DEFA dAFE | "Bb" FGAd AFGA | "Gm" G_BAG dBAG | "C" EGce cGEC |
+"F" FAcf cAFA | "A" EA^ce ^cAGE |
+% V. The last night
+"Dm" D4 A4 | "Dm" F4 E4 | "Bb" D4 F4 | "Gm" G4 z4 |
+z8 | z8 | z8 | z8 |
+% VI. The name
+"D" D2 ^FG A4 | "G" B2 AG d4 | "A" ^c2 de A4 |
+"D" ^F2 GA d4 | "G" B2 AG A4 | "D" D8 |
+```
+
+## Making it
+
+`python3 trailer/make_trailer.py` does everything and writes `trailer/work/black-dog-trailer-en.mp4`; `--lang lv` or `--lang ru` changes the words, and `--reuse` keeps the pictures already drawn. It needs `npm install`, Google Chrome, ffmpeg, numpy, FluidSynth and the MuseScore General SoundFont. `node trailer/make.mjs stills` draws a few frames of every shot to look at.

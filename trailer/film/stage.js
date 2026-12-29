@@ -1,0 +1,39 @@
+// The set. Steps the game a frame at a time and puts the camera, the people and the light where the shot wants them.
+import { shots } from './shots.js';
+import { ground } from '/src/terrain.ts';
+import { drawCards } from './cards.js';
+const K = window.filmClock, G = window.cesis, wait = ms => new Promise(r => setTimeout(r, ms)), view = document.querySelector('#view');
+document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > *:not(#view):not(#cards) { display: none !important } #cards { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }' })); const cards = document.createElement('canvas'); cards.id = 'cards'; document.body.append(cards);
+const lantern = G.camera.children[0]; let flame; { let s = G.camera; while (s.parent) s = s.parent; s.traverse(o => { if (o.isPointLight) flame = o; }); s.traverse(o => { if (o.isSprite && !o.parent.parent) o.visible = false; }); }
+const all = { ...G.cast, dog: G.dog }; let cur = null, o = null, expo = 1;
+const place = () => { const c = G.camera, s = o.shake * 0.006, t = K.t; c.position.set(o.at[0] + s * n(t, 1), o.at[1] + s * n(t, 4), o.at[2] + s * n(t, 7)); c.lookAt(o.to[0] + 2 * s * n(t, 2), o.to[1] + 2 * s * n(t, 5), o.to[2] + 2 * s * n(t, 8)); if (c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); }, n = (t, k) => Math.sin(t * 2.1 + k) * 0.6 + Math.sin(t * 4.7 + k * 1.7) * 0.4;
+const step0 = G.air.step.bind(G.air), render0 = G.air.render.bind(G.air), tick0 = G.world.tick;
+G.world.tick = (at, fine) => tick0(cur ? { x: o.at[0], y: o.at[1], z: o.at[2] } : at, true);
+G.air.step = (dt, at, indoors) => { if (cur) { place(); dress(); at = G.camera.position; G.air.now.expo = expo * (o.gain ?? 1); } step0(dt, at, indoors); };
+G.air.render = c => { if (cur) { place(); dress(); G.air.fear = 0; G.air.fade = o.fade ?? 0; } render0(c); };
+/** What the game would decide from the player's own doings, decided by the shot instead. */
+function dress() {
+  const e = o.eyes ?? 0, L = o.lamp ?? 0, t = K.t; G.U.uEyes.value = e; G.world.imagined.visible = e > 0.02; G.world.dig.visible = e < 0.6;
+  lantern.visible = !!o.hold && e < 0.5; lantern.userData.cover.visible = L < 0.05; lantern.userData.wick.visible = L >= 0.05; lantern.rotation.z = Math.sin(t * 1.7) * 0.03 + Math.sin(t * 5) * 0.02;
+  flame.position.set(0.1, -0.1, -0.05).applyMatrix4(G.camera.matrixWorld); flame.intensity = L * 2.5 * (1 + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7)) * (1 - e); flame.color.set('#ffc283');
+  if (cur.stage) for (const id of cur.stage) G.world.stage[id].visible = id !== 'windowEyes' || K.t - cur.t0 > 1.2; for (const f of Object.values(G.world.finds)) f.visible = false;
+}
+function go(t, dt) { // t: seconds into the shot
+  K.t = cur.t0 + t; o.eyes = o.lamp = o.fade = 0; o.hold = false; o.gain = 1; cur.move(o, t, t / (cur.b - cur.a), dt); const p = G.player; p.fly = false; p.crouch = false; p.h = 1.5; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); p.vel.set(0, 0, 0); G.setLit(o.lamp > 0.05);
+  const f = K.next; K.next = null; f(K.t * 1000);
+}
+let fps = 60;
+export async function begin(i, rate) {
+  fps = rate; const s = cur = shots[i]; s.t0 = 100 + s.a; K.seed(i + 1); K.on = false; o = { cast: all, at: [0, 5, 0], to: [0, 0, 1], fov: 50, shake: 0 }; s.move(o, 0, 0, 0); await wait(120); K.on = true; K.t = s.t0 - 4; for (let k = 0; k < 40 && !K.next; k++) await wait(50);
+  G.setMode('free'); G.arrange(true); G.air.to(s.light, true); expo = G.air.now.expo; for (const [id, a] of Object.entries(all)) { a.group.visible = (s.cast ?? []).includes(id) || (id === 'dog' && !!s.dog); a.talking = false; a.gaze = null; if (a.swing) a.swing(null); if ('over' in a) a.over = 9; }
+  for (const id of ['windowEyes', 'stairEyes', 'letter']) G.world.stage[id].visible = false; G.U.uTime.value = s.t0; go(0, 0); for (let k = 0; k < 5; k++) { await wait(200); go(0, 0); }
+  // Four seconds before the shot, for the eyes to get used to the dark and the people to settle
+  for (let k = 40; k > 0; k--) { K.t = s.t0 - k * 0.1; o.eyes = o.lamp = 0; o.hold = false; s.move(o, 0, 0, 0.1); const p = G.player; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); const f = K.next; K.next = null; f(K.t * 1000); }
+  G.U.uTime.value = s.t0;
+}
+export const frame = f => go(f / fps, f ? 1 / fps : 0), jpeg = q => view.toDataURL('image/jpeg', q).slice(23), list = () => shots.map(({ id, a, b }) => ({ id, a, b }));
+export const words = (t, lang) => drawCards(cards.getContext('2d'), t, lang);
+export const paint = (w, h) => { cards.width = w; cards.height = h; };
+/** One picture with its words, for looking at. */
+export function still(f, lang) { frame(f); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'); g.drawImage(view, 0, 0, c.width, c.height); paint(c.width, c.height); words(cur.a + f / fps, lang); g.drawImage(cards, 0, 0); return c.toDataURL('image/jpeg', 0.9).slice(23); }
+void ground;

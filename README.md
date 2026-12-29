@@ -57,6 +57,10 @@ Positions come from the site plan by CesisCastle on Wikimedia Commons (CC BY-SA 
 
 Every push to `main` runs the tests, builds the game and puts it online (`.github/workflows/pages.yml`).
 
+## Trailer
+
+`python3 trailer/make_trailer.py` makes the 96-second trailer from the game itself, in English, Latvian or Russian (`--lang`). See [trailer/SCRIPT.md](trailer/SCRIPT.md).
+
 ## License
 
 [MIT](LICENSE), except the characters made with Humanoit in `public/art/people/`, which contain Epic Games material under the [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal) and are included only as part of this game. `src/town.json` stays under ODbL, and the CC BY-SA terms of the site plan are noted above. Three.js, three-mesh-bvh and Manifold keep their own licences.
