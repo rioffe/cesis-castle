@@ -1,5 +1,5 @@
 // People made in Humanoit, from Riga Downhill (go_kart): the same models, faces and poses, dressed and aged here for this story.
-// Every model has one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. See public/art/people/LICENSE.txt.
+// Those models share one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. Vera is a grown woman made for this story (tools/vera.mjs), with her own face, movements and clothes. See public/art/people/LICENSE.txt.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -119,21 +119,21 @@ export class Figure {
     const tee = meshes.some(m => m.name === 'tee'), hide = tee ? ['knit', 'knitSleeves', 'collar'] : ['tee', 'arms'], v = V();
     for (const m of meshes) {
       if (hide.includes(m.name)) { m.visible = false; continue; } const S = metres(m), H = toHead.clone().multiply(S), P = m.geometry.attributes.position as THREE.BufferAttribute, old = m.material as THREE.MeshStandardMaterial, vertex = !!m.geometry.attributes.color;
-      if (/^(skin|eyes|lashes)$/.test(m.name)) this.refaceAndMove(m, H, l.face); if (/^(skin|shoes)$/.test(m.name)) for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(S); top = Math.max(top, v.y); low = Math.min(low, v.y); }
+      if (/^(skin|eyes|lashes)$/.test(m.name)) this.refaceAndMove(m, H, l.face); if (m.name === 'teeth') { this.teeth = m; this.moving.push(m); m.visible = false; } if (/^(skin|shoes)$/.test(m.name)) for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(S); top = Math.max(top, v.y); low = Math.min(low, v.y); }
       const face = new THREE.Vector4(l.freckles ?? 0, l.blush ?? 0.3, l.age ?? 0, l.stubble ?? 0), hat = l.hat && new THREE.Vector2(...l.hat), fabric = { kind: 'cloth' as const, rest: S, double: true, rough: 0.95, vertex: false, alt: l.alt, normal: cloths.hessian_230_nor };
       const pat = m.name === 'collar' && l.pattern! > 1.5 ? 0 : l.pattern;
-      m.material = m.name === 'skin' ? paper({ kind: 'skin', color: l.tone ?? '#ffffff', map: old.map!, normal: old.normalMap ?? undefined, rough: 0.6, rest: H, face, vertex, tint: l.hair ? new THREE.Vector4(...new THREE.Color(l.hair).toArray(), l.dye ?? 1) : undefined }) : m.name === 'eyes' ? paper({ map: old.map!, rough: 0.12 }) : m.name === 'lashes' ? paper({ rough: 0.8, double: true, vertex })
+      m.material = m.name === 'skin' ? paper({ kind: 'skin', color: l.tone ?? '#ffffff', map: old.map!, normal: old.normalMap ?? undefined, rough: 0.6, rest: H, face, vertex, tint: l.hair ? new THREE.Vector4(...new THREE.Color(l.hair).toArray(), l.dye ?? 1) : undefined }) : m.name === 'eyes' ? paper({ map: old.map!, rough: 0.12 }) : m.name === 'lashes' ? paper({ rough: 0.8, double: true, vertex }) : m.name === 'teeth' ? paper({ rough: 0.9, double: true, vertex, color: '#b9ada6' }) : m.name === 'strip' ? paper({ ...fabric, map: old.map! }) : m.name === 'shirt' ? paper({ ...fabric, vertex, color: l.top })
         : m.name === 'hair' ? paper({ kind: 'hair', map: old.map!, cut: old.alphaTest || 0.24, rough: 0.62, double: true, vertex, rest: H, hat, tint: l.hair ? new THREE.Vector4(...new THREE.Color(l.hair).toArray(), l.dye ?? 1) : undefined })
         : m.name === 'jeans' ? paper(l.denim ? { map: cloths.denim_fabric_diff, normal: cloths.denim_fabric_nor, color: l.legs, double: true, rough: 0.95 } : { ...fabric, color: l.legs }) : m.name === 'shoes' ? paper({ color: l.shoes ?? '#ffffff', rough: 0.7, double: true, vertex }) : paper({ ...fabric, color: l.top, pattern: pat });
-      if (m.name === 'tee' || m.name === 'knit') (m.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.35);
-      m.castShadow = !/^(eyes|lashes|hair)$/.test(m.name); m.receiveShadow = true;
+      if (/^(tee|knit|shirt|strip)$/.test(m.name)) (m.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.35);
+      m.castShadow = !/^(eyes|lashes|hair|teeth)$/.test(m.name); m.receiveShadow = true;
     }
     this.scale = l.h / (top - low); this.group.scale.setScalar(this.scale); model.position.x -= at.Hips.x; model.position.z -= at.Hips.z; model.position.y -= low; for (const k in at) { at[k].x -= 0; at[k].y -= low; }
     const home = at.Hips.clone(); for (const k in at) at[k].sub(V(home.x, 0, home.z)); this.base = model.position.clone(); this.model = model; model.updateMatrixWorld(true);
     // One sphere round the whole person for the camera to test, whatever the pose.
     for (const m of meshes) { const inv = m.matrixWorld.clone().invert(), s = new THREE.Sphere(V(0, 0.85, 0), 1.25).applyMatrix4(this.group.matrixWorld); m.boundingSphere = s.applyMatrix4(inv); m.boundingBox = new THREE.Box3().makeEmpty(); }
     this.head.quaternion.copy(rest.Head).invert(); this.head.position.copy(V(0, 0.056, 0.014).multiplyScalar(hs)).applyQuaternion(this.head.quaternion); this.head.scale.setScalar(hs); B.Head.add(this.head);
-    if (faces) { const t = this.teeth = new THREE.Mesh(this.dentures(l.face), paper({ vertex: true, rough: 0.9, double: true, color: '#b9ada6' })); t.matrixAutoUpdate = false; t.matrix.copy(B.Head.matrixWorld.clone().invert()).multiply(M4().multiplyMatrices(this.group.matrixWorld, M4().makeTranslation(at.Head.x, at.Head.y, at.Head.z).multiply(M4().makeScale(hs, hs, hs)))); t.visible = false; B.Head.add(t); this.moving.push(t); }
+    if (faces && !this.teeth) { const t = this.teeth = new THREE.Mesh(this.dentures(l.face), paper({ vertex: true, rough: 0.9, double: true, color: '#b9ada6' })); t.matrixAutoUpdate = false; t.matrix.copy(B.Head.matrixWorld.clone().invert()).multiply(M4().multiplyMatrices(this.group.matrixWorld, M4().makeTranslation(at.Head.x, at.Head.y, at.Head.z).multiply(M4().makeScale(hs, hs, hs)))); t.visible = false; B.Head.add(t); this.moving.push(t); }
     const len = (a: string, b: string) => at[a].distanceTo(at[b]), dir = (a: string, b: string) => at[b].clone().sub(at[a]).normalize(), inv = (d: THREE.Vector3, p: THREE.Vector3) => basis(d, p, Q()).invert(), back = V(0, 0, -1), fwd = V(0, 0, 1);
     for (const S of ['Left', 'Right']) {
       this.limb.push({ arm: [S + 'Arm', S + 'ForeArm', S + 'Hand'], leg: [S + 'UpLeg', S + 'Leg', S + 'Foot'], shoulder: S + 'Shoulder', a1: len(S + 'Arm', S + 'ForeArm'), a2: len(S + 'ForeArm', S + 'Hand'), l1: len(S + 'UpLeg', S + 'Leg'), l2: len(S + 'Leg', S + 'Foot'),
@@ -146,6 +146,7 @@ export class Figure {
   private base: THREE.Vector3; private model: THREE.Object3D;
   /** The face, and the points it moves by. H: from the stored points to the head as in `warp`. */
   private refaceAndMove(m: THREE.SkinnedMesh, H: THREE.Matrix4, f: Face) {
+    if (m.geometry.morphAttributes.position) { this.moving.push(m); return; } // a face of their own, with its own movements
     const g = m.geometry, P = g.attributes.position as THREE.BufferAttribute, N = g.attributes.normal as THREE.BufferAttribute, back = H.clone().invert(), R = new THREE.Matrix3().getNormalMatrix(H), Ri = new THREE.Matrix3().getNormalMatrix(back), e = 4e-4, n = P.count, plain = new Float32Array(n * 3).fill(NaN), p = V(), q = V(), a = V(), b = V(), w = V(), h = V();
     for (let i = 0; i < n; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(H); if (p.y < -0.125 || p.y > 0.15) continue; h.copy(p).toArray(plain, i * 3); w.fromBufferAttribute(N, i).applyMatrix3(R).normalize(); a.set(w.y, w.z, w.x).cross(w).normalize(); b.crossVectors(w, a);

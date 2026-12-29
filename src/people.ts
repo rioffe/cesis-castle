@@ -5,6 +5,7 @@ import { Frame } from './solid';
 import { paper } from './look';
 import { Clay, CLOTH, HAIR, HARD } from './sculpt';
 import { Figure, hasPerson, type Look, type Pose } from './humanoit';
+import { strawHat } from './hat';
 import type { Crowd } from './crowd';
 import { Gait, type Soil } from './gait';
 import type { V2 } from './layout';
@@ -16,12 +17,12 @@ const stickMat = paper({ vertex: true });
 const mesh = (p: Paint, m: THREE.Material) => { const o = new THREE.Mesh(p.painted(), m); o.castShadow = m !== ghost; o.receiveShadow = true; return o; };
 
 export interface Outfit extends Look { crest?: string; cap?: 'flat' | 'sun' | 'helmet' }
-/** The cast. The friends are the Ilze and Andris of Riga Downhill, a year or two younger; the grown-ups are Liga, Inga, Juris and Maris, many years older. */
+/** The cast. The friends are the Ilze and Andris of Riga Downhill, a year or two younger; the grown-ups are Inga, Juris and Maris, many years older, and Vera, who was made for this. */
 export const OUTFITS: Record<string, Outfit> = {
   f1: { who: 'ilze', h: 1.5, slight: true, head: 1.03, torso: 0.95, limbs: 0.93, hair: '#c39a5c', dye: 0.55, freckles: 0.4, blush: 0.4, tone: '#fffaf6', face: { wide: -0.025, cheeks: 0.01, jaw: -0.06, long: 0.055, chin: 0.002, nose: [-0.08, 0.002, -0.0005, -0.002], eyes: [1.02, 0.001, -0.02], brows: [0.0018, -0.001], mouth: [-0.04, 0.1] }, top: '#d8b45a', alt: '#8c3a2c', pattern: 1, legs: '#9fb0d0', denim: true, shoes: '#c9c2b4', crest: '#2f5d8a' },
   f2: { who: 'andris', h: 1.46, head: 1.03, shoulders: 0.78, torso: 0.82, limbs: 0.84, blush: 0.35, freckles: 0.15, face: { cheeks: 0.03, jaw: -0.05, long: -0.02, chin: -0.002, nose: [-0.04, 0.0015, -0.001, 0], eyes: [1.04, 0.0005, 0.01], brows: [0.001, 0] }, top: '#a8483a', legs: '#6f7890', denim: true, shoes: '#ffffff', crest: '#c8432f' },
   care: { who: 'maris', h: 1.76, head: 0.93, torso: 0.93, limbs: 0.93, shoulders: 0.8, age: 1, stubble: 0.75, blush: 0.75, tone: '#efd2bc', hair: '#8d8a84', dye: 0.9, face: { wide: 0.03, cheeks: -0.05, jaw: 0.09, long: 0.13, chin: 0.004, nose: [0.26, -0.003, 0.005, 0.0035], eyes: [0.93, 0, -0.1], brows: [-0.0035, -0.002], mouth: [0.08, -0.25] }, top: '#565a49', pattern: 4, legs: '#4a4742', shoes: '#4c3d30', hat: [0.108, -0.1], cap: 'flat' },
-  arch: { who: 'liga', h: 1.7, slight: true, head: 0.95, torso: 0.96, limbs: 0.98, shoulders: 1, hips: 1.08, age: 0.4, hair: '#5e3f27', dye: 0.85, blush: 0.4, freckles: 0.3, tone: '#f6dfcb', face: { wide: -0.03, cheeks: -0.04, jaw: 0, long: 0.11, chin: 0.003, nose: [0.02, -0.001, 0.003, 0.0025], eyes: [0.98, 0.001, -0.03], brows: [-0.0005, 0.0005], mouth: [0.1, 0.2] }, top: '#c9bd9c', legs: '#6b705c', shoes: '#6a5138', hat: [0.115, -0.12], cap: 'sun' },
+  arch: { who: 'vera', h: 1.7, blush: 0, face: {}, top: '#ffffff', legs: '#6b705c', shoes: '#ffffff', hair: '#a88c58', dye: 0.75, hat: [0.112, -0.08], cap: 'sun' },
   att: { who: 'inga', h: 1.63, slight: true, head: 0.98, torso: 1.02, limbs: 0.95, shoulders: 0.98, hips: 1.1, age: 0.95, blush: 0.5, tone: '#f3dccd', hair: '#a19b95', dye: 0.95, face: { wide: 0.03, cheeks: 0.02, jaw: 0.07, long: 0.09, chin: 0.001, nose: [0.12, -0.002, 0.003, 0.002], eyes: [0.94, 0, -0.08], brows: [-0.001, -0.0015], mouth: [0.04, -0.15] }, top: '#75596f', pattern: 3, legs: '#8a6f5e', shoes: '#3a2d28', skirt: '#4a4550' },
   rest: { who: 'juris', h: 1.79, head: 0.94, torso: 0.84, limbs: 0.88, shoulders: 0.8, age: 0.3, stubble: 0.45, blush: 0.3, tone: '#f3dcc8', face: { jaw: 0.05, long: 0.11, chin: 0.004, nose: [0.08, -0.001, 0.002, 0.003], eyes: [0.96, 0, -0.03], brows: [-0.002, 0.0005] }, top: '#cf6420', pattern: 3, legs: '#5a6070', denim: true, shoes: '#7a5a38', hat: [0.1, -0.04], cap: 'helmet' },
 };
@@ -62,7 +63,7 @@ export class Person extends Actor {
   get tall() { return this.fit.h * (1 - 0.42 * this.low); }
   constructor(readonly fit: Outfit) {
     super(); const g = this.group, k = fit.h / 1.5, hip = 0.74 * k, sh = 1.17 * k; this.stick = mesh(new Paint().in('#8a6a42').bar([0, 0, -0.16], [0, 0, 0.78], 0.03), stickMat); this.stick.visible = false; g.add(this.stick);
-    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); this.gait = new Gait(f.hips * f.scale, 0.1 * f.scale, fit.skirt ? 0.8 : 1); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap]().geometry(0.0062), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
+    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); this.gait = new Gait(f.hips * f.scale, 0.1 * f.scale, fit.skirt ? 0.8 : 1); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap](), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
     if (fit.crest) { const q = 0.125 * Math.sqrt(k), a = new Paint().in('#c9ced2').drum([0, 0], q * 1.3, q * 1.25, sh + 0.05, sh + 0.24 * k, 16).drum([0, 0], q * 1.25, 0.02, sh + 0.24 * k, sh + 0.42 * k, 16).in(fit.crest).drum([0, 0], 0.235 * k, 0.21 * k, hip - 0.24, sh, 14).in('#f1e6cd').box(F0, -0.03, 0.03, 0.2 * k, 0.235 * k, hip, sh - 0.05).box(F0, -0.11, 0.11, 0.2 * k, 0.235 * k, sh - 0.22, sh - 0.16).in(fit.crest).bar([0, sh + 0.4 * k, 0], [0, sh + 0.62 * k, -0.12], 0.05); g.add(mesh(a, ghost)); }
   }
   override put(v: V3 | THREE.Vector3) { super.put(v); this.gait?.reset(); return this; }
@@ -101,10 +102,10 @@ export class Person extends Actor {
 }
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
 /** Hats, in metres round the middle of a head of size 1. */
-const CAPS: Record<'flat' | 'sun' | 'helmet', () => Clay> = {
-  sun: () => new Clay().in('#d4c7a4', CLOTH).egg([0, 0.088, -0.012], [0.09, 0.062, 0.102], 0.01).egg([0, 0.066, -0.006], [0.165, 0.011, 0.172], 0.02).in('#7a6a4c', CLOTH).egg([0, 0.079, -0.012], [0.0935, 0.012, 0.1055], 0.003),
-  flat: () => new Clay().in('#5a5c50', CLOTH).egg([0, 0.078, -0.02], [0.1, 0.046, 0.112], 0.02).egg([0, 0.066, 0.02], [0.088, 0.032, 0.09], 0.03).egg([0, 0.056, 0.088], [0.06, 0.006, 0.05], 0.012),
-  helmet: () => new Clay().in('#e8e5dc', HARD).egg([0, 0.07, -0.012], [0.092, 0.085, 0.106], 0.02).egg([0, 0.062, 0.078], [0.09, 0.012, 0.045], 0.02).egg([0, -0.045, 0], [0.13, 0.1, 0.15], 0.01, true),
+const CAPS: Record<'flat' | 'sun' | 'helmet', () => THREE.BufferGeometry> = {
+  sun: strawHat,
+  flat: () => new Clay().in('#5a5c50', CLOTH).egg([0, 0.078, -0.02], [0.1, 0.046, 0.112], 0.02).egg([0, 0.066, 0.02], [0.088, 0.032, 0.09], 0.03).egg([0, 0.056, 0.088], [0.06, 0.006, 0.05], 0.012).geometry(0.0062),
+  helmet: () => new Clay().in('#e8e5dc', HARD).egg([0, 0.07, -0.012], [0.092, 0.085, 0.106], 0.02).egg([0, 0.062, 0.078], [0.09, 0.012, 0.045], 0.02).egg([0, -0.045, 0], [0.13, 0.1, 0.15], 0.01, true).geometry(0.0062),
 };
 export class Dog extends Actor {
   private body = new THREE.Group(); private head = new THREE.Group(); private tail = new THREE.Group(); private eyes = new THREE.MeshBasicMaterial({ color: '#ff3018', fog: false }); private pose = 0; private glow = new THREE.SpriteMaterial({ map: ember(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); private fur: ReturnType<typeof paper>;

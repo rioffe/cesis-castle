@@ -6,7 +6,7 @@ Copies the characters the story casts (made with Humanoit; see public/art/people
 import json, shutil, struct, sys
 from pathlib import Path
 
-CAST = ['ilze', 'andris', 'maris', 'liga', 'inga', 'juris']
+CAST = ['ilze', 'andris', 'maris', 'inga', 'juris']
 MOVES = ['blinkL', 'blinkR', 'jaw', 'smileL', 'smileR', 'browIn', 'sad']
 kart, out = Path(sys.argv[1]) / 'assets', Path(__file__).resolve().parent.parent / 'public/art/people'
 out.mkdir(parents=True, exist_ok=True)

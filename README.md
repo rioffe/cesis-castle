@@ -44,8 +44,9 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 - `python3 tools/art.py <download folder>` downloads the Poly Haven scans and skies and packs them.
 - `node tools/trees.mjs` grows the trees.
 - `python3 tools/people.py ../go_kart` copies the Humanoit characters from Riga Downhill.
+- `node tools/vera.mjs <export.glb> public/art/people/vera.glb` packs Vēra, who was made in Humanoit for this game, from its "Game-ready GLB". The top of the file has the second step, which compresses her.
 
-The grown-ups are the Riga Downhill characters made older when the game loads. To use real adults, export them from Humanoit as `.glb` and change the names in `OUTFITS` in `src/people.ts`.
+Vēra is a grown-up model of her own. The other grown-ups are Riga Downhill characters made older when the game loads. To replace one with a real adult, export them from Humanoit, pack them the way `tools/vera.mjs` does and change the name in `OUTFITS` in `src/people.ts`.
 
 **The character files are not open source.** They are included only as part of this game, under Epic's terms: see [public/art/people/LICENSE.txt](public/art/people/LICENSE.txt).
 
