@@ -1,6 +1,8 @@
 # The Black Dog of Cēsis
 
-A browser adventure set in Cēsis Castle in August 1984. Six chapters and an epilogue. The design is in `DESIGN.md`.
+A browser adventure set in Cēsis Castle in August 1984. Six chapters and an epilogue, in English, Latvian and Russian. The design is in `DESIGN.md`.
+
+**Play it: https://rioffe.github.io/cesis-castle/** (a computer with a keyboard; there are no touch controls yet)
 
 ```
 npm install
@@ -42,11 +44,18 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 
 The grown-ups are the Riga Downhill characters made older when the game loads. To use real adults, export them from Humanoit as `.glb` and change the names in `OUTFITS` in `src/people.ts`.
 
-**The character files are not open source.** They may be shipped only as part of the game, under Epic's terms. Read `public/art/people/LICENSE.txt` before publishing the source or the `public/art/people` folder.
+**The character files are not open source.** They are included only as part of this game, under Epic's terms: see [public/art/people/LICENSE.txt](public/art/people/LICENSE.txt).
 
 ## Credits
 
 Scans and skies: Poly Haven (CC0). Trees: ez-tree (MIT). People: Humanoit, with content under the Unreal Engine EULA.
 
-
 Positions come from the site plan by CesisCastle on Wikimedia Commons (CC BY-SA 4.0). `src/town.json` is map data © OpenStreetMap contributors (ODbL), showing today's town, not 1984. Heights are estimated from photos. Tree positions, most interiors of the South Tower and New Castle, and the passage are invented.
+
+## Publishing
+
+Every push to `main` runs the tests, builds the game and puts it online (`.github/workflows/pages.yml`).
+
+## License
+
+[MIT](LICENSE), except the characters made with Humanoit in `public/art/people/`, which contain Epic Games material under the [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal) and are included only as part of this game. `src/town.json` stays under ODbL, and the CC BY-SA terms of the site plan are noted above. Three.js, three-mesh-bvh and Manifold keep their own licences.
