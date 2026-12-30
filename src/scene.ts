@@ -4,13 +4,13 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { Tris, hash, type Parts, type Tree } from './build';
 import { ground, cut, fromMouth, POND, WATER_Y } from './terrain';
 import { PATHS, WALLS, TOWERS, WEST_IN, TRENCH, DIG, PITCH, BRIDGE, SOUTH_IN, PASSAGE, CASTLE_TURN, CELLARS, NEW_CASTLE, westLocal, inside, segDist, edgeDist, CASTLE_FLOOR } from './layout';
-import { paper, type Paper } from './look';
+import { paper, U, type Paper } from './look';
 import { dress } from './dress';
 import { Wood, Grass, litter, boulders, plantBushes, type Meadow } from './flora';
 import type { Art } from './art';
 import { caveStones, cellarDoor, DOORWAY, digProps, softProps, solidProps, Paint, shedFrame } from './props';
 import { southFrame, type Interiors } from './interiors';
-import { imagine } from './imagined';
+import { imagine, walledIn } from './imagined';
 import { letter } from './letter';
 import { museum, type Museum } from './museum';
 import { buildTown, models, paving, type Stuff, type Thing } from './town';
@@ -23,10 +23,17 @@ import { oakDoor } from './door';
 export interface World { imagined: THREE.Group; dig: THREE.Mesh; stage: Record<string, THREE.Object3D>; finds: Record<string, THREE.Object3D>; museum: Museum; era(modern: boolean): void; grass: THREE.InstancedMesh[]; /** Keep the trees sorted as you walk. */ tick(at: THREE.Vector3, fine: boolean): void }
 interface Tower { stone: THREE.BufferGeometry; vault: THREE.BufferGeometry; ribs: THREE.BufferGeometry; treads: THREE.BufferGeometry; wood: THREE.BufferGeometry }
 
+/** Divides a shape in two by where the middle of each triangle is: [the others, those for which `pick` holds]. */
+function parted(g: THREE.BufferGeometry, pick: (x: number, y: number, z: number) => boolean) {
+  const p = g.getAttribute('position'), n = g.index?.count ?? p.count, id = (i: number) => g.index ? g.index.getX(i) : i, lists: number[][] = [[], []];
+  for (let i = 0; i < n; i += 3) { const t = [id(i), id(i + 1), id(i + 2)], m = (f: (k: number) => number) => (f(t[0]) + f(t[1]) + f(t[2])) / 3; lists[+pick(m(k => p.getX(k)), m(k => p.getY(k)), m(k => p.getZ(k)))].push(...t); }
+  return lists.map(l => { const o = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(g.attributes) as [string, THREE.BufferAttribute][]) { const s = a.itemSize, from = a.array, to = new (from.constructor as Float32ArrayConstructor)(l.length * s); l.forEach((v, i) => { for (let k = 0; k < s; k++) to[i * s + k] = from[v * s + k]; }); o.setAttribute(name, new THREE.BufferAttribute(to, s, a.normalized)); } return o; });
+}
 export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Pick<Art, 'trees' | 'leaves'>): World {
   const add = (g: THREE.BufferGeometry, o: Paper, shadow = true, to: THREE.Object3D = scene) => { const m = new THREE.Mesh(g, paper(o)); m.castShadow = shadow; m.receiveShadow = true; to.add(m); return m; };
   const PALE = '#efe3c4', masonry = { edge: LITE ? 1.05 : 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: LITE ? 1.4 : 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
-  add(ruins, { flat: PALE, kind: 'stone' }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
+  // What stands inside a wall of the imagined castle is drawn apart, so that it can go when that comes
+  const [stay, yields] = parted(ruins, walledIn); add(stay, { flat: PALE, kind: 'stone' }); const buried = add(yields, { flat: PALE, kind: 'stone', yields: true }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
   add(dress(tower.vault), { flat: '#22347f', kind: 'plaster' }, false); add(dress(tower.ribs), { flat: '#f0d891', kind: 'brick', double: true }, false); add(dress(tower.wood), { flat: '#b98a4c', kind: 'wood', color: '#c9bca8' });
   const south = add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.steps), { flat: '#e8dcbc', kind: 'step' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
   const roof = add(dress(parts.roof), { flat: '#b9502f', kind: 'roof', double: true }); add(dress(parts.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(parts.wood), { flat: '#b98a4c', kind: 'wood', color: '#d8d0c4' });
@@ -117,7 +124,8 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
 
   const finds: World['finds'] = {}, shine = new THREE.SpriteMaterial({ map: glint('#ffe9a8'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   for (const [i, [id, p]] of Object.entries(FIND_AT).entries()) { const g = new THREE.Group(), s = new THREE.Sprite(shine.clone()); s.position.y = 0.09; s.scale.setScalar(0.3); g.add(new THREE.Mesh(new Paint().in(['#b8bcc0', '#b98a3a', '#7da38c'][i % 3]).drum([0, 0], 0.045, 0.04, 0.02, 0.04, 9).painted(), paper({ vertex: true, glow: 0.25 })), s); g.position.set(p[0], p[1], p[2]); scene.add(g); finds[id] = g; }
-  return { imagined, dig, stage, finds, museum: show, grass: [...grass.mesh, ...extras], tick: (at, fine) => wood.update(at, false, fine ? 32 : LITE ? 12 : 20, fine ? 85 : LITE ? 34 : 50), era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
+  const drawn: THREE.Object3D[] = []; imagined.traverse(m => { if (m.castShadow) drawn.push(m); });
+  return { imagined, dig, stage, finds, museum: show, grass: [...grass.mesh, ...extras], tick: (at, fine) => { const whole = imagined.visible && U.uEyes.value > 0.5; buried.castShadow = !whole; for (const m of drawn) m.castShadow = whole; /* one castle's shadow or the other's */ wood.update(at, false, fine ? 32 : LITE ? 12 : 20, fine ? 85 : LITE ? 34 : 50); }, era: modern => { dig.visible = !modern; flag.visible = modern; mark.visible = modern; wood.season(modern); roof.material.color.set(modern ? '#ff7a40' : '#ffffff'); } };
 }
 const wobble = (n: number) => hash(n + 0.7) * 2 - 1;
 /** Soft round glow with a small cross, for things worth noticing. */

@@ -38,7 +38,7 @@ const facing = (o, t, z) => cam(o, up([PIT[0] + 0.15 * Math.sin(t), PIT[2] + z],
 shot('05-sticks', 7, 8, { light: 'afternoon', tall: o => { o.to = up([PIT[0], PIT[2]], 0.95); }, wide: o => { o.to[0] -= 0.95; }, cast: ['f2'], move(o, t, u, dt) { facing(o, t, 2.5); fight(o, t, dt); } });
 shot('06-knights', 8, 9, { light: 'afternoon', tall: o => { o.to = up([PIT[0], PIT[2]], 0.95); }, wide: o => { o.to[0] -= 0.95; }, cast: ['f2'], move(o, t, u, dt) { facing(o, t + 2.4, 2.5); fight(o, t + 2.4, dt); o.eyes = ramp(t, 0, 0.55); } });
 // ---------------------------------------------------------------- II. Knights' eyes
-shot('07-whole', 9, 11, { light: 'afternoon', tall: o => { o.open = 2; }, move(o, t, u) { const a = lerp(2.0, 1.5, ease(u) * 0.6 + u * 0.4); cam(o, [4 + Math.cos(a) * lerp(86, 70, u), lerp(10, 25, ease(u)), 8 + Math.sin(a) * lerp(86, 70, u)], [-2, 12, 6], 46); o.eyes = 1; } });
+shot('07-whole', 9, 11, { light: 'afternoon', wide: o => { o.open = 0.97; }, tall: (o, t, u) => { o.open = 2 + 0.35 * u; }, move(o, t, u) { const a = lerp(2.0, 1.5, ease(u) * 0.6 + u * 0.4); cam(o, [4 + Math.cos(a) * lerp(86, 70, u), lerp(10, 25, ease(u)), 8 + Math.sin(a) * lerp(86, 70, u)], [-2, lerp(12, 15.5, ease(u)), 6], 48); o.eyes = 1; } });
 shot('08-court', 11, 12, { light: 'afternoon', move(o, t, u) { const p = P(490, 560); cam(o, up([p[0] - 1, p[1] + lerp(-3, 0, u)], 1.6), up(P(lerp(440, 415, u), 655), lerp(5, 13, ease(u))), 66); o.eyes = 1; } });
 shot('09-stars', 12, 13, { light: 'dusk', player: true, move(o, t, u) { const p = westLocal(lerp(-1.6, -0.6, u), lerp(1.6, 0.6, u)), q = westLocal(1.0, -1.2); cam(o, [p[0], 6.4, p[1]], [q[0], 11.4, q[1]], 74); o.eyes = 1 - ramp(t, 1.45, 2.15); o.lamp = 1; } });
 // ---------------------------------------------------------------- III. The next evening
@@ -77,18 +77,18 @@ const church = new Frame([100, 138], -0.5438960219149788), at = (f, u, v, y) => 
 /** A smooth line through points, u from 0 to 1. */
 const curve = (P, u) => { const n = P.length - 1, k = Math.min(n - 1, Math.floor(u * n)), t = u * n - k, q = i => P[clamp(i, 0, n)]; return P[0].map((_, i) => { const [a, b, c, d] = [q(k - 1)[i], q(k)[i], q(k + 1)[i], q(k + 2)[i]]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }); };
 more('church', '02a-rose', 0, 2, { light: 'afternoon', move(o, t, u) { const k = ease(u); cam(o, ch(lerp(-33.0, -44, k), lerp(1.7, 0.6, k), lerp(3.1, 2.1, k)), ch(-30.4, 2.2, lerp(3.62, 5.2, k)), lerp(38, 56, k)); } });
-const OVER = [ch(-66, 30, 15), ch(-66, 44, 28), ch(-50, 55, 41), ch(-22, 54, 51), ch(4, 40, 57)], SEE = [ch(-20, 2, 20), ch(-20, 2, 28), ch(-22, 0, 36), ch(-24, -10, 38), ch(-26, -40, 30)];
+const OVER = [ch(-84, 40, 30), ch(-78, 56, 40), ch(-58, 66, 50), ch(-26, 62, 58), ch(6, 46, 63)], SEE = [ch(-22, 2, 40), ch(-22, 2, 42), ch(-22, 0, 44), ch(-24, -10, 43), ch(-26, -40, 39)];
 more('church', '02b-over', 2, 4, { light: 'afternoon', move(o, t, u) { const k = lerp(u, ease(u), 0.5); o.gain = 1.12; cam(o, curve(OVER, k), curve(SEE, k), 52); } });
 const T = MUSEUM.tower, rain = o => ({ light: 'rain', player: true, ...o });
 more('museum', '18a-hall', 0, 2, rain({ cast: ['att'], move(o, t, u, dt) { const k = ease(u); o.gain = 1.4; cam(o, mu(lerp(0.9, -1.5, k), lerp(-6.6, -3.0, k), 1.55), mu(0.1, 0.6, lerp(1.7, 1.35, k)), 62, 0.2); const p = mu(0, 0.95, 0.1); stand(o.cast.att, p, [o.at[0], o.at[2]], dt, false, sees(o.at)); } }));
 more('museum', '18b-salon', 2, 2, rain({ move(o, t, u) { const k = ease(u); o.gain = 1.4; cam(o, mu(lerp(-4.6, -6.6, k), lerp(5.6, 3.6, k), 1.65), mu(-12.6, lerp(0.6, -0.4, k), 1.75), 60, 0.2); } }));
 more('museum', '18c-china', 4, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(-9.9, -8.6, u), -0.75, 1.5), mu(lerp(-9.6, -8.6, u), -1.75, 1.08), 44, 0.1); } }));
-more('museum', '18d-siege', 5, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(7.4, 6.4, u), lerp(-0.1, -0.25, u), 1.75), mu(3.4, -0.3, 2.2), 50, 0.2); } }));
+more('museum', '18d-siege', 5, 1, rain({ tall: (o, t, u) => { o.at = mu(lerp(8.9, 7.9, u), lerp(-0.1, -0.25, u), 1.85); o.open = 1.55; }, move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(7.4, 6.4, u), lerp(-0.1, -0.25, u), 1.75), mu(3.4, -0.3, 2.2), 50, 0.2); } }));
 more('museum', '18e-armour', 6, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(6.0, 5.2, u), lerp(-5.0, -5.6, u), lerp(0.8, 1.3, u)), mu(3.87, -7.2, lerp(1.2, 1.65, u)), 50, 0.2); } }));
-more('museum', '18f-model', 7, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(8.9, 6.9, u), 0.1, lerp(1.95, 1.75, u)), mu(lerp(7.8, 7.6, u), -1.8, 1.12), 50, 0.1); } }));
+more('museum', '18f-model', 7, 1, rain({ tall: o => { o.open = 1.75; }, move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(8.9, 6.9, u), 0.1, lerp(1.95, 1.75, u)), mu(lerp(7.8, 7.6, u), -1.8, 1.12), 50, 0.1); } }));
 more('museum', '18g-library', 8, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(T.u - 1.5, T.v - lerp(1.7, 1.3, u), 1.7), mu(T.u + lerp(0.9, 0.5, u), T.v + 2.2, 1.25), 74, 0.2); } }));
-more('museum', '18h-study', 9, 1, rain({ move(o, t, u) { o.gain = 1.4; const k = ease(u); cam(o, mu(T.u - lerp(0.2, 0.9, k), T.v + lerp(0.5, -0.4, k), T.study + lerp(1.65, 1.45, k)), mu(T.u - 1.85, T.v - 1.42, T.study + 0.88), 52, 0.2); } }));
-more('museum', '18i-hound', 10, 2, rain({ move(o, t, u) { o.gain = 1.4; const k = ease(u), c = Math.cos(-1.03), s = Math.sin(-1.03), r = lerp(0.6, 2.35, k); cam(o, mu(T.u + c * r, T.v + s * r, T.study + lerp(1.7, 1.87, k)), mu(T.u + c * 3.35, T.v + s * 3.35, T.study + lerp(1.85, 1.95, k)), lerp(44, 34, k), 0.15); } }));
+more('museum', '18h-study', 9, 1, rain({ tall: o => { o.open = 1.75; }, move(o, t, u) { o.gain = 1.4; const k = ease(u); cam(o, mu(T.u - lerp(0.2, 0.9, k), T.v + lerp(0.5, -0.4, k), T.study + lerp(1.65, 1.45, k)), mu(T.u - 1.85, T.v - 1.42, T.study + 0.88), 52, 0.2); } }));
+more('museum', '18i-hound', 10, 2, rain({ tall: (o, t, u) => { o.open = 1.3 + 0.35 * u; }, move(o, t, u) { o.gain = 1.4; const k = ease(u), c = Math.cos(-1.03), s = Math.sin(-1.03), r = lerp(0.6, 2.35, k); cam(o, mu(T.u + c * r, T.v + s * r, T.study + lerp(1.7, 1.87, k)), mu(T.u + c * 3.35, T.v + s * 3.35, T.study + lerp(1.85, 1.95, k)), lerp(44, 34, k), 0.15); } }));
 
 /** The cut that was asked for: its shots in order, and its length. */
 const long = window.filmCut === 'long', later = t => t + 2.4 * EXTRA.filter(e => t >= bar(e.at) - 1e-6).reduce((s, e) => s + e.n, 0);

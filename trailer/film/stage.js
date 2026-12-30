@@ -9,7 +9,7 @@ const all = { ...G.cast, dog: G.dog }; let cur = null, o = null, expo = 1;
 const place = () => { const c = G.camera, s = o.shake * 0.006, t = K.t; c.position.set(o.at[0] + s * n(t, 1), o.at[1] + s * n(t, 4), o.at[2] + s * n(t, 7)); c.lookAt(o.to[0] + 2 * s * n(t, 2), o.to[1] + 2 * s * n(t, 5), o.to[2] + 2 * s * n(t, 8)); if (c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); }, n = (t, k) => Math.sin(t * 2.1 + k) * 0.6 + Math.sin(t * 4.7 + k * 1.7) * 0.4;
 const step0 = G.air.step.bind(G.air), render0 = G.air.render.bind(G.air), tick0 = G.world.tick;
 let mid = null; // how finely each tree is drawn is settled once for a shot, from half way through it: a tree that changes in the picture is seen to jump
-G.world.tick = (at, fine) => tick0(cur && mid ? mid : at, true);
+G.world.tick = (at, fine) => { if (cur) dress(); /* knights' eyes decide what throws a shadow */ tick0(cur && mid ? mid : at, true); };
 G.air.step = (dt, at, indoors) => { if (cur) { place(); dress(); at = G.camera.position; G.air.now.expo = expo * (o.gain ?? 1); } step0(dt, at, indoors); };
 G.air.render = c => { if (cur) { place(); dress(); G.air.fear = 0; G.air.fade = o.fade ?? 0; } render0(c); };
 /** A shot is made for 16:9. For a wide or an upright picture the view opens or closes a little, and the shot may say how it wants to be framed instead. */

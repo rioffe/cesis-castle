@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { P, TOWERS, PITCH, CASTLE_TURN, CELLARS, type V2, type Wall, type Opening } from './layout';
+import { P, WALLS, segDist, TOWERS, PITCH, CASTLE_TURN, CELLARS, type V2, type Wall, type Opening } from './layout';
 import { ground } from './terrain';
 import { Tris, wall, ring, at } from './build';
 import { Paint } from './props';
@@ -20,6 +20,25 @@ export function hollow(g: THREE.BufferGeometry, shafts: { p: V2[]; top: number }
   }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (C) o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); o.computeVertexNormals(); return o;
 }
+/** The five wings: outer A, outer B, inner B, inner A. */
+const WINGS: [V2, V2, V2, V2][] = [
+  [P(424, 691), P(536, 736), P(497, 680), P(433, 648)], [P(556, 730), P(610, 588), P(545, 560), P(497, 680)], [P(545, 560), P(646, 604), P(666, 542), P(564, 505)],
+  [P(470, 416), P(566, 507), P(543, 548), P(441, 446)], [P(376, 622), P(444, 422), P(472, 440), P(412, 630)],
+];
+const OUTER = 2.7, INNER = 2.3, ROOMS = [{ c: TOWERS.south.c, r: 6.2, top: TOWERS.south.top - 0.6 }, { c: TOWERS.west.c, r: 7, top: TOWERS.west.eaves - 0.6 }];
+const OLD = WALLS.flatMap(w => w.pts.slice(1).map((b, i) => { const a = w.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, t: w.t / 2, u: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; }));
+const SLABS = WINGS.flatMap(([a, b, c, d]) => ([[a, b, OUTER], [d, c, INNER]] as [V2, V2, number][]).map(([p, q, t]) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, L, t, ux: (q[0] - p[0]) / L, uz: (q[1] - p[1]) / L }; }));
+/** Whether a bit of the ruin stands inside a wall of the whole castle, which is drawn round it: there it has to make way, or it fills the windows and sticks out under the roof. Its rough face may stand well out of the drawn one; but an old wall that only runs up to this one stays, up to its surface. */
+export function walledIn(x: number, y: number, z: number) {
+  if (y > 18) return false;
+  for (const { p, L, t, ux, uz } of SLABS) {
+    const dx = x - p[0], dz = z - p[1], out = Math.abs(dz * ux - dx * uz) - t / 2, s = dx * ux + dz * uz; if (out > 0.9 || s <= -0.2 || s >= L + 0.2) continue;
+    if (t === INNER && Math.abs(s - L / 2) < 0.8 && y < ground(x, z) + 2.6) continue; // what blocks a doorway stays to be seen
+    if (out >= 0.15) { let near = Infinity, own = OLD[0]; for (const w of OLD) { const e = segDist(x, z, w.a, w.b) - w.t; if (e < near) { near = e; own = w; } } if (Math.abs(own.u[0] * ux + own.u[1] * uz) <= 0.9) continue; }
+    return y >= ground(x, z) - 0.2 && !ROOMS.some(r => y < r.top + 1 && Math.hypot(x - r.c[0], z - r.c[1]) < r.r - 0.3);
+  }
+  return false;
+}
 /** The castle as three children agree it was: whole, roofed and full of flags. Not collision. */
 export function imagine() {
   const stone = new Tris(), o = new Paint(), E = 14.2;
@@ -28,18 +47,15 @@ export function imagine() {
   const row = (n: number, w: number, s: number, h: number): Opening[] => Array.from({ length: n }, (_, i) => ({ at: (i + 0.5) / n, w, sill: s, head: h }));
   const W = (id: string, pts: V2[], t: number, open: Opening[]): Wall => ({ id, pts, t, top: E, open });
   const outer = (n: number) => [...row(n, 1.3, 6.4, 10), ...row(n, 0.7, 2, 3.2)], inner = (n: number) => [...row(n, 1.1, 8.6, 11), { at: 0.5, w: 1.6, sill: 0, head: 2.6 }];
-  const wings: [V2, V2, V2, V2][] = [ // outer A, outer B, inner B, inner A
-    [P(424, 691), P(536, 736), P(497, 680), P(433, 648)], [P(556, 730), P(610, 588), P(545, 560), P(497, 680)], [P(545, 560), P(646, 604), P(666, 542), P(564, 505)],
-    [P(470, 416), P(566, 507), P(543, 548), P(441, 446)], [P(376, 622), P(444, 422), P(472, 440), P(412, 630)],
-  ];
+  const wings = WINGS;
   const hi = (v: V2, y: number): V3 => [v[0], y, v[1]], CREAM = '#e8dcc0', SAND = '#d9c08a', TIMBER = '#7a5636', TILE = '#b9502f', RIDGE = '#9c4128';
   /** A flat piece, turned to face `out`. */
   const face = (q: V3[], out: V3) => { const [a, b, c] = q, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])], k = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? [...q].reverse() : q; for (let i = 1; i + 1 < k.length; i++) o.tri(k[0], k[i], k[i + 1]); };
   /** Dressed stone round each window and door on both faces of a wall, and a leaded pane in the window. */
   const dressed = (a: V2, b: V2, t: number, open: Opening[]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), turn = Math.atan2(b[1] - a[1], b[0] - a[0]); for (const w of open) { const f = new Frame([a[0] + (b[0] - a[0]) * w.at, a[1] + (b[1] - a[1]) * w.at], turn), h = w.w / 2, big = w.w > 1; if (h > L / 2) continue; for (const s of [-1, 1]) { const v = (p: number, q: number): [number, number] => s > 0 ? [t / 2 + p, t / 2 + q] : [-t / 2 - q, -t / 2 - p], [v0, v1] = v(-0.06, 0.1); if (w.sill === 0) continue; o.in(CREAM).box(f, -h - 0.2, -h + 0.03, v0, v1, w.sill, w.head).box(f, h - 0.03, h + 0.2, v0, v1, w.sill, w.head).box(f, -h - 0.26, h + 0.26, v0, v1 + 0.04, w.head - 0.03, w.head + 0.24).box(f, -h - 0.3, h + 0.3, v0, v1 + 0.1, w.sill - 0.18, w.sill + 0.03); }
-    if (w.sill > 0) { o.in('#8fb0bd').box(f, -h, h, -0.03, 0.03, w.sill, w.head).in(CREAM); if (big) o.box(f, -0.07, 0.07, -0.12, 0.12, w.sill, w.head).box(f, -h, h, -0.1, 0.1, w.sill + (w.head - w.sill) * 0.62, w.sill + (w.head - w.sill) * 0.62 + 0.12); } } };
-  wings.forEach(([a, b, c, d], i) => { dressed(a, b, 2.7, outer(5)); dressed(d, c, 2.3, inner(4));
-    wall(stone, W(`imagined ${i} a`, [a, b], 2.7, outer(5))); wall(stone, W(`imagined ${i} b`, [d, c], 2.3, inner(4))); wall(stone, W(`imagined ${i} c`, [b, c], 1.6, [])); wall(stone, W(`imagined ${i} d`, [a, d], 1.6, []));
+    if (w.sill > 0) for (const s of [-1, 1]) { const v = s * (t / 2 - 0.42), y = w.sill + (w.head - w.sill) * 0.62; o.in('#8fb0bd').box(f, -h, h, v - 0.03, v + 0.03, w.sill, w.head).in(CREAM); if (big) o.box(f, -0.07, 0.07, v - 0.12, v + 0.12, w.sill, w.head).box(f, -h, h, v - 0.1, v + 0.1, y, y + 0.12); } /* one behind each face: in the middle of so thick a wall you would only see them from straight ahead */ } };
+  wings.forEach(([a, b, c, d], i) => { dressed(a, b, OUTER, outer(5)); dressed(d, c, INNER, inner(4));
+    wall(stone, W(`imagined ${i} a`, [a, b], OUTER, outer(5))); wall(stone, W(`imagined ${i} b`, [d, c], INNER, inner(4))); wall(stone, W(`imagined ${i} c`, [b, c], 1.6, [])); wall(stone, W(`imagined ${i} d`, [a, d], 1.6, []));
     const m = (p: V2, q: V2): V2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], r0 = m(a, d), r1 = m(b, c), up = (p: V2, y: number, k = 1.07): V3 => { const x = m(m(a, b), m(c, d)); return [x[0] + (p[0] - x[0]) * k, y, x[1] + (p[1] - x[1]) * k]; };
     o.in('#b9502f'); const A = up(a, E - 0.4), B = up(b, E - 0.4), C = up(c, E - 0.4), D = up(d, E - 0.4), R = up(r0, 20.5, 1), S = up(r1, 20.5, 1);
     for (const [p, q, r, s] of [[A, B, S, R], [C, D, R, S]]) { o.quad(p, q, r, s); o.quad(s, r, q, p); } for (const [p, q, r] of [[B, C, S], [D, A, R]]) { o.tri(p, q, r); o.tri(r, q, p); }
@@ -98,6 +114,6 @@ export function imagine() {
     // The mouth of the fire: a frame of brick with the glow inside it
     o.in('#a4553a').box(g, 0.44, 0.6, -0.88, -0.72, y + 0.34, y + 1.1).box(g, 0.44, 0.6, -0.18, -0.02, y + 0.34, y + 1.1).box(g, 0.44, 0.62, -0.92, 0.02, y + 1.08, y + 1.24).in('#b9ad94').box(g, 0.44, 0.72, -0.92, 0.02, y + 0.3, y + 0.42).in('#2a1a14').box(g, 0.48, 0.52, -0.73, -0.17, y + 0.42, y + 1.09).in('#ff9a3a').box(g, 0.5, 0.55, -0.66, -0.24, y + 0.43, y + 0.62).in('#ffd36a').box(g, 0.52, 0.565, -0.54, -0.36, y + 0.43, y + 0.78); }
   // The towers have real rooms and stairs inside: no roof or wall of the wings may cut through them
-  const rooms = [{ c: TOWERS.south.c, r: 6.2, top: TOWERS.south.top - 0.6 }, { c: TOWERS.west.c, r: 7, top: TOWERS.west.eaves - 0.6 }].map(t => ({ p: ring([...t.c], t.r, 20), top: t.top }));
+  const rooms = ROOMS.map(t => ({ p: ring([...t.c], t.r, 20), top: t.top }));
   return { stone: hollow(stone.geometry(), rooms), painted: hollow(o.painted(), rooms), pillars };
 }

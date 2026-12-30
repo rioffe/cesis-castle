@@ -232,7 +232,7 @@ const LOOKS: Partial<Record<string, string>> = {
   hair: `{ if (vO.y > uHat.x + uHat.y * vO.z) discard; float l = dot(c, vec3(0.35, 0.5, 0.15)); c = mix(c * 1.15, uTint.rgb * (0.2 + 4.2 * l), uTint.w); c = min(c, vec3(1.0)); c *= 0.8 + 0.4 * n3(vO * vec3(260.0, 24.0, 260.0)); }`,
 };
 /** kind: what the surface is made of. flat: its colour in the picture-book castle. ghost: exists only there. */
-export interface Paper { /** Green: roughness, blue: metal. */ metal?: THREE.Texture; /** Thin work fixed to a wall, many copies: a window, a door. See FINE. */ fine?: boolean; color?: string; flat?: string; kind?: Kind; vertex?: boolean; ghost?: boolean; double?: boolean; sway?: number; map?: THREE.Texture; glow?: number; bump?: number; rough?: number; head?: string; place?: string; /** For people. rest: from the stored points to metres, in the pose they were made in. */ normal?: THREE.Texture; rest?: THREE.Matrix4; cut?: number; face?: THREE.Vector4; alt?: string; pattern?: number; tint?: THREE.Vector4; hat?: THREE.Vector2 }
+export interface Paper { /** Green: roughness, blue: metal. */ metal?: THREE.Texture; /** Thin work fixed to a wall, many copies: a window, a door. See FINE. */ fine?: boolean; color?: string; flat?: string; kind?: Kind; vertex?: boolean; ghost?: boolean; /** What the picture-book castle takes the place of: goes as that comes. */ yields?: boolean; double?: boolean; sway?: number; map?: THREE.Texture; glow?: number; bump?: number; rough?: number; head?: string; place?: string; /** For people. rest: from the stored points to metres, in the pose they were made in. */ normal?: THREE.Texture; rest?: THREE.Matrix4; cut?: number; face?: THREE.Vector4; alt?: string; pattern?: number; tint?: THREE.Vector4; hat?: THREE.Vector2 }
 /** Window bars and the edges of frames are soon thinner than a dot on the screen, and then they twinkle as you move. So the further off, the more they are
  *  lit like the face of the wall they sit on, and the closer bars and panes come to the colour they would blend to. `far` goes from 0 to 1 as a dot comes to cover `a` to `b` metres. */
 const FINE = 'varying vec3 vOut; uniform float uDot; float far(float a, float b) { return smoothstep(a, b, uDot * length(vW - cameraPosition)); }';
@@ -268,7 +268,7 @@ export function paper(o: Paper) {
     let fs = sh.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD} uniform vec3 uSunD, uSunC; uniform float uFall; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human || k === 'body' ? 'varying vec3 vO;' : ''} ${human ? HUMAN : ''} ${k === 'oak' || k === 'upright' || k === 'render' ? INDOORS() : ''} ${k === 'ground' ? 'varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''}\n${k === 'glass' ? 'varying vec3 vId; float gCurtain = 0.0;' : ''}\n${k === 'water' || k === 'glass' ? SKY : ''} ${o.fine ? FINE : ''}`);
     if (thin) fs = fs.replace('#include <lights_lambert_pars_fragment>', LEAFLIGHT);
     fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
-        ${o.ghost ? 'if (n3(vW * 3.0) * 0.9 + 0.08 > uEyes) discard;' : ''}
+        ${o.ghost ? 'if (n3(vW * 3.0) * 0.9 + 0.08 > uEyes) discard;' : o.yields ? 'if (uEyes > 0.985) discard; // not before the new walls are whole: they would be full of holes' : ''}
         ${stuff ? 'Skin s; vec2 gx = dFdx(vUv2), gy = dFdy(vUv2); { vec2 c0 = max(gx * gx, gy * gy); if (max(c0.x, c0.y) > 4.0) { gx = vec2(0.0); gy = gx; } }' : ''}
         { vec3 c = diffuseColor.rgb;
           ${stuff ?? ''} ${stuff ? 'c *= s.c;' : ''}
@@ -306,7 +306,7 @@ export function paper(o: Paper) {
       .replace('#include <fog_fragment>', HAZE); if (trees) fs = `varying float vPlain;\n${fs}`.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/\? (townShade\([^;]*\)) : 1\.0;/, '? mix($1, 1.0, vPlain) : 1.0;')); // the simplest trees take no shadow: let it go by degrees too
     sh.fragmentShader = o.place ? fs.replace('#include <common>', '#include <common>\nvarying vec3 vLean;') : fs;
   };
-  mat.customProgramCacheKey = () => JSON.stringify([k, !!o.fine, !!o.ghost, !!o.map, !!o.vertex, o.sway ?? 0, o.glow ?? 0, o.bump ?? 0, !!o.double, o.head ?? '', o.place ?? '', human, !!o.normal, !!o.metal, o.cut ?? 0]);
+  mat.customProgramCacheKey = () => JSON.stringify([k, !!o.fine, !!o.ghost, !!o.yields, !!o.map, !!o.vertex, o.sway ?? 0, o.glow ?? 0, o.bump ?? 0, !!o.double, o.head ?? '', o.place ?? '', human, !!o.normal, !!o.metal, o.cut ?? 0]);
   return mat;
 }
 

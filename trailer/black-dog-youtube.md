@@ -1,6 +1,6 @@
 # The Black Dog of Cēsis on YouTube
 
-**Video:** `work/black-dog-trailer-en.mp4` (also `-lv` and `-ru`), and the extended one, `work/black-dog-trailer-long-en.mp4`, with its own title and chapters below
+**Video:** `work/black-dog-trailer-en.mp4` (also `-lv` and `-ru`), and the extended one, `work/black-dog-trailer-long-en.mp4`, with its own title and chapters below. Both come in 2.39:1 (`-2580x1080`) and upright (`-1080x1920`) too, in English
 
 ## Title
 
