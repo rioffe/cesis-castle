@@ -16,7 +16,7 @@ export const SIZE = { w: NX * SCALE, d: NZ * SCALE, /** From the baseboard to th
 /** Two houses that would be cut in half by the edge are left out, as the model maker would. */
 const CUT = [[72, -90, 101, -41], [90, 40, 145, 73]];
 /** What a surface is made of, for the `mini` kind in look.ts. */
-const MADE = { stone: 0, shingle: 1, tile: 2, plaster: 3, brick: 4, wood: 5, plain: 6 }, TOWN: Record<Stuff, number> = { house: 3, board: 5, brick: 4, wood: 5, stone: 3, tile: 2, sheet: 6, paint: 6 };
+const MADE = { stone: 0, shingle: 1, tile: 2, plaster: 3, brick: 4, wood: 5, plain: 6 }, TOWN: Record<Stuff, number> = { house: 3, board: 5, brick: 4, wood: 5, stone: 3, tile: 2, sheet: 6, paint: 6, ashlar: 3, upright: 5, gloss: 6 };
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), W = TOWERS.west, S = TOWERS.south;
 /** The ground as you see it: the towers bring floors of their own, and the ground is hollow under them. */
 const turf = (x: number, z: number) => inside(x, z, W.base) || Math.hypot(x - W.c[0], z - W.c[1]) < W.r + 0.4 || Math.hypot(x - S.c[0], z - S.c[1]) < 5.8 ? 0 : ground(x, z);
