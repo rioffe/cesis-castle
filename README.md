@@ -54,6 +54,8 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 - `python3 tools/board.py <photographs> <fonts>` types and stamps the papers on the notice board, in Latvian and Russian.
 - `tools/dress.py` mends the colours of the folk dress; `node tools/models.mjs <folder> dress` packs it.
 - `tools/desk.py` gives the count's desk a proper back and a drawer that slides; `node tools/models.mjs <folder> desk` packs it.
+- `tools/shelf.py` bends the library's bookcase to the tower's wall; `node tools/models.mjs <folder> shelf` packs it.
+- `tools/table.py` gives the carved library table a clean top; `node tools/models.mjs <folder> table` packs it.
 - `python3 tools/maps.py <folder>` engraves the two maps on the museum's walls, Livonia and Wenden, in the manner of about 1575.
 - `node tools/light.mjs`, with `npm run dev` running, works out the light and shadows in the museum. Run it again after moving anything in there.
 - `python3 tools/people.py ../go_kart` copies the Humanoit characters from Riga Downhill.
@@ -66,7 +68,7 @@ Vēra is a grown-up model of her own. The other grown-ups are Riga Downhill char
 
 ## Credits
 
-Scans, skies and the museum's furniture: Poly Haven (CC0). The museum's paintings and carpets: made with FLUX 3 Klein by Black Forest Labs. The faces are invented, and so are the painters and stories on the cards, apart from Count Sievers buying the castle. The globe's and the Livonia map's coastlines: Natural Earth (public domain). The elk's head, the samovar, the knights, the lamps, the pen holder and the quill: CC0 models made with Meshy AI. The folk dress and the count's desk: made with Meshy AI for this game. Lettering in the books: UnifrakturMaguntia by J. Mach Wust, 18th Century Kurrent by Peter Wiegel and Bad Script by Roman Shchyukin (all SIL Open Font License); what the books say is invented. Trees: ez-tree (MIT). People: Humanoit, with content under the Unreal Engine EULA.
+Scans, skies and the museum's furniture: Poly Haven (CC0). The museum's paintings and carpets: made with FLUX 3 Klein by Black Forest Labs. The faces are invented, and so are the painters and stories on the cards, apart from Count Sievers buying the castle. The globe's and the Livonia map's coastlines: Natural Earth (public domain). The elk's head, the samovar, the knights, the lamps, the pen holder and the quill: CC0 models made with Meshy AI. The folk dress, the count's desk, the library's table and its bookcase: made with Meshy AI for this game. Lettering in the books: UnifrakturMaguntia by J. Mach Wust, 18th Century Kurrent by Peter Wiegel and Bad Script by Roman Shchyukin (all SIL Open Font License); what the books say is invented. Trees: ez-tree (MIT). People: Humanoit, with content under the Unreal Engine EULA.
 
 Ilze's and Andris's walk and run: the [100STYLE dataset](https://doi.org/10.5281/zenodo.8127870) by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), averaged and fitted to them. How they stand, glance and blink is adapted from [Humanoit](https://github.com/azakhary/humanoit)'s own code (MIT, [notice](public/LICENSE-HUMANOIT.txt)).
 

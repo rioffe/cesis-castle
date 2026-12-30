@@ -28,7 +28,7 @@ export const MODELS = ['elk', 'samovar', 'crusader', 'sentinel', 'eldor', 'warri
 export function modelsFrom<T extends string = Model>(b: ArrayBuffer, ids: readonly T[] = MODELS as readonly string[] as readonly T[]) {
   let o = 0; const pad = (n: number) => n + (4 - n % 4) % 4; return Object.fromEntries(ids.map(id => {
     const [n, k] = new Uint32Array(b, o, 2), box = new Float32Array(b, o + 8, 6); o += 32; const P = new Uint16Array(b, o, n * 3); o += pad(n * 6); const T = new Uint16Array(b, o, n * 2); o += n * 4; const N = new Int8Array(b, o, n * 4); o += n * 4; const I = new Uint16Array(b, o, k); o += pad(k * 2);
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), from = [box[0], id === 'elk' ? box[1] : 0, id === 'elk' ? 0 : box[2]]; for (let i = 0; i < n * 3; i++) { pos[i] = from[i % 3] + P[i] / 65535 * box[3 + i % 3]; nor[i] = N[Math.floor(i / 3) * 4 + i % 3] / 127; }
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), from = [box[0], id === 'elk' || id === 'shelf' ? box[1] : 0, id === 'elk' ? 0 : box[2]]; for (let i = 0; i < n * 3; i++) { pos[i] = from[i % 3] + P[i] / 65535 * box[3 + i % 3]; nor[i] = N[Math.floor(i / 3) * 4 + i % 3] / 127; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(T, x => x / 65535), 2)); g.setIndex([...I]); return [id, g]; })) as Record<T, THREE.BufferGeometry>;
 }
 /** The corner stove, from tools/stove.py: the corner at x = z = 0, its front towards +z. */
