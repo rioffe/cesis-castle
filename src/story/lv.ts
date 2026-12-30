@@ -174,7 +174,7 @@ export const TALK: Record<string, Talk> = {
   spoon: { lines: [['', 'Karote no izrakuma, jau vitrīnā, uz zaļas drānas gabaliņa. Uz kartītes rakstīts: Sudrabs, C v S, 1770. Atrasta šonedēļ.'], ['', 'Tā ir nospodrināta. Dubļaina tā bija labāka.']] },
   portrait: { lines: [['', 'Grāfs Karls Eberhards fon Zīverss. Uz kartītes rakstīts: Majors. Cēsu pili nopirka 1777. gadā. Viņa rakstāmgalds apskatāms torņa kabinetā, iepriekš piesakoties. Slēdzene ir oriģināla un atverama ar gadskaitli.'], ['you', 'Ne jau 1777. Tad viņš dabūja pili. Kādu gadu cilvēks liek uz savām karotēm?']] },
   deskNo: { lines: [['', 'Slēdzene noklikšķ, padomā un paliek ciet.']] },
-  desk: { lines: [['', 'Četri mazi misiņa ritenīši apgriežas. Vāks ar nopūtu atlaižas.'], ['', 'Rēķini. Sēklas. Vēstule par govi. Un apakšā, salocīts astoņās daļās: VECĀ PILS AR TĀS PAGRABIEM, KĀ ATRASTA.']] },
+  desk: { lines: [['', 'Četri mazi misiņa ritenīši apgriežas. Vidējā atvilktne ar nopūtu atveras.'], ['', 'Rēķini. Sēklas. Vēstule par govi. Un apakšā, salocīts astoņās daļās: VECĀ PILS AR TĀS PAGRABIEM, KĀ ATRASTA.']] },
   match: { lines: [['you', 'Sader. Anna uzzīmēja otru pusi, pati to nezinādama. Tā ir rietumu zāle. Tā ir krāsns. Un aiz tās ir durvis, uz leju.'], ['', 'Tu to pārzīmē burtnīcā un noliec grāfa plānu tieši tā, kā bija, ar visu govi.']] },
   away: { lines: [['f2', 'Tagad es par tualetēm zinu visu. Tās ierīkoja 1961. gadā.'], ['f1', 'Vai atradi?'], ['you', 'Rītnakt. Tam jānotiek rīt. Pēc tam jau skola.']] },
   night: { lines: [
@@ -321,3 +321,21 @@ export const CREDITS = [
   'Ilzes un Andra gaita un skrējiens: īsta cilvēka kustību ieraksti no datu kopas 100STYLE (Ian Mason, Sebastian Starke, Taku Komura), CC BY 4.0 (zenodo.org/records/8127870), vidējoti un pielāgoti viņiem. Tas, kā viņi stāv, skatās un mirkšķina: Humanoit, © 2026 Avetis Zakharyan and Humanoit contributors, MIT licence.',
   'Cilvēki veidoti ar Humanoit. The Black Dog of Cēsis uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.',
 ];
+export const LABELS: Record<string, [string, string, string]> = {
+  count: ['Grāfs Karls Eberhards fon Zīverss', 'J. G. Vendlers, 1779. Audekls, eļļa', 'Majors. Cēsu pili nopirka 1777. gadā.'],
+  s1: ['Grāfa pārvaldnieks', 'J. G. Vendlers, 1781. Audekls, eļļa', 'Veda muižas grāmatas un pierakstīja katru sveci.'],
+  s2: ['Dāma zilā atlasā', 'Nezināms gleznotājs, ap 1840. Audekls, eļļa', 'Vārds nav zināms. Pērles pozēšanai aizņemtas.'],
+  s3: ['Lauku mācītājs', 'H. Treibergs, 1768. Audekls, eļļa', 'Vāca senos nostāstus par pili un tās melno suni.'],
+  s4: ['Jaunās pils saimniecības vadītāja', 'M. Ozolkalne, 1852. Audekls, eļļa', 'Četrdesmit gadus nēsāja visas atslēgas, izņemot vienu.'],
+  castle: ['Vecā pils saulrietā', 'H. Treibergs, 1793. Audekls, eļļa', 'Gleznotājs torņiem uzlika jaunus jumtus. Īstenībā to nebija.'],
+  winter: ['Ziema pie pils', 'P. Sudmalis, 1868. Audekls, eļļa', 'Pilsētnieki ar ragavām šķērso ledu.'],
+  winter2: ['Ziema pie pils', 'Krāsu spiedums pēc P. Sudmaļa gleznas, 1901', 'Pati glezna karājas zaļajā istabā.'],
+  still: ['Maize, citrons un svece', 'Nezināms gleznotājs, 18. gs. Audekls, eļļa', 'Svece tikko nodzisusi.'],
+  sea: ['Kuģi pie Rīgas', 'A. Lindvarts, 1825. Audekls, eļļa', 'Tirdzniecības kuģi gaida vēju.'],
+  sea2: ['Kuģi pie Rīgas', 'A. Lindvarta skolnieka kopija, ap 1830', 'Pirmā karājas šajā pašā istabā. Vai atšķirsi?'],
+  mill: ['Vējdzirnavas krēslā', 'M. Ozolkalne, 1860. Audekls, eļļa', 'Dzirnavnieks vēl neguļ.'],
+  wood: ['Briedis pie meža strauta', 'P. Sudmalis, 1874. Audekls, eļļa', 'Gleznots Gaujas krastu mežos.'],
+  river: ['Plostnieki uz Gaujas', 'P. Sudmalis, 1871. Audekls, eļļa', 'Aiz viņiem sarkanās smilšakmens klintis.'],
+  plan: ['Vendenes pils un pilsēta', 'Ap 1575. gada manierē. Gravīra, izkrāsota ar roku', 'Vendene ir senais vāciskais Cēsu nosaukums.'],
+  livonia: ['Livonijas karte', 'Ap 1575. gada manierē. Gravīra, izkrāsota ar roku', 'Sameklē Wenden: tās ir Cēsis.'],
+};

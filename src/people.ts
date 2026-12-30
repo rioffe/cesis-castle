@@ -18,13 +18,13 @@ const stickMat = paper({ vertex: true });
 const mesh = (p: Paint, m: THREE.Material) => { const o = new THREE.Mesh(p.painted(), m); o.castShadow = m !== ghost; o.receiveShadow = true; return o; };
 
 export interface Outfit extends Look { crest?: string; cap?: 'flat' | 'sun' | 'helmet'; /** Walks and runs as recorded, stands, looks about and blinks as people in Humanoit do. */ alive?: boolean }
-/** The cast. Ilze, Andris and Vera were made for this; the grown-ups are Inga, Juris and Maris, many years older. */
+/** The cast. Ilze, Andris, Vera and the attendant were made for this; the others are Juris and Maris, many years older. */
 export const OUTFITS: Record<string, Outfit> = {
   f1: { who: 'ilze', h: 1.5, alive: true, head: 1.02, shoulders: 0.88, torso: 0.9, limbs: 0.88, hair: '#c39a5c', dye: 0.55, freckles: 0.25, blush: 0.25, tone: '#fffaf6', face: {}, top: '#ffffff', legs: '#9fb0d0', denim: true, shoes: '#ffffff', crest: '#2f5d8a' },
   f2: { who: 'andris', h: 1.46, alive: true, head: 1.03, shoulders: 0.84, torso: 0.86, limbs: 0.86, hair: '#9a7050', dye: 1, freckles: 0.15, blush: 0.25, face: {}, top: '#ffffff', legs: '#6f7890', denim: true, shoes: '#ffffff', crest: '#c8432f' },
   care: { who: 'maris', h: 1.76, head: 0.93, torso: 0.93, limbs: 0.93, shoulders: 0.8, age: 1, stubble: 0.75, blush: 0.75, tone: '#efd2bc', hair: '#8d8a84', dye: 0.9, face: { wide: 0.03, cheeks: -0.05, jaw: 0.09, long: 0.13, chin: 0.004, nose: [0.26, -0.003, 0.005, 0.0035], eyes: [0.93, 0, -0.1], brows: [-0.0035, -0.002], mouth: [0.08, -0.25] }, top: '#565a49', pattern: 4, legs: '#4a4742', shoes: '#4c3d30', hat: [0.108, -0.1], cap: 'flat' },
   arch: { who: 'vera', h: 1.7, blush: 0, face: {}, top: '#ffffff', legs: '#6b705c', shoes: '#ffffff', hair: '#a88c58', dye: 0.75, hat: [0.112, -0.08], cap: 'sun' },
-  att: { who: 'inga', h: 1.63, slight: true, head: 0.98, torso: 1.02, limbs: 0.95, shoulders: 0.98, hips: 1.1, age: 0.95, blush: 0.5, tone: '#f3dccd', hair: '#a19b95', dye: 0.95, face: { wide: 0.03, cheeks: 0.02, jaw: 0.07, long: 0.09, chin: 0.001, nose: [0.12, -0.002, 0.003, 0.002], eyes: [0.94, 0, -0.08], brows: [-0.001, -0.0015], mouth: [0.04, -0.15] }, top: '#75596f', pattern: 3, legs: '#8a6f5e', shoes: '#3a2d28', skirt: '#4a4550' },
+  att: { who: 'attendant', h: 1.63, alive: true, age: 0.75, blush: 0.15, face: {}, top: '#ffffff', legs: '#8a6f5e', shoes: '#6a5650', hair: '#b4aea6', dye: 0.9, skirt: '#46414c' },
   rest: { who: 'juris', h: 1.79, head: 0.94, torso: 0.84, limbs: 0.88, shoulders: 0.8, age: 0.3, stubble: 0.45, blush: 0.3, tone: '#f3dcc8', face: { jaw: 0.05, long: 0.11, chin: 0.004, nose: [0.08, -0.001, 0.002, 0.003], eyes: [0.96, 0, -0.03], brows: [-0.002, 0.0005] }, top: '#cf6420', pattern: 3, legs: '#5a6070', denim: true, shoes: '#7a5a38', hat: [0.1, -0.04], cap: 'helmet' },
 };
 

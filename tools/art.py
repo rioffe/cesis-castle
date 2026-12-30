@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 raw = sys.argv[1]; os.makedirs(raw, exist_ok=True); out = os.path.join(os.path.dirname(__file__), '../public/art')
 LAYERS = ['castle_wall_varriation', 'old_stone_wall', 'byzantine_stone_wall', 'medieval_red_brick', 'white_plaster_rough_01', 'grey_roof_01', 'roof_09', 'weathered_brown_planks',
-          'rock_wall_02', 'leafy_grass', 'grass_path_3', 'forest_leaves_03', 'brown_mud_dry', 'yellow_plaster', 'castle_wall_slates', 'bark_brown_02']
+          'rock_wall_02', 'leafy_grass', 'grass_path_3', 'forest_leaves_03', 'brown_mud_dry', 'yellow_plaster', 'castle_wall_slates', 'bark_brown_02', 'herringbone_parquet', None, 'dark_wood', 'velour_velvet', None]  # None: tools/pictures.py makes these
 SKIES = dict(afternoon='kloofendal_48d_partly_cloudy_puresky', evening='drackenstein_quarry_puresky', dusk='belfast_sunset_puresky', night='kloppenheim_02_puresky', overcast='kloofendal_overcast_puresky',
              rain='overcast_soil_puresky', dawn='qwantani_dusk_2_puresky', sunrise='kloppenheim_06_puresky', autumn='rustig_koppie_puresky')
 def get(url, to):
@@ -53,7 +53,7 @@ def leaves(src):
 
 if __name__ == '__main__':
     with cf.ThreadPoolExecutor(8) as ex:
-        for r in ex.map(lambda t: layer(*t), enumerate(LAYERS)): print(*r)
+        for r in ex.map(lambda t: layer(*t), [(n, i) for n, i in enumerate(LAYERS) if i]): print(*r)
     with cf.ThreadPoolExecutor(3) as ex: s = dict(ex.map(lambda t: sky(*t), SKIES.items()))
     json.dump(s, open(os.path.join(os.path.dirname(__file__), '../src/skies.json'), 'w'), indent=1); print(json.dumps(s))
     leaves(os.path.join(os.path.dirname(__file__), '../node_modules/@dgreenheck/ez-tree/src/lib/assets/leaves'))

@@ -40,14 +40,19 @@ export function stairProfile(floors: readonly number[], from = 0) {
 }
 export type Profile = ReturnType<typeof stairProfile>;
 
-/** Steps as wedges to look at, with one smooth ramp to walk on. */
+/** Solid stone steps to look at, each a slab with a lip on a block that runs smoothly on into the next underneath, with one smooth ramp to walk on. */
 export function spiral(treads: Tris, ramps: Tris, f: Frame, s: Stair, prof: Profile) {
   const pt = (a: number, r: number, y: number) => f.p3(s.u + Math.cos(s.face + a) * r, s.v + Math.sin(s.face + a) * r, y);
-  const n = Math.round(prof.total / TAU * STEPS), da = (prof.total + 2 * LANDING) / n, ro = s.r + 0.04;
+  const n = Math.round(prof.total / TAU * STEPS), da = (prof.total + 2 * LANDING) / n, ro = s.r + 0.04, ri = 0.05, SLAB = 0.05, under = (a: number) => prof.height(a) - 0.27;
+  /** Four corners, turned so that the face looks towards `to`. */
+  const face = (a: number[], b: number[], c: number[], d: number[], to: number[]) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]), k = (u[1] * v[2] - u[2] * v[1]) * to[0] + (u[2] * v[0] - u[0] * v[2]) * to[1] + (u[0] * v[1] - u[1] * v[0]) * to[2]; if (k > 0) treads.quad(a, b, c, d); else treads.quad(d, c, b, a); };
+  const across = (a: number, y0: number, y1: number, way: number) => { const p = pt(a, 1, 0), q = pt(a + 0.01 * way, 1, 0); face(pt(a, ri, y0), pt(a, ro, y0), pt(a, ro, y1), pt(a, ri, y1), [q[0] - p[0], 0, q[2] - p[2]]); };
   for (let i = 0; i < n; i++) {
-    const a0 = -LANDING + i * da, a1 = a0 + da, am = (a0 + a1) / 2, y = prof.height(am) + 0.012; // a landing lies on the floor, not in it: at the same height the two flicker
-    const ring = (h: number) => [pt(a0, 0.05, h), pt(a0, ro, h), pt(am, ro + 0.03, h), pt(a1 + 0.03, ro, h), pt(a1 + 0.03, 0.05, h)];
-    treads.loft(ring(y - 0.22), ring(y)); treads.loft(ring(y - 0.22).reverse(), ring(y - 0.22).reverse(), true);
+    const a0 = -LANDING + i * da, a1 = a0 + da, am = (a0 + a1) / 2, y = prof.height(am) + 0.012, lip = a0 - (i ? 0.028 / ro : 0); // a landing lies on the floor, not in it: at the same height the two flicker
+    const ring = (h: number) => [pt(a0, ri, h), pt(lip, ro, h), pt(am, ro + 0.03, h), pt(a1 + 0.02, ro, h), pt(a1 + 0.02, ri, h)];
+    treads.loft(ring(y - SLAB), ring(y)); face(pt(a0, ri, y - SLAB), pt(lip, ro, y - SLAB), pt(a0, ro, y - SLAB), pt(a0, ri, y - SLAB), [0, -1, 0]);
+    across(a0, Math.min(under(a0), y - SLAB), y - SLAB, -1); if (i === n - 1) across(a1, under(a1), y, 1);
+    for (let j = 0; j < 4; j++) { const b0 = a0 + da * j / 4, b1 = a0 + da * (j + 1) / 4; face(pt(b0, ri, under(b0)), pt(b0, ro, under(b0)), pt(b1, ro, under(b1)), pt(b1, ri, under(b1)), [0, -1, 0]); }
   }
   for (let a = -LANDING, d = Math.PI / 24; a < prof.total + LANDING - 1e-6; a += d) ramps.quad(pt(a, 0.05, prof.height(a)), pt(a, ro, prof.height(a)), pt(a + d, ro, prof.height(a + d)), pt(a + d, 0.05, prof.height(a + d)));
 }

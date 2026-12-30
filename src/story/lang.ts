@@ -14,8 +14,8 @@ export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object
 /** The first language in the reader's own list that we have. */
 export const guess = (wanted: readonly string[]): Lang => wanted.map(w => w.slice(0, 2).toLowerCase()).find(isLang) ?? 'en';
 
-export let { PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, decline } = WORDS.en;
-export function setLang(l: Lang) { ({ PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, decline } = WORDS[l]); }
+export let { PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, LABELS, decline } = WORDS.en;
+export function setLang(l: Lang) { ({ PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, LABELS, decline } = WORDS[l]); }
 
 export interface Names { you: string; f1: string; f2: string; best: string }
 const DEFAULTS = { you: 'youDefault', f1: 'f1Default', f2: 'f2Default', best: 'bestDefault' } as const;

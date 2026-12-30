@@ -28,7 +28,7 @@ import { STEPS, SPOT, FIND_AT, fresh, advance, isSave, stepIndex, type Save, typ
 import { TALK, GOALS, CHAPTERS, CHAT, PROMPT, THOUGHT, UI, FINDS, LEFT, PLACE, own, type PlaceName } from './story/lang';
 
 const sound = new Sound(), ui = new Ui(sound); await new Promise(r => setTimeout(r, 30)); // let the page show its loading line
-ui.onLang = () => { $('#note label').textContent = UI.pin; $<HTMLTextAreaElement>('#text').placeholder = UI.pinPlace; $('#note .go').textContent = UI.pinIt; $('#cancel').textContent = UI.cancel; pad?.label(); }; let pad: TouchPad | undefined; ui.onLang();
+ui.onLang = () => { $('#note label').textContent = UI.pin; $<HTMLTextAreaElement>('#text').placeholder = UI.pinPlace; $('#note .go').textContent = UI.pinIt; $('#cancel').textContent = UI.cancel; pad?.label(); relabel(); }; let pad: TouchPad | undefined, relabel = () => {}; ui.onLang();
 
 // ---- World
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('#view'), powerPreference: 'high-performance' });
@@ -38,7 +38,7 @@ const air = new Atmosphere(renderer, scene);
 // In a function of its own, so that what the building was made from can be forgotten afterwards.
 const { bvh, world, trees } = await (async () => {
 const parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted(); release(); 
-const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(renderer, scene, parts, tower, rooms, trees, art));
+const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(renderer, scene, parts, tower, rooms, trees, art)); relabel = world.museum.relabel;
 // Phones keep the shapes on the graphics chip only.
 if (LITE) scene.traverse(o => { if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return; const g = o.geometry as THREE.BufferGeometry; g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function (this: { array: unknown }) { this.array = null; }); });
 return { bvh, world, trees }; })(), { stage } = world;
@@ -306,7 +306,7 @@ function frame() {
   // Crouch hint, in the wall passage
   if (!stop && mode !== 'title' && player.h > 1 && flat(TOWERS.south.c) < 5 && Math.hypot(player.pos.x - crawlAt(S.crawl.from)[0], player.pos.z - crawlAt(S.crawl.from)[2]) < 2.6 && (lowWarn -= dt) < 0) { lowWarn = 8; ui.think(THOUGHT.crouch); }
   if (!stop && mode !== 'title') aim(); else { ui.prompt(''); spark.visible = false; }
-  for (const g of world.grass) g.visible = !U.uUnder.value && player.pos.y > -3 + (w.indoors ? 0 : -9); world.tick(camera.position, settings.quality); world.museum.tick(camera.position); if (world.museum.door(dt, gates.museum.on || modern(), Math.min(flat([DOORSTEP[0], DOORSTEP[2]]), cast.att.group.visible ? Math.hypot(cast.att.pos.x - DOORSTEP[0], cast.att.pos.z - DOORSTEP[2]) : 99)) && !stop) sound.play('creak');
+  for (const g of world.grass) g.visible = !U.uUnder.value && player.pos.y > -3 + (w.indoors ? 0 : -9); world.tick(camera.position, settings.quality); world.museum.tick(camera.position); world.museum.desk(dt, mode === 'story' && past('desk'), is('match')); if (world.museum.door(dt, gates.museum.on || modern(), Math.min(flat([DOORSTEP[0], DOORSTEP[2]]), cast.att.group.visible ? Math.hypot(cast.att.pos.x - DOORSTEP[0], cast.att.pos.z - DOORSTEP[2]) : 99)) && !stop) sound.play('creak');
   $('#zone').textContent = paused || !w.name ? '' : PLACE[w.name]; air.step(dt, camera.position, w.indoors); sound.step({ place: w.place, night, rain: air.now.rain, tension: Math.max(1 - courage, dog.group.visible && !past('calm') ? 0.8 : 0, is('run') ? 1 : 0) * (paused ? 0 : 1), dogFar: !!st && !modern() && (is('window') || is('climb') || is('listen') || is('night') || is('stove') || is('hound')) });
   air.render(camera);
 }

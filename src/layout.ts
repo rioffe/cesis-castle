@@ -190,6 +190,9 @@ export const westLocal = (u: number, v: number): V2 => {
   return [o[0] + u * c - v * s, o[1] + u * s + v * c];
 };
 
+/** The windows of the New Castle's ground floor, on the yard side (-1) and the garden side (1), and those above them. Every one below has one above; the yard side has three more, over the door and beside it. */
+const inRooms = [MUSEUM.a, MUSEUM.b].flatMap(([a, b]) => [0.22, 0.5, 0.78].map(k => a + (b - a) * k));
+export const CASTLE_WINDOWS = [-1, 1].map(side => { const below = side < 0 ? inRooms.filter(u => u < 9) : [...inRooms, ...MUSEUM.hallWindows]; return { side, below, above: side < 0 ? [...below, -2.735, 0, 2.535] : below }; });
 export const NEW_CASTLE = { name: 'New Castle', p: PP([778, 630], [890, 690], [873, 775], [745, 702]), eaves: 7.5, mansard: 11.5, ridge: 15 };
 export const LINK_BUILDING = { p: PP([664, 571], [778, 631], [746, 700], [722, 690], [745, 641], [692, 613], [688, 617], [655, 600]), eaves: 3.6 };
 

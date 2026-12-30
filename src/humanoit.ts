@@ -1,5 +1,5 @@
 // People made in Humanoit, from Riga Downhill (go_kart): the same models, faces and poses, dressed and aged here for this story.
-// Those models share one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. Vera, Ilze and Andris were made for this story (tools/humanoit.mjs), with their own faces, movements and clothes. See public/art/people/LICENSE.txt.
+// Those models share one body and one head, so everybody gets a face, a height and a build of their own as they are loaded. Vera, Ilze, Andris and the museum's attendant were made for this story (tools/humanoit.mjs), with their own faces, movements and clothes. See public/art/people/LICENSE.txt.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -147,7 +147,7 @@ export class Figure {
       for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const i of [1, 2, 3]) { const b = B[`${S}Hand${f}${i}`]; if (b) this.fingers.push([b, b.quaternion.clone(), i === 1 ? 1 : 1.15]); } const t = B[`${S}HandThumb2`]; if (t) this.fingers.push([t, t.quaternion.clone(), 0.5]);
     }
     this.ankle = at.LeftFoot.y; this.hips = at.Hips.y; this.shoulder = [Math.abs(at.LeftArm.x), at.LeftArm.y, at.LeftArm.z]; this.reach = this.limb[0].a1 + this.limb[0].a2; this.arm = [this.limb[0].a1, this.limb[0].a2]; this.leg = this.limb[0].l1 + this.limb[0].l2; this.hipWide = Math.abs(this.limb[0].hip.x); this.hipDrop = -this.limb[0].hip.y;
-    if (!(l as { alive?: boolean }).alive) this.dress(meshes, l.skirt);
+    if (l.skirt || !(l as { alive?: boolean }).alive) this.dress(meshes, l.skirt);
   }
   private base: THREE.Vector3; private model: THREE.Object3D;
   /** The face, and the points it moves by. H: from the stored points to the head as in `warp`. */
@@ -174,12 +174,12 @@ export class Figure {
     const { at } = this, points: { bone: string; p: THREE.Vector3 }[] = [], jeans = meshes.find(m => m.name === 'jeans')!, home = this.model.position;
     if (skirt) { // under a skirt, stockings: the trousers drawn in round the legs
       const S = metres(jeans), back = S.clone().invert(), P = jeans.geometry.attributes.position as THREE.BufferAttribute, I = jeans.geometry.attributes.skinIndex, W = jeans.geometry.attributes.skinWeight, v = V(), a = V(), b = V();
-      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(S).add(home); let w = 0, side = 'Left'; for (let c = 0; c < 4; c++) { const n = jeans.skeleton.bones[I.getComponent(i, c)].name; if (/Leg$/.test(n)) { w += W.getComponent(i, c); side = n.startsWith('Left') ? 'Left' : 'Right'; } }
-        const up1 = v.y > at[side + 'Leg'].y, h = at[side + 'UpLeg'], k = at[side + 'Leg'], f = at[side + 'Foot']; a.copy(up1 ? h : k); b.copy(up1 ? k : f); const t = (v.y - a.y) / (b.y - a.y); a.lerp(b, t); const thin = 1 - w * (up1 ? 0.26 * Math.min(1, Math.max(0, t * 1.6)) : 0.26 + 0.1 * Math.min(1, t)); v.x = a.x + (v.x - a.x) * thin; v.z = a.z + (v.z - a.z) * thin; v.sub(home).applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(S).add(home); let w = 0, side = 'Left'; for (let c = 0; c < 4; c++) { const n = jeans.skeleton.bones[I.getComponent(i, c)].name; if (/(Leg|Foot)$/.test(n)) { w += W.getComponent(i, c); side = n.startsWith('Left') ? 'Left' : 'Right'; } }
+        const up1 = v.y > at[side + 'Leg'].y, h = at[side + 'UpLeg'], k = at[side + 'Leg'], f = at[side + 'Foot']; a.copy(up1 ? h : k); b.copy(up1 ? k : f); const t = (v.y - a.y) / (b.y - a.y); a.lerp(b, t); const r = Math.hypot(v.x - a.x, v.z - a.z) || 1, leg = up1 ? 0.078 - 0.026 * t : 0.052 + 0.007 * Math.sin(Math.min(1, t * 1.6) * Math.PI) - 0.017 * Math.min(1.1, t), on = w * (up1 ? up(0.12, 0.45, t) : 1), thin = 1 + (Math.min(r, leg + (r - leg) * 0.12) / r - 1) * on; v.x = a.x + (v.x - a.x) * thin; v.z = a.z + (v.z - a.z) * thin; v.sub(home).applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
     }
     for (const m of meshes) { if (!m.visible || (skirt ? m !== jeans : !/^(jeans|knit|tee|shirt)$/.test(m.name))) continue; const S = metres(m), P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight; for (let i = 0; i < P.count; i++) { let k = 0; for (let c = 1; c < 4; c++) if (W.getComponent(i, c) > W.getComponent(i, k)) k = c; points.push({ bone: m.skeleton.bones[I.getComponent(i, k)].name, p: V().fromBufferAttribute(P, i).applyMatrix4(S).add(home) }); } }
     this.body = new Body(points, at); for (const { bone } of this.body.balls) this.frames[bone] ??= { at: at[bone].clone(), turn: Q() };
-    if (!skirt) return; const c = this.cloth = new Skirt(at.Hips, at.Hips.y + 0.07, at.LeftLeg.y - 0.13, this.body), mat = paper({ kind: 'cloth', rest: M4(), color: skirt, double: true, rough: 0.95, normal: cloths.hessian_230_nor }), was = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
+    if (!skirt) return; const c = this.cloth = new Skirt(at.Hips, points.reduce((y, q) => Math.max(y, q.p.y), 0) + 0.02, at.LeftLeg.y - 0.13, this.body, points.map(q => q.p)), mat = paper({ kind: 'cloth', rest: M4(), color: skirt, double: true, rough: 0.95, normal: cloths.hessian_230_nor }), was = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
     mat.onBeforeCompile = (sh, r) => { was.call(mat, sh, r); sh.vertexShader = 'attribute vec3 home;\n' + sh.vertexShader.replace('uAt * vec4(position', 'uAt * vec4(home'); }; mat.customProgramCacheKey = () => key() + 'skirt'; // the weave stays where it is in the cloth
     const o = new THREE.Mesh(c.geometry, mat); o.name = 'skirt'; o.castShadow = o.receiveShadow = true; this.group.add(o);
   }
@@ -196,7 +196,7 @@ export class Figure {
   private keepClear(k: number, s: number, from: THREE.Vector3, hand: THREE.Vector3, dt: number) {
     const { t, d } = this, l = this.limb[k], x0 = hand.x; let need = 0; for (let n = 0; n < 4; n++) {
       hand.x = x0 + s * need; this.solve(from, hand, l.a1, l.a2, this.pole.set(s * 0.3, 0, -1)); let more = 0; d.copy(this.lo).normalize(); t.copy(from).add(this.hi);
-      for (const [e, r] of [[0.55, 0.045], [0.8, 0.045], [1, 0.042], [1.18, 0.05], [1.36, 0.045], [1.5, 0.036]]) { const z = l.a2 * e, x = t.x + d.x * z, y = t.y + d.y * z, c = (this.cloth ?? this.body!).clear(s, y, t.z + d.z * z, r); if (c > x * s) more = Math.max(more, (c - x * s) / Math.min(1, 0.35 + 0.65 * e)); } if (more < 5e-4) break; need += more;
+      for (const [e, r] of [[0.55, 0.045], [0.8, 0.047], [1, 0.047], [1.18, 0.056], [1.36, 0.052], [1.5, 0.042]]) { const z = l.a2 * e, x = t.x + d.x * z, y = t.y + d.y * z, c = (this.cloth ?? this.body!).clear(s, y, t.z + d.z * z, r); if (c > x * s) more = Math.max(more, (c - x * s) / Math.min(1, 0.35 + 0.65 * e)); } if (more < 5e-4) break; need += more;
     }
     need = Math.min(0.26, need); this.aside[k] = Math.max(need, this.aside[k] + (need - this.aside[k]) * (1 - Math.exp(-dt * 5))); hand.x = x0 + s * this.aside[k];
   }

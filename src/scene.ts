@@ -9,7 +9,7 @@ import { dress } from './dress';
 import { Wood, Grass, litter, boulders, plantBushes, type Meadow } from './flora';
 import type { Art } from './art';
 import { digProps, softProps, solidProps, Paint, shedFrame } from './props';
-import { southFrame, museumFrame, type Interiors } from './interiors';
+import { southFrame, type Interiors } from './interiors';
 import { imagine } from './imagined';
 import { letter } from './letter';
 import { museum, type Museum } from './museum';
@@ -27,7 +27,7 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
   const PALE = '#efe3c4', masonry = { edge: LITE ? 1.05 : 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: LITE ? 1.4 : 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
   add(ruins, { flat: PALE, kind: 'stone' }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
   add(dress(tower.vault), { flat: '#22347f', kind: 'plaster' }, false); add(dress(tower.ribs), { flat: '#f0d891', kind: 'brick', double: true }, false); add(dress(tower.wood), { flat: '#b98a4c', kind: 'wood', color: '#c9bca8' });
-  const south = add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
+  const south = add(dress(rooms.south, tidy), { flat: PALE, kind: 'stone' }); add(dress(rooms.treads), { flat: '#d9c9a4', kind: 'slab' }); add(dress(rooms.steps), { flat: '#e8dcbc', kind: 'step' }); add(dress(rooms.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(rooms.cave, { edge: 0.55, rough: 0.07 }), { flat: '#c9a877', kind: 'rock' }, false);
   const roof = add(dress(parts.roof), { flat: '#b9502f', kind: 'roof', double: true }); add(dress(parts.plaster), { flat: '#f2e2b4', kind: 'render' }); add(dress(parts.wood), { flat: '#b98a4c', kind: 'wood', color: '#d8d0c4' });
   // The town. What is fixed flat to a wall is drawn a touch nearer than the wall: from across the town the few centimetres between them are too little to tell, and they would flicker.
   const proud = (m: THREE.Mesh, k: number) => { if (k) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 * k }); };
@@ -73,7 +73,6 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
   { const t = southFrame.world(Math.cos(2.5) * (SOUTH_IN.prison.r - 0.05), Math.sin(2.5) * (SOUTH_IN.prison.r - 0.05)); decal(DECALS.tally, 1.1, 1.1, [t[0], D.tally[1], t[1]], yaw(t, sth)); }
   const sc = southFrame.world(SOUTH_IN.stair.u, SOUTH_IN.stair.v), inward = (p: readonly number[], k: number) => [p[0] + (sc[0] - p[0]) * k, p[1], p[2] + (sc[1] - p[2]) * k], cy = yaw([D.carving[0], D.carving[2]], sc);
   decal(DECALS.carved, 0.62, 0.8, inward(D.carving, 0.06), cy); const mark = decal(DECALS.three, 0.2, 0.2, [inward(D.carving, 0.07)[0], D.carving[1] - 0.6, inward(D.carving, 0.07)[2]], cy);
-  { const p = museumFrame.world(-12.68, -0.5), o = museumFrame.world(0, -0.5); decal(DECALS.portrait, 1.1, 1.6, [p[0], 2, p[1]], yaw(p, o)); }
   decal(DECALS.serpent, 1, 0.6, [D.serpent[0], D.serpent[1] - 0.05, D.serpent[2] - 0.03], 0); { const f = new Frame([D.chest[0], D.chest[2]], 0.6), p = f.world(0, 0); const l = decal(DECALS.lid, 1.1, 0.5, [p[0], PASSAGE.rooms[2].floor + 0.58, p[1]], 0); l.rotation.set(-Math.PI / 2, 0, -0.6 + Math.PI); }
 
   // ---- The castle that only the three of us can see
@@ -89,7 +88,7 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
     const g = new THREE.ShapeGeometry(star); g.rotateX(Math.PI / 2); const at: THREE.Vector3[] = []; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) if ((i + j) % 2 === 0 && !(i === 3 && j === -3)) at.push(over(i / 6 * M.a * 0.96, j / 6 * M.b * 0.96)); const s = new THREE.InstancedMesh(g, paper({ flat: '#ffd23e', ghost: true, double: true, glow: 0.7 }), at.length); at.forEach((p, i) => s.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.07, p.z))); imagined.add(s);
     const pin = over(M.a * 0.5, -M.b * 0.5), c = D.channel, d = v(c[0] - pin.x, 0, c[2] - pin.z).setLength(0.3); add(new Paint().in('#2e2a28').bar([pin.x, pin.y + 0.1, pin.z], [pin.x, pin.y - 0.16, pin.z], 0.03).bar([pin.x, pin.y - 0.16, pin.z], [pin.x + d.x, pin.y - 0.2, pin.z + d.z], 0.026).painted(), { vertex: true }); (D.missing as unknown as number[])[1] = pin.y - 0.15; }
 
-  const show = museum(renderer, LITE ? [parts.stone] : [parts.stone, tower.stone, parts.roof]); scene.add(show.group);
+  const show = museum(LITE ? [parts.stone] : [parts.stone, tower.stone, parts.roof], art.museum); scene.add(show.group);
 
   // ---- Things that come and go with the story
   const stage: World['stage'] = {}, put = (id: string, p: Paint, glow = 0) => (stage[id] = p.stones.length ? add(boulders(p.stones), { vertex: true, kind: 'rock' }) : add(p.painted(), { vertex: true, glow }));

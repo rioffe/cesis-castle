@@ -44,6 +44,18 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 
 - `python3 tools/art.py <download folder>` downloads the Poly Haven scans and skies and packs them.
 - `node tools/trees.mjs` grows the trees.
+- `python3 tools/furniture.py <download folder>`, then `node tools/furniture.mjs <download folder>`, downloads the museum's scanned furniture from Poly Haven and packs it.
+- `python3 tools/pictures.py <folder>` packs the museum's paintings, carpets, marble and wallpaper. They were painted by FLUX 3 Klein, an image model; `tools/paintings.json` has the words for each.
+- `python3 tools/globe.py <folder>` draws the museum's globe of about 1770 from the Natural Earth coastlines, leaving out what had not been charted then.
+- `node tools/porcelain.mjs`, with `npm run dev` running, makes the two porcelain ladies from a Humanoit character.
+- `node tools/models.mjs <folder>` packs the elk's head, the samovar, the four knights, the green lamp and the count's pen holder and quill. `tools/quill.py` first gives the quill its colours.
+- `python3 tools/stove.py` models the corner stove: every scroll on its tiles is a stroke of clay laid down by the script.
+- `python3 tools/books.py <folder with the fonts>` writes the open books: Fraktur, the count's Kurrent, a menuet, and the attendant's notes.
+- `python3 tools/board.py <photographs> <fonts>` types and stamps the papers on the notice board, in Latvian and Russian.
+- `tools/dress.py` mends the colours of the folk dress; `node tools/models.mjs <folder> dress` packs it.
+- `tools/desk.py` gives the count's desk a proper back and a drawer that slides; `node tools/models.mjs <folder> desk` packs it.
+- `python3 tools/maps.py <folder>` engraves the two maps on the museum's walls, Livonia and Wenden, in the manner of about 1575.
+- `node tools/light.mjs`, with `npm run dev` running, works out the light and shadows in the museum. Run it again after moving anything in there.
 - `python3 tools/people.py ../go_kart` copies the Humanoit characters from Riga Downhill.
 - `node tools/humanoit.mjs <export.glb> public/art/people/vera.glb` packs Vēra from her Humanoit "Game-ready GLB"; the same with `ilze.glb` and `andris.glb` packs Ilze and Andris. All three were made in Humanoit for this game. The top of the file has the second step, which compresses them.
 - `python3 tools/moves.py <folder>` turns two recordings from the 100STYLE dataset into `src/moves.ts`, the walk and run Ilze and Andris use.
@@ -54,7 +66,7 @@ Vēra is a grown-up model of her own. The other grown-ups are Riga Downhill char
 
 ## Credits
 
-Scans and skies: Poly Haven (CC0). Trees: ez-tree (MIT). People: Humanoit, with content under the Unreal Engine EULA.
+Scans, skies and the museum's furniture: Poly Haven (CC0). The museum's paintings and carpets: made with FLUX 3 Klein by Black Forest Labs. The faces are invented, and so are the painters and stories on the cards, apart from Count Sievers buying the castle. The globe's and the Livonia map's coastlines: Natural Earth (public domain). The elk's head, the samovar, the knights, the lamps, the pen holder and the quill: CC0 models made with Meshy AI. The folk dress and the count's desk: made with Meshy AI for this game. Lettering in the books: UnifrakturMaguntia by J. Mach Wust, 18th Century Kurrent by Peter Wiegel and Bad Script by Roman Shchyukin (all SIL Open Font License); what the books say is invented. Trees: ez-tree (MIT). People: Humanoit, with content under the Unreal Engine EULA.
 
 Ilze's and Andris's walk and run: the [100STYLE dataset](https://doi.org/10.5281/zenodo.8127870) by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), averaged and fitted to them. How they stand, glance and blink is adapted from [Humanoit](https://github.com/azakhary/humanoit)'s own code (MIT, [notice](public/LICENSE-HUMANOIT.txt)).
 

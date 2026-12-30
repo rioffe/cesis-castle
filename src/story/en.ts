@@ -170,7 +170,7 @@ export const TALK: Record<string, Talk> = {
   spoon: { lines: [['', 'The spoon from the trench, already in a case, on a square of green cloth. The card says: Silver, C v S, 1770. Found this week.'], ['', 'It has been polished. You liked it better muddy.']] },
   portrait: { lines: [['', 'Count Carl Eberhard von Sievers. The card says: Major. Bought Cēsis Castle in 1777. His writing desk may be seen in the tower study, by appointment. The lock is original, and is opened with a year.'], ['you', 'Not 1777. That’s when he got the castle. What year does a person put on his own spoons?']] },
   deskNo: { lines: [['', 'The lock clicks, thinks about it, and stays shut.']] },
-  desk: { lines: [['', 'Four small brass wheels go round. The lid lets go with a sigh.'], ['', 'Bills. Seeds. A letter about a cow. And underneath, folded in eight: THE OLD CASTLE, WITH ITS CELLARS, AS FOUND.']] },
+  desk: { lines: [['', 'Four small brass wheels go round. The middle drawer lets go with a sigh.'], ['', 'Bills. Seeds. A letter about a cow. And underneath, folded in eight: THE OLD CASTLE, WITH ITS CELLARS, AS FOUND.']] },
   match: { lines: [['you', 'It fits. Anna drew the other half without knowing it. That’s the west hall. That’s the stove. And there’s a door behind it, going down.'], ['', 'You copy it into the notebook, and put the count’s plan back exactly as it was, cow and all.']] },
   away: { lines: [['f2', 'I know everything about the toilets now. They were put in in 1961.'], ['f1', 'Did you find it?'], ['you', 'Tomorrow night. It has to be tomorrow. After that it’s school.']] },
   night: { lines: [
@@ -316,6 +316,25 @@ export const CREDITS = [
 export const LEFT: Record<string, string> = { token: 'the lead token with the dog', star: 'the gold star', coins: 'a matchbox of old coins' };
 /** Notebook sketches, by the step that earns them. */
 export const SKETCH: Record<string, string> = { token: 'The token. Lead, very heavy.', sky: 'The Master’s ceiling. One star is missing.', stone: 'Half a drawing, from behind the ninth stone.', eyes: 'What was at the bottom of the stairs.', shieldstone: 'Rubbing. South Tower, on the stair nobody knows about.', match: 'The count’s plan, copied. The stove, and a door behind it.', chest: 'It has three legs. It was the best thing she had.' };
+/** What the cards under the museum’s pictures say: the picture, who made it and when, and a word about it. The painters are invented. */
+export const LABELS: Record<string, [string, string, string]> = {
+  count: ['Count Carl Eberhard von Sievers', 'J. G. Wendler, 1779. Oil on canvas', 'Major. Bought Cēsis Castle in 1777.'],
+  s1: ['The Count’s Steward', 'J. G. Wendler, 1781. Oil on canvas', 'He kept the accounts of the estate and wrote down every candle.'],
+  s2: ['Lady in Blue Satin', 'Unknown painter, about 1840. Oil on canvas', 'Her name is lost. The pearls were borrowed for the sitting.'],
+  s3: ['A Country Pastor', 'H. Treyberg, 1768. Oil on canvas', 'He collected the old tales about the castle and its black dog.'],
+  s4: ['The Housekeeper of the New Castle', 'M. Ozolkalne, 1852. Oil on canvas', 'For forty years she carried all the keys but one.'],
+  castle: ['The Old Castle at Sunset', 'H. Treyberg, 1793. Oil on canvas', 'The painter gave the towers new roofs. In truth they had none.'],
+  winter: ['Winter by the Castle', 'P. Sudmalis, 1868. Oil on canvas', 'Townspeople crossing the ice with a sledge.'],
+  winter2: ['Winter by the Castle', 'Colour print after P. Sudmalis, 1901', 'The painting itself hangs in the green room.'],
+  still: ['Bread, Lemon and Candle', 'Unknown painter, 18th century. Oil on canvas', 'The candle has only just gone out.'],
+  sea: ['Ships off Riga', 'A. Lindvart, 1825. Oil on canvas', 'Merchant ships waiting for the wind.'],
+  sea2: ['Ships off Riga', 'Copy by a pupil of A. Lindvart, about 1830', 'The first one hangs across the room. Can you tell them apart?'],
+  mill: ['Windmill at Dusk', 'M. Ozolkalne, 1860. Oil on canvas', 'The miller is still awake.'],
+  wood: ['Stag by a Forest Stream', 'P. Sudmalis, 1874. Oil on canvas', 'Painted in the woods along the Gauja.'],
+  river: ['Raftsmen on the Gauja', 'P. Sudmalis, 1871. Oil on canvas', 'Behind them, the red sandstone cliffs.'],
+  plan: ['Wenden, castle and town', 'In the manner of about 1575. Engraving, coloured by hand', 'Wenden is the old German name of Cēsis.'],
+  livonia: ['Map of Livonia', 'In the manner of about 1575. Engraving, coloured by hand', 'Look for Wenden: that is Cēsis.'],
+};
 /** Places, as shown on the map, in the corner of the screen and on the free-walk buttons. The code uses the English names. */
 export const PLACE = {
   'East gate': 'East gate', Bridge: 'Bridge', Courtyard: 'Courtyard', 'Great hall': 'Great hall', 'Under the North Tower': 'Under the North Tower', 'Riekstu kalns': 'Riekstu kalns', 'Ruined west tower': 'Ruined west tower', 'New Castle yard': 'New Castle yard', Moat: 'Moat', 'Master’s Chamber': 'Master’s Chamber', 'Great hall, east wing': 'Great hall, east wing', Chapel: 'Chapel', 'South wing': 'South wing', 'West wing cellars': 'West wing cellars', 'Gate passage': 'Gate passage', 'South bailey': 'South bailey', 'Castle park': 'Castle park', 'West Tower': 'West Tower', 'South Tower': 'South Tower', 'North Tower': 'North Tower', 'Ruined tower': 'Ruined tower', 'Lademacher Tower': 'Lademacher Tower', 'New Castle': 'New Castle', 'New Castle, museum': 'New Castle, museum', 'West Tower, cellar': 'West Tower, cellar', 'West Tower, ground floor': 'West Tower, ground floor', 'West Tower, Master’s Chamber': 'West Tower, Master’s Chamber', 'West Tower, stair': 'West Tower, stair', 'West Tower, third floor': 'West Tower, third floor', 'West Tower, attic': 'West Tower, attic', 'South Tower, prison': 'South Tower, prison', 'South Tower, top room': 'South Tower, top room',

@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { Manifold } from 'manifold-3d';
-import { TOWERS, SOUTH_IN as S, MUSEUM as U, NEW_CASTLE, PASSAGE, CASTLE_TURN, type V2 } from './layout';
+import { TOWERS, SOUTH_IN as S, MUSEUM as U, NEW_CASTLE, PASSAGE, CASTLE_TURN, type V2, CASTLE_WINDOWS } from './layout';
 import { Tris, hash } from './build';
 import { kit, Frame, stairProfile, spiral, TAU, type Stair } from './solid';
 
@@ -11,10 +11,10 @@ const mt = U.tower;
 export const studyStair: Stair = { u: mt.u + Math.cos(mt.stair.a) * mt.stair.d, v: mt.v + Math.sin(mt.stair.a) * mt.stair.d, r: mt.stair.r, face: mt.stair.a + Math.PI };
 export const STUDY_STAIR = stairProfile([U.floor, mt.study]);
 
-export interface Interiors { south: THREE.BufferGeometry; plaster: THREE.BufferGeometry; treads: THREE.BufferGeometry; cave: THREE.BufferGeometry; ramps: THREE.BufferGeometry }
+export interface Interiors { south: THREE.BufferGeometry; plaster: THREE.BufferGeometry; treads: THREE.BufferGeometry; /** Of the stair to the count's study. */ steps: THREE.BufferGeometry; cave: THREE.BufferGeometry; ramps: THREE.BufferGeometry }
 
 export async function buildInteriors(url?: string): Promise<Interiors> {
-  const k = await kit(url), treads = new Tris(), ramps = new Tris();
+  const k = await kit(url), treads = new Tris(), steps = new Tris(), ramps = new Tris();
 
   // ---- South Tower
   const T = TOWERS.south, body: Manifold[] = [k.cyl(0, 0, T.r + 0.6, -6.5, 1, 48, T.r), k.cyl(0, 0, T.r, 0.9, T.top, 48)];
@@ -51,13 +51,9 @@ export async function buildInteriors(url?: string): Promise<Interiors> {
   const air: Manifold[] = [U.a, U.hall, U.b].map(([u0, u1]) => k.box(u0, u1, U.v0, U.v1, U.floor, U.top));
   for (const v of U.doors) air.push(k.box(U.a[1] - 0.2, U.hall[0] + 0.2, v - 0.65, v + 0.65, U.floor, U.floor + 2.2), k.box(U.hall[1] - 0.2, U.b[0] + 0.2, v - 0.65, v + 0.65, U.floor, U.floor + 2.2));
   air.push(k.box(-0.95, 0.95, -12, U.v0 + 0.2, U.floor, U.floor + 3)); // door from the yard
-  for (const u of U.hallWindows) air.push(k.box(u - 0.6, u + 0.6, U.v1 - 0.1, 12, 1.1, 2.9));
-  for (const [u0, u1] of [U.a, U.b]) for (const f of [0.22, 0.5, 0.78]) {
-    const u = u0 + (u1 - u0) * f;
-    air.push(k.box(u - 0.6, u + 0.6, U.v1 - 0.1, 12, 1.1, 2.9)); if (u < 9) air.push(k.box(u - 0.6, u + 0.6, -12, U.v0 + 0.1, 1.1, 2.9));
-  }
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { // blind upper windows: a shallow recess
-    const u = -12.5 + i * 2.75, e = edgeV(walls, u, s); if (e !== undefined) air.push(k.box(u - 0.55, u + 0.55, e - 0.22, e + 0.22, 4.9, 6.7));
+  for (const { side, below, above } of CASTLE_WINDOWS) {
+    for (const u of below) air.push(side > 0 ? k.box(u - 0.6, u + 0.6, U.v1 - 0.1, 12, 1.1, 2.9) : k.box(u - 0.6, u + 0.6, -12, U.v0 + 0.1, 1.1, 2.9));
+    for (const u of above) { const e = edgeV(walls, u, side); if (e !== undefined) air.push(k.box(u - 0.55, u + 0.55, e - 0.22, e + 0.22, 4.9, 6.7)); } // blind upper windows: a shallow recess
   }
   const tc: V2 = [mt.u, mt.v];
   air.push(k.cyl(...tc, mt.r, U.floor, U.top, 32), k.cyl(...tc, mt.studyR, mt.study, mt.studyTop, 32), k.arch(tc, mt.dir, mt.r * 0.8, 7.4, 1.2, 1.2, U.floor, U.floor + 2.1));
@@ -66,7 +62,7 @@ export async function buildInteriors(url?: string): Promise<Interiors> {
   for (const a of [-1.75, 0.9]) air.push(k.arch(tc, a, 2.6, 9, 1.3, 0.8, mt.study + 1, mt.study + 2.6));
   const plaster = new Tris();
   k.emit(k.M.union(solid).subtract(k.M.union(air)).add(k.cyl(studyStair.u, studyStair.v, 0.12, 0, mt.study + 2.4, 12)), mf, plaster);
-  spiral(treads, ramps, mf, studyStair, STUDY_STAIR);
+  spiral(steps, ramps, mf, studyStair, STUDY_STAIR);
 
   // ---- The passage: build the air, then turn it inside out
   const cave = new Tris(), W = new Frame([0, 0], 0), hollow: Manifold[] = [];
@@ -84,7 +80,7 @@ export async function buildInteriors(url?: string): Promise<Interiors> {
     tunnel([r.from[0], r.from[1], r.floor + (r.id === 'chest' ? 0.35 : 0)], [r.c[0], r.c[1], r.floor], 1.5, 2, 40 + r.r * 10);
   }
   k.emit(k.M.union(hollow), W, cave, true);
-  return { south: south.geometry(), plaster: plaster.geometry(), treads: treads.geometry(), cave: cave.geometry(), ramps: ramps.geometry() };
+  return { south: south.geometry(), plaster: plaster.geometry(), treads: treads.geometry(), steps: steps.geometry(), cave: cave.geometry(), ramps: ramps.geometry() };
 }
 /** Where the wall line of a four-sided building crosses a given u, on the near (-1) or far (1) side. */
 function edgeV(p: V2[], u: number, side: number) {
