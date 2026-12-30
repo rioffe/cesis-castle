@@ -1,4 +1,11 @@
 // The words, in the game's own type. Most are lines from the children's diary, as they stand in src/story/.
+import { EXTRA } from './shots.js';
+/** Only in the long cut. The last is what stands on the back of the dog's portrait, in the game. */
+const MORE = {
+  en: { church: ['St. John’s turned seven hundred', 'that summer.'], hall: 'Slippers on. Hands to yourself.', model: 'The whole castle, under glass.', desk: 'A desk that opens with a year.', hound: ['And on the back of one picture:', '“He comes when he likes.”'] },
+  lv: { church: ['Svētā Jāņa baznīcai tovasar', 'apritēja septiņi simti gadu.'], hall: 'Čības kājās. Rokas pie sevis.', model: 'Visa pils zem stikla.', desk: 'Galds, ko atver ar gadskaitli.', hound: ['Un vienai gleznai otrā pusē:', '„Nāk, kad pats grib.”'] },
+  ru: { church: ['Церкви Святого Иоанна', 'в то лето исполнилось семьсот лет.'], hall: 'Тапочки надеть. Руками не трогать.', model: 'Весь замок под стеклом.', desk: 'Стол, который открывается годом.', hound: ['А на обороте одной картины:', '«Приходит, когда сам захочет».'] },
+};
 export const WORDS = {
   en: { place: 'Cēsis, August 1984.', tag: ['You are twelve, and the castle', 'is yours until dark.'], fight: ['When we fight, I can nearly', 'see the banners.'], window: ['Two red lights in the tower window.', 'They moved. They looked back.'], ilze: ['Ilze', 'It has to be a real flame.'], dark: 'It is properly dark in there.', foot: 'It didn’t bark.', run: ['We ran. None of us will say', 'who ran first.'],
     quick: ['A tower without a stair.', 'A way through the wall.', 'A letter nobody opened.', 'A museum in the rain.', 'Someone at every door.', 'And a caretaker without a lantern.'], night: ['Last night of the holidays.', 'Everyone said they weren’t scared.'], fits: 'I am the only one who fits.', title: 'The Black Dog of Cēsis', sub: 'A mystery in a real castle', play: 'Play it free in your browser', on: 'Computer · Phone · Tablet' },
@@ -18,8 +25,14 @@ const fits = (g, L, px, room, space = 0) => Math.min(px, ...L.map(s => px * room
 /** A line of the diary, or two, the second a moment after the first. */
 const foot = () => tall ? 460 : 130; // clear of the buttons that phones lay over the bottom
 const diary = (g, t, a, b, lines, gap = 0, px = 58) => show(g, t, a, b, u => { const L = [lines].flat(); px = fits(g, L, px, W - 110); L.forEach((s, i) => text(g, s, W / 2, H - foot() - (L.length - 1 - i) * px * 1.32, px, { it: true, alpha: gap ? soft((u - i * gap) / 0.45) : 1 })); });
+/** The words of the long cut: those of the short one, moved along, and its own. */
+export function drawLong(g, t, lang = 'en') {
+  let gone = 0; for (const e of EXTRA) { const a = bar(e.at) + gone, b = a + e.n * 2.4; if (t < a) break; if (t < b) { drawCards(g, -1, lang); const L = MORE[lang], u = t - a, B = 2.4; // its own frame, empty
+      if (e.id === 'church') diary(g, u, 5.6, 10.6, L.church, 0.9); else { diary(g, u, 0.3, 2 * B - 0.3, L.hall); diary(g, u, 7 * B + 0.12, 8 * B - 0.05, L.model); diary(g, u, 9 * B + 0.12, 10 * B - 0.05, L.desk); diary(g, u, 10 * B + 0.3, 12 * B - 0.15, L.hound, 1.7); } return; } gone += e.n * 2.4; }
+  drawCards(g, t - gone, lang);
+}
 export function drawCards(g, t, lang = 'en') {
-  const L = WORDS[lang], k = Math.min(g.canvas.width, g.canvas.height) / 1080; W = g.canvas.width / k; H = g.canvas.height / k; tall = H > W; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); const black = a => { if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); } };
+  const L = WORDS[lang], k = Math.min(g.canvas.width, g.canvas.height) / 1080; W = g.canvas.width / k; H = g.canvas.height / k; tall = H > W; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); if (t < 0) return; const black = a => { if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); } };
   black(1 - t / 1.1); show(g, t, 1.1, 4.5, () => text(g, L.place, W / 2, H - foot(), 76, {}), 0.7);
   diary(g, t, 5.2, 9.3, L.tag); diary(g, t, 16.95, 19.1, L.fight); diary(g, t, 29.9, 33.4, L.window, 1.3);
   show(g, t, 33.75, 35.9, () => { const px = 50, w = Math.max(width(g, L.ilze[1], px), 420) + 90, x = W / 2 - w / 2, y = H - foot() - 120; g.fillStyle = PAPER; g.shadowColor = '#0009'; g.shadowBlur = 30; g.fillRect(x, y, w, 150); g.shadowBlur = 0; text(g, L.ilze[0], x + 45, y + 52, 32, { col: RED, align: 'left', shadow: 0 }); text(g, L.ilze[1], x + 45, y + 112, px, { col: INK, align: 'left', shadow: 0 }); }, 0.12, 0.15);

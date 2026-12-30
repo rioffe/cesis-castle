@@ -56,6 +56,32 @@ z8 | z8 | z8 | z8 |
 "D" ^F2 GA d4 | "G" B2 AG A4 | "D" D8 |
 ```
 
+## The long cut
+
+139.2 seconds: the same film with eighteen bars more. The church comes after bar 4, when the friends set off; the museum after bar 24, once the rain has begun. Everything later moves along.
+
+| Bars more | Shot | What we see | Words |
+|---|---|---|---|
+| 2 | 02a rose | The west door of St John’s: from the stained glass back to the whole tower | |
+| 4 | 02b over | Up round the tower and over the roofs, until the castle stands behind the spire | St. John’s turned seven hundred that summer. |
+| 2 | 18a hall | In at the front door; the lady at the desk | Slippers on. Hands to yourself. |
+| 2, 1 | 18b, 18c | The counts’ drawing room; the porcelain | |
+| 1, 1 | 18d, 18e | The Siege of Wenden; a suit of armour | |
+| 1 | 18f model | The model of the castle | The whole castle, under glass. |
+| 1 | 18g library | The round library | |
+| 1 | 18h study | The count’s desk | A desk that opens with a year. |
+| 2 | 18i hound | The black dog’s portrait | And on the back of one picture: “He comes when he likes.” |
+
+The church was consecrated in June 1284. The words on the back of the portrait are on its card in the game.
+
+```abc long
+% Over the church: bells, and the tune climbing
+"F" c4 A2 F2 | "C" G4 E2 G2 | "Dm" A4 F2 A2 | "Bb" d4 c2 _B2 | "F" A2 c2 f4 | "C" e2 d2 c4 |
+% The museum: a music box, and the clock in the hall
+"F" f2 c2 A2 c2 | "C" e2 c2 G4 | "Dm" d2 A2 F2 A2 | "Bb" f2 d2 _B4 | "Gm" _B2 d2 g4 | "C" e2 g2 c4 |
+"F" A2 c2 f2 c2 | "A" ^c2 e2 A4 | "Dm" D2 F2 A2 d2 | "Bb" _B2 d2 F4 | "Gm" G2 _B2 d4 | "A" ^c8 |
+```
+
 ## Making it
 
-`python3 trailer/make_trailer.py` does everything and writes `trailer/work/black-dog-trailer-en.mp4`; `--lang lv` or `--lang ru` changes the words, and `--reuse` keeps the pictures already drawn. It needs `npm install`, Google Chrome, ffmpeg, numpy, FluidSynth and the MuseScore General SoundFont. `node trailer/make.mjs stills` draws a few frames of every shot to look at.
+`python3 trailer/make_trailer.py` does everything and writes `trailer/work/black-dog-trailer-en.mp4`; `--cut long` makes the long one, `--lang lv` or `--lang ru` changes the words, and `--reuse` keeps the pictures already drawn. It needs `npm install`, Google Chrome, ffmpeg, numpy, FluidSynth and the MuseScore General SoundFont. `node trailer/make.mjs stills` draws a few frames of every shot to look at.

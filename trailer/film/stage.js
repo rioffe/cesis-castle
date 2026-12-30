@@ -1,7 +1,7 @@
 // The set. Steps the game a frame at a time and puts the camera, the people and the light where the shot wants them.
-import { shots } from './shots.js';
+import { shots, LONG } from './shots.js';
 import { ground } from '/src/terrain.ts';
-import { drawCards } from './cards.js';
+import { drawCards, drawLong } from './cards.js';
 const K = window.filmClock, G = window.cesis, wait = ms => new Promise(r => setTimeout(r, ms)), view = document.querySelector('#view');
 document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > *:not(#view):not(#cards) { display: none !important } #cards { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }' })); const cards = document.createElement('canvas'); cards.id = 'cards'; document.body.append(cards);
 const lantern = G.camera.children[0]; let flame; { let s = G.camera; while (s.parent) s = s.parent; s.traverse(o => { if (o.isPointLight) flame = o; }); s.traverse(o => { if (o.isSprite && !o.parent.parent) o.visible = false; }); }
@@ -36,8 +36,8 @@ export async function begin(i, rate) {
   for (let k = 40; k > 0; k--) { K.t = s.t0 - k * 0.1; o.eyes = o.lamp = 0; o.hold = false; act(s, 0, 0, 0.1); const p = G.player; p.pos.set(o.at[0], o.at[1] - p.eye, o.at[2]); const f = K.next; K.next = null; f(K.t * 1000); }
   G.U.uTime.value = s.t0;
 }
-export const frame = f => go(f / fps, f ? 1 / fps : 0), jpeg = q => view.toDataURL('image/jpeg', q).slice(23), list = () => shots.map(({ id, a, b }) => ({ id, a, b }));
-export const words = (t, lang) => drawCards(cards.getContext('2d'), t, lang);
+export const frame = f => go(f / fps, f ? 1 / fps : 0), jpeg = q => view.toDataURL('image/jpeg', q).slice(23), long = () => LONG, list = () => shots.map(({ id, a, b }) => ({ id, a, b }));
+export const words = (t, lang) => (window.filmCut === 'long' ? drawLong : drawCards)(cards.getContext('2d'), t, lang);
 export const paint = (w, h) => { cards.width = w; cards.height = h; };
 /** One picture with its words, for looking at. */
 export function still(f, lang) { frame(f); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'); g.drawImage(view, 0, 0, c.width, c.height); paint(c.width, c.height); words(cur.a + f / fps, lang); g.drawImage(cards, 0, 0); return c.toDataURL('image/jpeg', 0.9).slice(23); }

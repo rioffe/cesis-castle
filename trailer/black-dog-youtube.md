@@ -1,11 +1,17 @@
 # The Black Dog of Cēsis on YouTube
 
-**Video:** `work/black-dog-trailer-en.mp4` (also `-lv` and `-ru`)
+**Video:** `work/black-dog-trailer-en.mp4` (also `-lv` and `-ru`), and the extended one, `work/black-dog-trailer-long-en.mp4`, with its own title and chapters below
 
 ## Title
 
 ```text
 The Black Dog of Cēsis — a mystery in a real Latvian castle (1984) · Trailer
+```
+
+For the extended one:
+
+```text
+The Black Dog of Cēsis — a mystery in a real Latvian castle (1984) · Extended Trailer
 ```
 
 ## Description
@@ -25,7 +31,22 @@ English · Latviešu · Русский · on a computer, phone or tablet
 1:02 The last night
 1:22 The Black Dog of Cēsis
 
-Every picture is drawn by the game's own code, frame by frame, with the scenes staged for the camera. The castle follows its published plan; the passage, the treasure and the dog are legend. The music was written for the trailer and is played through FluidSynth and the MuseScore General SoundFont. The people were made with Humanoit. Ilze's and Andris's walk and run are adapted from the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), https://doi.org/10.5281/zenodo.8127870. Textures and skies are from Poly Haven, the trees from ez-tree.
+Every picture is drawn by the game's own code, frame by frame, with the scenes staged for the camera. The castle follows its published plan; the passage, the treasure and the dog are legend. The music was written for the trailer and is played through FluidSynth and the MuseScore General SoundFont. The people were made with Humanoit. Ilze's and Andris's walk and run are adapted from the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), https://doi.org/10.5281/zenodo.8127870. Textures and skies are from Poly Haven, the trees from ez-tree. The town follows map data © OpenStreetMap contributors (ODbL).
+```
+
+The extended one takes these chapters instead, and one more line at the end:
+
+```text
+0:00 August
+0:09 St. John's
+0:33 Knights' eyes
+0:43 The next evening
+1:02 Four days
+1:12 The museum
+1:45 The last night
+2:04 The Black Dog of Cēsis
+
+In the museum, the old maps and the arms and flag of the town are from Wikimedia Commons, public domain. The paintings were made with FLUX 3 Klein.
 ```
 
 ## Tags

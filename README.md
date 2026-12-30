@@ -85,7 +85,7 @@ Every push to `main` runs the tests, builds the game and puts it online (`.githu
 
 ## Trailer
 
-`python3 trailer/make_trailer.py` makes the 96-second trailer from the game itself, in English, Latvian or Russian (`--lang`). See [trailer/SCRIPT.md](trailer/SCRIPT.md).
+`python3 trailer/make_trailer.py` makes the 96-second trailer from the game itself, in English, Latvian or Russian (`--lang`), and with `--cut long` a longer one (2:19) that also flies over St John's and goes round the museum. See [trailer/SCRIPT.md](trailer/SCRIPT.md).
 
 ## License
 

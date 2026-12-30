@@ -4,6 +4,8 @@ import { P, PASSAGE, WEST_IN, TOWERS, westLocal } from '/src/layout.ts';
 import { southFrame, museumFrame, SOUTH_STAIR } from '/src/interiors.ts';
 import { SOUTH_IN } from '/src/layout.ts';
 import { MAIN } from '/src/westTower.ts';
+import { MUSEUM } from '/src/layout.ts';
+import { Frame } from '/src/solid.ts';
 
 const BAR = 2.4, bar = n => (n - 1) * BAR, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, ramp = (t, a, b) => ease((t - a) / (b - a)), mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
@@ -66,4 +68,28 @@ shot('24-hound', 34, 35, { light: 'night', player: true, dog: true, move(o, t, u
 // ---------------------------------------------------------------- VI. The name
 shot('25-title', 35, 38, { light: 'sunrise', tall: o => { o.open = 1.6; }, move(o, t, u) { const e = ease(0.15 + 0.7 * u); o.gain = 1.35; cam(o, [lerp(-50, -44, e), lerp(5, 11, e), lerp(74, 68, e)], [-4, 24, 6], 50); } });
 shot('26-play', 38, 41, { light: 'evening', tall: o => { o.open = 1.7; }, move(o, t, u) { const a = 2.45 - 0.05 * t; cam(o, [2 + Math.cos(a) * 80, 9, 8 + Math.sin(a) * 80], [-2, 15, 6], 46); } });
-export const shots = S, LONG = 96;
+
+// ---------------------------------------------------------------- The long cut: six bars over the church, twelve in the museum
+/** What it puts in, and where: before bar `at` of the short one, `n` bars. */
+export const EXTRA = [{ id: 'church', at: 5, n: 6 }, { id: 'museum', at: 25, n: 12 }];
+const L = [], more = (part, id, from, n, o) => { const e = EXTRA.find(e => e.id === part), a = EXTRA.filter(q => q.at < e.at).reduce((s, q) => s + q.n, 0) + e.at + from; L.push({ id, a: bar(a), b: bar(a + n), ...o }); };
+const church = new Frame([100, 138], -0.5438960219149788), at = (f, u, v, y) => { const p = f.world(u, v); return [p[0], y, p[1]]; }, ch = (u, v, y) => at(church, u, v, y), mu = (u, v, y) => at(museumFrame, u, v, y);
+/** A smooth line through points, u from 0 to 1. */
+const curve = (P, u) => { const n = P.length - 1, k = Math.min(n - 1, Math.floor(u * n)), t = u * n - k, q = i => P[clamp(i, 0, n)]; return P[0].map((_, i) => { const [a, b, c, d] = [q(k - 1)[i], q(k)[i], q(k + 1)[i], q(k + 2)[i]]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }); };
+more('church', '02a-rose', 0, 2, { light: 'afternoon', move(o, t, u) { const k = ease(u); cam(o, ch(lerp(-33.0, -44, k), lerp(1.7, 0.6, k), lerp(3.1, 2.1, k)), ch(-30.4, 2.2, lerp(3.62, 5.2, k)), lerp(38, 56, k)); } });
+const OVER = [ch(-66, 30, 15), ch(-66, 44, 28), ch(-50, 55, 41), ch(-22, 54, 51), ch(4, 40, 57)], SEE = [ch(-20, 2, 20), ch(-20, 2, 28), ch(-22, 0, 36), ch(-24, -10, 38), ch(-26, -40, 30)];
+more('church', '02b-over', 2, 4, { light: 'afternoon', move(o, t, u) { const k = lerp(u, ease(u), 0.5); o.gain = 1.12; cam(o, curve(OVER, k), curve(SEE, k), 52); } });
+const T = MUSEUM.tower, rain = o => ({ light: 'rain', player: true, ...o });
+more('museum', '18a-hall', 0, 2, rain({ cast: ['att'], move(o, t, u, dt) { const k = ease(u); o.gain = 1.4; cam(o, mu(lerp(0.9, -1.5, k), lerp(-6.6, -3.0, k), 1.55), mu(0.1, 0.6, lerp(1.7, 1.35, k)), 62, 0.2); const p = mu(0, 0.95, 0.1); stand(o.cast.att, p, [o.at[0], o.at[2]], dt, false, sees(o.at)); } }));
+more('museum', '18b-salon', 2, 2, rain({ move(o, t, u) { const k = ease(u); o.gain = 1.4; cam(o, mu(lerp(-4.6, -6.6, k), lerp(5.6, 3.6, k), 1.65), mu(-12.6, lerp(0.6, -0.4, k), 1.75), 60, 0.2); } }));
+more('museum', '18c-china', 4, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(-9.9, -8.6, u), -0.75, 1.5), mu(lerp(-9.6, -8.6, u), -1.75, 1.08), 44, 0.1); } }));
+more('museum', '18d-siege', 5, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(7.4, 6.4, u), lerp(-0.1, -0.25, u), 1.75), mu(3.4, -0.3, 2.2), 50, 0.2); } }));
+more('museum', '18e-armour', 6, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(6.0, 5.2, u), lerp(-5.0, -5.6, u), lerp(0.8, 1.3, u)), mu(3.87, -7.2, lerp(1.2, 1.65, u)), 50, 0.2); } }));
+more('museum', '18f-model', 7, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(lerp(8.9, 6.9, u), 0.1, lerp(1.95, 1.75, u)), mu(lerp(7.8, 7.6, u), -1.8, 1.12), 50, 0.1); } }));
+more('museum', '18g-library', 8, 1, rain({ move(o, t, u) { o.gain = 1.4; cam(o, mu(T.u - 1.5, T.v - lerp(1.7, 1.3, u), 1.7), mu(T.u + lerp(0.9, 0.5, u), T.v + 2.2, 1.25), 74, 0.2); } }));
+more('museum', '18h-study', 9, 1, rain({ move(o, t, u) { o.gain = 1.4; const k = ease(u); cam(o, mu(T.u - lerp(0.2, 0.9, k), T.v + lerp(0.5, -0.4, k), T.study + lerp(1.65, 1.45, k)), mu(T.u - 1.85, T.v - 1.42, T.study + 0.88), 52, 0.2); } }));
+more('museum', '18i-hound', 10, 2, rain({ move(o, t, u) { o.gain = 1.4; const k = ease(u), c = Math.cos(-1.03), s = Math.sin(-1.03), r = lerp(0.6, 2.35, k); cam(o, mu(T.u + c * r, T.v + s * r, T.study + lerp(1.7, 1.87, k)), mu(T.u + c * 3.35, T.v + s * 3.35, T.study + lerp(1.85, 1.95, k)), lerp(44, 34, k), 0.15); } }));
+
+/** The cut that was asked for: its shots in order, and its length. */
+const long = window.filmCut === 'long', later = t => t + 2.4 * EXTRA.filter(e => t >= bar(e.at) - 1e-6).reduce((s, e) => s + e.n, 0);
+export const shots = long ? [...S.map(s => ({ ...s, a: later(s.a), b: later(s.a) + s.b - s.a })), ...L].sort((p, q) => p.a - q.a) : S, LONG = long ? later(96) : 96;
