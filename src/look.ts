@@ -8,7 +8,12 @@ import { LAYERS, LIT, layer, loadSky, type Art, type Indoors, type LayerId } fro
 import SKIES from './skies.json';
 
 /** Values every material shares. */
+/** Trees change by degrees: on the way to the distance where a simpler tree takes over, `turn` (xyz: what a piece shrinks or grows about; w: 10 + its size there in hundredths + 1000 if that is the farther change + 2000 for bushes) makes the full tree the same as the simple one. uTrees: where the eye is, and the two distances. */
+export const TURN = `attribute vec4 turn; uniform vec4 uTrees;
+  vec3 turned(vec3 p, vec3 root) { if (turn.w < 2.0) return p; float w = turn.w - 10.0, bush = step(1999.5, w); w -= 2000.0 * bush; float later = step(999.5, w); w -= 1000.0 * later;
+    float far = mix(uTrees.z, uTrees.w, later) * (1.0 - 0.4 * bush); return turn.xyz + (p - turn.xyz) * mix(1.0, w * 0.01, smoothstep(0.55, 0.84, distance(root.xz, uTrees.xy) / far)); }`;
 export const U = {
+  uTrees: { value: new THREE.Vector4(0, 0, 30, 85) },
   uEyes: { value: 0 }, uTime: { value: 0 }, uUnder: { value: 0 }, uMin: { value: 0 }, uWet: { value: 0 }, uFall: { value: 0 }, uNight: { value: 0 },
   uWin: { value: [] as THREE.Vector4[] }, uDot: { value: 0.001 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
   tC: { value: null as THREE.Texture | null }, tN: { value: null as THREE.Texture | null },
@@ -225,13 +230,13 @@ export function paper(o: Paper) {
   const mat = thin ? new THREE.MeshLambertMaterial(common) : new THREE.MeshStandardMaterial({ ...common, roughness: o.rough ?? 0.88, metalness: 0 });
   if (o.normal && mat instanceof THREE.MeshStandardMaterial) mat.normalMap = o.normal; if (o.metal && mat instanceof THREE.MeshStandardMaterial) { mat.metalnessMap = mat.roughnessMap = o.metal; mat.metalness = mat.roughness = 1; } if (o.double || thin) mat.side = THREE.DoubleSide; if (k === 'leaf') mat.alphaToCoverage = true;
   mat.shadowSide = o.double || thin ? THREE.DoubleSide : THREE.FrontSide; // outer faces cast, so sun cannot creep in along inner wall edges
-  const flat = { value: new THREE.Color(o.flat ?? o.color ?? '#ffffff') }; mat.userData.flat = flat.value;
+  const trees = k === 'bark' || (k === 'leaf' && !!o.map), flat = { value: new THREE.Color(o.flat ?? o.color ?? '#ffffff') }; mat.userData.flat = flat.value;
   const wind = o.sway ? `{ vec3 w0 = wm[3].xyz; float q = ${f(o.sway)} * max(0.0, position.y); vec3 wp = (wm * vec4(position, 1.0)).xyz; float gust = 0.5 + 0.5 * sin(uTime * 0.5 + w0.x * 0.05 + w0.z * 0.03);
         transformed.x += q * gust * (sin(uTime * 1.1 + w0.x * 0.35 + w0.z * 0.2) + 0.35 * sin(uTime * 3.7 + wp.y * 1.3 + wp.z)); transformed.z += q * gust * 0.7 * (sin(uTime * 0.9 + w0.z * 0.4) + 0.35 * sin(uTime * 4.3 + wp.x * 1.7)); }` : '';
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, { uFlat: flat }); if (human) Object.assign(sh.uniforms, { uAt: { value: o.rest }, uFace: { value: o.face ?? new THREE.Vector4() }, uAlt: { value: new THREE.Color(o.alt ?? '#fff') }, uPat: { value: o.pattern ?? 0 }, uTint: { value: o.tint ?? new THREE.Vector4(0, 0, 0, 0) }, uHat: { value: o.hat ?? new THREE.Vector2(9, 0) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying float vUp; uniform float uTime, uEyes; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human ? 'varying vec3 vO; uniform mat4 uAt;' : k === 'body' ? 'varying vec3 vO;' : ''} ${stuff && k !== 'ground' && k !== 'bark' ? 'attribute float high;' : ''} ${k === 'ground' ? 'attribute vec4 blend; varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''} ${k === 'glass' ? 'varying vec3 vId;' : ''} ${o.fine ? 'varying vec3 vOut;' : ''}\n${o.head ?? ''}`)
+      varying vec3 vW; varying float vUp; uniform float uTime, uEyes; ${stuff ? 'varying vec2 vUv2; varying float vHigh;' : ''} ${human ? 'varying vec3 vO; uniform mat4 uAt;' : k === 'body' ? 'varying vec3 vO;' : ''} ${stuff && k !== 'ground' && k !== 'bark' ? 'attribute float high;' : ''} ${k === 'ground' ? 'attribute vec4 blend; varying vec4 vMix;' : ''} ${k === 'rock' ? 'varying vec3 vN;' : ''} ${k === 'glass' ? 'varying vec3 vId;' : ''} ${o.fine ? 'varying vec3 vOut;' : ''}\n${trees ? `varying float vPlain;\n${TURN}` : ''}\n${o.head ?? ''}`)
       .replace('#include <beginnormal_vertex>', o.place ? 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);' : '#include <beginnormal_vertex>')
       .replace('#include <project_vertex>', o.ghost ? `#include <project_vertex>
         { vec4 q = mvPosition; q.xyz *= max(0.5, 1.0 - 0.6 / max(length(q.xyz), 0.01)); q = projectionMatrix * q; gl_Position.z = q.z / q.w * gl_Position.w; } // drawn walls win over the rough old stone that would stick out of them` : '#include <project_vertex>')
@@ -242,7 +247,7 @@ export function paper(o: Paper) {
         #ifdef USE_INSTANCING
         wm = modelMatrix * instanceMatrix;
         #endif
-        ${wind} ${o.place ?? ''}
+        ${trees ? 'vPlain = step(2.0, turn.w) * step(999.5, mod(turn.w - 10.0, 2000.0)) * smoothstep(0.55, 0.84, distance(wm[3].xz, uTrees.xy) / uTrees.w / (1.0 - 0.4 * step(1999.5, turn.w - 10.0))); transformed = turned(transformed, wm[3].xyz);' : ''} ${wind} ${o.place ?? ''}
         vW = (wm * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(wm) * objectNormal).y; ${k === 'rock' ? 'vN = mat3(wm) * objectNormal;' : k === 'glass' ? 'vId = wm[3].xyz;' : ''} ${o.fine ? 'vOut = normalize(wm[2].xyz);' : ''}
         ${human ? 'vO = (uAt * vec4(position, 1.0)).xyz;' : k === 'body' ? 'vO = position;' : ''} ${k === 'ground' ? 'vUv2 = vW.xz; vHigh = 0.0; vMix = blend;' : k === 'bark' ? 'vUv2 = uv; vHigh = vW.y;' : stuff ? 'vUv2 = uv; vHigh = high;' : ''}`)
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(modelMatrix) * objectNormal).y;\n#endif');
@@ -284,7 +289,7 @@ export function paper(o: Paper) {
         outgoingLight = mix(outgoingLight + up * fr * 1.5 + lamp * vec3(1.0, 0.62, 0.27) * (0.16 + 0.24 * gCurtain) * (0.6 + 0.6 * vUv2.y), outgoingLight, uEyes); }` : ''}${k === 'water' ? `{ vec3 v = normalize(vW - cameraPosition); vec2 q = vW.xz; vec3 w = normalize(vec3(n3(vec3(q * 1.6, uTime * 0.5)) - 0.5 + 0.5 * (n3(vec3(q * 5.0, uTime * 0.9)) - 0.5), 9.0, n3(vec3(q.yx * 1.6 + 9.0, uTime * 0.5)) - 0.5 + 0.5 * (n3(vec3(q.yx * 5.0, uTime)) - 0.5)));
         vec3 r = reflect(v, w); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, w), 0.0), 5.0); float bank = smoothstep(0.32, 0.05, r.y + 0.1 * n3(vec3(q * 0.3, 1.0))); vec3 up = mix(sky(r), vec3(0.02, 0.03, 0.012), bank);
         outgoingLight = mix(outgoingLight * 0.35 + up * (0.12 + fr), outgoingLight, uEyes); }` : ''}${o.glow ? `outgoingLight += diffuseColor.rgb * ${f(o.glow)};` : ''}\nif (!(dot(abs(outgoingLight), vec3(1.0)) < 1e4)) outgoingLight = diffuseColor.rgb * 0.05;\n#include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', HAZE);
+      .replace('#include <fog_fragment>', HAZE); if (trees) fs = `varying float vPlain;\n${fs}`.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/\? (getShadow\( directional[^;]*\)) : 1\.0;/, '? mix($1, 1.0, vPlain) : 1.0;')); // the simplest trees take no shadow: let it go by degrees too
     sh.fragmentShader = o.place ? fs.replace('#include <common>', '#include <common>\nvarying vec3 vLean;') : fs;
   };
   mat.customProgramCacheKey = () => JSON.stringify([k, !!o.fine, !!o.ghost, !!o.map, !!o.vertex, o.sway ?? 0, o.glow ?? 0, o.bump ?? 0, !!o.double, o.head ?? '', o.place ?? '', human, !!o.normal, !!o.metal, o.cut ?? 0]);

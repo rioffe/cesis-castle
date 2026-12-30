@@ -1,6 +1,6 @@
 import { LITE } from './device';
 import * as THREE from 'three';
-import { paper, U } from './look';
+import { paper, TURN, U } from './look';
 import { treeKinds, type Art, type Leaf } from './art';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Stone } from './props';
@@ -18,6 +18,11 @@ export class Wood {
   constructor(scene: THREE.Scene, art: Pick<Art, 'trees' | 'leaves'>, trees: Tree[], bushes: V2[]) {
     const kinds = Object.keys(treeKinds), tall = kinds.filter(k => !treeKinds[k].small), low = kinds.filter(k => treeKinds[k].small), bark = paper({ kind: 'bark', flat: '#8a5f3a', sway: 0.0012 }), leaf = {} as Record<Leaf, THREE.Material>;
     for (const l of ['ash', 'aspen', 'oak', 'pine'] as const) leaf[l] = paper({ kind: 'leaf', map: art.leaves[l], sway: 0.006, color: { ash: '#e6e0b4', aspen: '#ddddb0', oak: '#e6dca6', pine: '#a9b8a0' }[l] });
+    // Shadows of leaves follow them from the full tree to the simple one.
+    const shade = Object.fromEntries(Object.entries(leaf).map(([l, m]) => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: art.leaves[l as Leaf], alphaTest: m.alphaTest, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.uniforms.uTrees = U.uTrees; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${TURN}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        transformed = turned(transformed, (modelMatrix * instanceMatrix)[3].xyz);
+      #endif`); }; return [l, d]; })) as Record<Leaf, THREE.MeshDepthMaterial>;
     const spots: Record<string, Spot[]> = Object.fromEntries(kinds.map(k => [k, []])), tone = (i: number) => new THREE.Color().setHSL(0.21 + 0.04 * (hash(i + 0.3) - 0.5), 0.12, 0.78 + 0.2 * (hash(i + 5) - 0.5));
     const plant = (kind: string, x: number, y: number, z: number, h: number, i: number, far = false) => spots[kind].push({ x, y: y - 0.12, z, k: h / treeKinds[kind].height, turn: hash(i + 0.7) * 6.28, far, tint: tone(i) });
     trees.forEach((t, i) => { const r = hash(i * 1.7 + 0.2), kind = r < 0.09 ? 'spruce' : tall[Math.floor((r - 0.09) / 0.91 * 4.999)]; plant(kind === 'spruce' && t.y > -3 ? 'ash' : kind, t.x, t.y, t.z, t.h * 1.32, i); });
@@ -29,14 +34,16 @@ export class Wood {
       const K = treeKinds[kind], n = spots[kind].length, close = spots[kind].filter(s => !s.far).length; if (!n) continue;
       const lods = K.lods.map((l, i) => {
         const make = (g: THREE.BufferGeometry, m: THREE.Material, size: number) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, size)); o.castShadow = o.receiveShadow = i < 2; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }, size = i === 2 ? n : close;
-        return { wood: make(woodMesh(art.trees, l.wood), bark, size), leaves: make(leafMesh(art.trees, l.leaves, K, LITE && i ? 3 : 1), leaf[K.leaf], size) };
+        const wood = woodMesh(art.trees, l.wood), thin = (j: number) => LITE && j ? 3 : 1, green = leafMesh(art.trees, l.leaves, K, thin(i)), next = K.lods[i + 1];
+        if (next) turning(wood, green, next.wood.n, Math.floor(next.leaves.n / thin(i + 1)), thin(i + 1) / thin(i), GROW[i] * (thin(i + 1) > thin(i) ? 1.6 : 1), 10 + 1000 * i + (K.small ? 2000 : 0)); const leaves = make(green, leaf[K.leaf], size); leaves.customDepthMaterial = shade[K.leaf];
+        return { wood: make(wood, bark, size), leaves };
       });
       this.sets.push({ kind, spots: spots[kind], lods });
     }
   }
   /** Deal the trees out again between near, middle and far. */
   update(at: THREE.Vector3, force = false, near = 30, mid = 85) {
-    if (!force && this.last.distanceToSquared(at) < 9) return; this.last.copy(at);
+    U.uTrees.value.set(at.x, at.z, near, mid); if (!force && this.last.distanceToSquared(at) < (near / 12) ** 2) return; this.last.copy(at); // soon enough that a tree has finished changing before it is swapped
     for (const s of this.sets) {
       const n = [0, 0, 0], small = treeKinds[s.kind].small ? 0.6 : 1;
       for (const p of s.spots) { const d = Math.hypot(p.x - at.x, p.z - at.z), i = p.far ? 2 : d < near * small ? 0 : d < mid * small ? 1 : 2, l = s.lods[i]; m4.compose(T.set(p.x, p.y, p.z), q.setFromAxisAngle(Y, p.turn), S.setScalar(p.k)); l.wood.setMatrixAt(n[i], m4); l.leaves.setMatrixAt(n[i], m4); l.leaves.setColorAt(n[i]++, p.tint); }
@@ -48,6 +55,14 @@ export class Wood {
     for (const s of this.sets) for (const p of s.spots) { i++; if (!autumn) p.tint.setHSL(0.21 + 0.04 * (hash(i + 0.3) - 0.5), 0.12, 0.78 + 0.2 * (hash(i + 5) - 0.5)); else if (s.kind === 'spruce') p.tint.set('#3f5233'); else p.tint.set(['#f0b544', '#e58c3c', '#c9c158', '#f7d05a', '#e0a040'][i % 5]).offsetHSL(0, 0, 0.07 * (hash(i) - 0.5)); }
     this.update(this.last.clone().addScalar(0.01), true);
   }
+}
+/** How much larger the leaves of each simpler tree are than those of the one before: see `levels` in tools/trees.mjs. */
+const GROW = [1.55, 3 / 1.55];
+/** Notes on every point of a tree what becomes of it in the next simpler one, whose twigs and leaves are the first ones of this: thinner boughs go, the leaves that stay grow. */
+function turning(wood: THREE.BufferGeometry, leaves: THREE.BufferGeometry, boughs: number, cards: number, every: number, grow: number, code: number) {
+  const about = (g: THREE.BufferGeometry, size: (first: number) => number, end: (i: number) => number, count: (first: number, end: number) => number) => { const p = g.attributes.position, o = new Float32Array(p.count * 4); for (let i = 0; i < p.count;) { const e = end(i), n = count(i, e), c = [0, 0, 0]; for (let j = i; j < i + n; j++) { c[0] += p.getX(j) / n; c[1] += p.getY(j) / n; c[2] += p.getZ(j) / n; } const w = code + Math.round(size(i) * 100); for (; i < e; i++) o.set([...c, w], i * 4); } g.setAttribute('turn', new THREE.BufferAttribute(o, 4)); }, uv = wood.attributes.uv, N = uv.count;
+  about(leaves, i => (i / 4) % every === 0 && i / 4 / every < cards ? grow : 0, i => i + 4, () => 4);
+  about(wood, i => i < boughs ? 1 : 0, i => { let e = i + 1; while (e < N && uv.getX(e) > 1e-4) e++; return e; }, (i, e) => Math.max(1, e - i - 1)); // a bough is made of rings, whose last point is the first again
 }
 function woodMesh(b: ArrayBuffer, p: { n: number; pos: number; nor: number; uv: number; idx: number; tris: number }) {
   const g = new THREE.BufferGeometry(), a = new Int16Array(b, p.pos, p.n * 3), v = new Float32Array(p.n * 3), t = new Int16Array(b, p.uv, p.n * 2), w = new Float32Array(p.n * 2); for (let i = 0; i < v.length; i++) v[i] = a[i] * TREES.unit; for (let i = 0; i < p.n; i++) { w[i * 2] = t[i * 2] / 1000 * 1.4; w[i * 2 + 1] = t[i * 2 + 1] / 100; }

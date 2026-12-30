@@ -15,7 +15,7 @@ export class Paint extends Tris {
   private fill() { while (this.col.length < this.pos.length) this.col.push(this.now.r, this.now.g, this.now.b); }
   box(f: Frame, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number) {
     const p = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => f.world(u, v));
-    this.loft(at(p, y0), at(p, y1)); this.loft(at([...p].reverse(), y0), at([...p].reverse(), y0)); return this;
+    this.loft(at(p, y0), at(p, y1)); return this.under(p, y0);
   }
   drum(c: V2, r0: number, r1: number, y0: number, y1: number, n = 10) { this.loft(at(ring(c, r0, n), y0), at(ring(c, r1, n), y1)); return this; }
   /** A flat face seen from below: eaves, a ceiling. (The caps of a loft all look up.) p: convex, either way round. */
