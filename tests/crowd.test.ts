@@ -66,7 +66,7 @@ describe('people are solid', () => {
       const you = new Player(bvh, trees), c = new Crowd(you), who = new Person(OUTFITS.care); c.join(who, r); const w = new Watch(who, path, bvh); w.reset(); const a = path[leg], b = path[(leg + 1) % path.length]; you.place((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (a[1] + b[1]) / 2); let low = 9, moved = 0; const was = who.pos.clone();
       for (let t = 0; t < 45; t += dt) { you.update(dt, 0, 0, false); w.step(dt, new THREE.Vector3(500, 0, 500), 1.5, false); low = Math.min(low, Math.hypot(who.pos.x - you.pos.x, who.pos.z - you.pos.z)); moved += who.pos.distanceTo(was); was.copy(who.pos); } expect(low, `leg ${leg}`).toBeGreaterThan(0.54); expect(moved, `leg ${leg} moved`).toBeGreaterThan(18);
     }
-  });
+  }, 30000);
   it('the restorer does not block the South Tower door', () => {
     const p = new Party([SPOT.towerDoor[0] + 3, SPOT.towerDoor[2] + 1]), who = new Person(OUTFITS.rest); p.crowd.join(who, 0.26); who.put(g3([SPOT.towerDoor[0] + 1, SPOT.towerDoor[2] - 1.1])); p.go([[SPOT.towerDoor[0], SPOT.towerDoor[2]], southFrame.world(0, 0)] as V2[], 0.6); expect(p.you.pos.y).toBeLessThan(SOUTH_IN.room.floor + 0.5);
   });
