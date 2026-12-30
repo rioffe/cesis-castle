@@ -4,7 +4,7 @@ import { TOWERS, WEST_IN, SOUTH_IN, MUSEUM, westLocal, type V2 } from './layout'
 import { southFrame, museumFrame, studyStair } from './interiors';
 import type { Light } from './story/quest';
 import THINGS from './things.json';
-import { LAYERS, LIT, layer, loadSky, type Art, type LayerId } from './art';
+import { LAYERS, LIT, layer, loadSky, type Art, type Indoors, type LayerId } from './art';
 import SKIES from './skies.json';
 
 /** Values every material shares. */
@@ -15,7 +15,9 @@ export const U = {
   tTC: { value: null as THREE.Texture | null }, tTN: { value: null as THREE.Texture | null }, tLit: { value: null as THREE.Texture | null }, tFloor: { value: null as THREE.Texture | null }, tSeen: { value: null as THREE.Texture | null }, uSeen: { value: 1 },
   sA: { value: null as THREE.Texture | null }, sB: { value: null as THREE.Texture | null }, sMix: { value: 1 }, sRot: { value: new THREE.Vector2() }, sLit: { value: new THREE.Vector2(1, 1) }, sTone: { value: new THREE.Color('#fff') },
 };
-export const useArt = (a: Art) => { U.tC.value = a.colour; U.tN.value = a.relief; const m = a.museum; U.tTC.value = m.colour; U.tTN.value = m.relief; U.tLit.value = m.lit; U.tFloor.value = m.floor; U.tSeen.value = m.seen; };
+export const useArt = (a: Pick<Art, 'colour' | 'relief'>) => { U.tC.value = a.colour; U.tN.value = a.relief; };
+/** The light and the scanned things in the museum, once they are here. */
+export const useIndoors = (m: Indoors) => { U.tTC.value = m.colour; U.tTN.value = m.relief; U.tLit.value = m.lit; U.tFloor.value = m.floor; U.tSeen.value = m.seen; };
 // Daylight reaching the towers' insides: one soft source per window. xyz place, w strength.
 {
   const put = (p: V2, y: number, w: number) => U.uWin.value.push(new THREE.Vector4(p[0], y, p[1], w));
@@ -123,6 +125,8 @@ const skin = (id: LayerId, uv = 'vUv2') => { const l = LAYERS[layer(id)]; return
 /** What each kind of surface is made of. Each sets `s`, starting from the picture coordinates vUv2, in metres. */
 const STUFF: Record<string, string> = {
   oak: `s = oak(vUv2);`,
+  /* The model of the castle: the real materials, small. vHigh says which (src/relief.ts) */
+  mini: `{ float m = floor(vHigh + 0.5); if (m < 0.5) { s = ${skin('rubble')}; s.c = grey(s.c, 0.3) * vec3(1.4, 1.31, 1.19) * (0.8 + 0.4 * n3(vW * 9.0)); s.c = mix(s.c, vec3(0.2, 0.25, 0.08) * (0.7 + 0.6 * n3(vW * 160.0)), smoothstep(0.6, 0.85, vUp) * smoothstep(0.3, 0.5, n3(vW * 22.0))); /* grass on the wall tops */ } else if (m < 1.5) { s = ${skin('shingle')}; s.c = s.c * vec3(1.7, 1.45, 1.25); } else if (m < 2.5) { s = ${skin('tile')}; s.c = s.c * 0.9 + vec3(0.42); } else if (m < 3.5) { s = ${skin('render')}; s.c = vec3(0.6 + 0.8 * dot(s.c, vec3(0.33))); } else if (m < 4.5) { s = ${skin('brick')}; s.c = grey(s.c, 0.2) * 1.6; } else if (m < 5.5) { s = ${skin('planks')}; s.c = vec3(0.55 + 1.3 * dot(s.c, vec3(0.33))); } else s = Skin(vec3(1.0), vec2(0.0), 0.8, 0.85); s.n *= 0.6; s.r = max(s.r, 0.8); }`,
   /* The museum's scanned furniture: vHigh says which picture */
   thing: `{ vec3 q = vec3(vUv2, floor(vHigh + 0.5)); vec4 a = textureGrad(tTC, q, gx, gy); vec3 t = textureGrad(tTN, q, gx, gy).xyz; ${THINGS.leaf.map(i => `if (q.z == ${f(i)}) { if (a.a < 0.5) discard; a.a = 0.0; } `).join('')}s = Skin(a.rgb, vec2(t.x * 2.0 - 1.0, 1.0 - t.y * 2.0) * smoothstep(0.06, 0.25, t.z), 0.75, t.z); gMetal = a.a; }`,
   metal: `s = Skin(vec3(0.82 + 0.3 * n3(vW * 7.0)), vec2(0.0), 0.75, 0.2 + 0.2 * n3(vW * 9.0) + 0.12 * n3(vW * 70.0)); s.c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.45), smoothstep(0.62, 0.9, n3(vW * 16.0))); gMetal = 1.0;`,
@@ -179,7 +183,7 @@ const STUFF: Record<string, string> = {
 /** Light through and around thin leaves: soft on the lit side, glowing when the sun is behind. */
 const LEAFLIGHT = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', `float nl = dot(geometryNormal, directLight.direction); float thru = pow(saturate(dot(-geometryViewDir, directLight.direction)), 5.0);
 	float dotNL = saturate(nl * 0.7 + 0.3) * 0.85; reflectedLight.directDiffuse += directLight.color * BRDF_Lambert(material.diffuseColor * vec3(1.25, 1.2, 0.45)) * (0.35 * saturate(0.4 - nl) + 1.3 * thru);`);
-export type Kind = 'plain' | 'stone' | 'plaster' | 'render' | 'house' | 'board' | 'sheet' | 'glass' | 'slab' | 'step' | 'rock' | 'brick' | 'roof' | 'tile' | 'wood' | 'oak' | 'thing' | 'metal' | 'gloss' | 'velvet' | 'paint' | 'ground' | 'body' | 'leaf' | 'bark' | 'blade' | 'water' | 'skin' | 'cloth' | 'hair';
+export type Kind = 'plain' | 'stone' | 'plaster' | 'render' | 'house' | 'board' | 'sheet' | 'glass' | 'slab' | 'step' | 'rock' | 'brick' | 'roof' | 'tile' | 'wood' | 'oak' | 'mini' | 'thing' | 'metal' | 'gloss' | 'velvet' | 'paint' | 'ground' | 'body' | 'leaf' | 'bark' | 'blade' | 'water' | 'skin' | 'cloth' | 'hair';
 /** People: age, freckles and red cheeks laid over the skin, patterns woven into the cloth. vO is the place on the body: for skin and hair, metres from the joint of the head. */
 const HUMAN = /* glsl */`uniform vec4 uFace, uTint; uniform vec3 uAlt; uniform float uPat; uniform vec2 uHat;
 float bell(float x) { return exp(-x * x); }

@@ -10,8 +10,9 @@ import { buildInteriors, interiorSolids, southFrame, museumFrame } from './inter
 import { solidProps } from './props';
 import { PLACES, ZONES, TOWERS, WEST_IN, SOUTH_IN, MUSEUM, PASSAGE, westLocal, inside, segDist, type V2 } from './layout';
 import { drawMap, type Note } from './map';
-import { Atmosphere, U, useArt } from './look';
-import { loadArt, loadSky } from './art';
+import { Atmosphere, U, useArt, useIndoors } from './look';
+import { loadArt, loadIndoors, loadSky } from './art';
+import { tidy } from './files';
 import { buildScene, glint } from './scene';
 import { loadPeople } from './humanoit';
 import { Person, Watch, Trail, OUTFITS } from './people';
@@ -35,12 +36,14 @@ const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('#view')
 renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.06, 700); camera.rotation.order = 'YXZ'; scene.add(camera);
 const air = new Atmosphere(renderer, scene);
+/** Phones keep the shapes on the graphics chip only. */
+function forget(root: THREE.Object3D) { root.traverse(o => { if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return; const g = o.geometry as THREE.BufferGeometry; g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function (this: { array: unknown }) { this.array = null; }); }); }
 // In a function of its own, so that what the building was made from can be forgotten afterwards.
 const { bvh, world, trees } = await (async () => {
-const parts = buildCastle(), trees = plantTrees(), [tower, rooms, art] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), loadSky('evening'), loadSky('afternoon'), loadPeople([...new Set(Object.values(OUTFITS).map(o => o.who))])]), propGeo = solidProps().painted(); release(); 
-const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = (useArt(art), buildScene(renderer, scene, parts, tower, rooms, trees, art)); relabel = world.museum.relabel;
-// Phones keep the shapes on the graphics chip only.
-if (LITE) scene.traverse(o => { if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return; const g = o.geometry as THREE.BufferGeometry; g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function (this: { array: unknown }) { this.array = null; }); });
+const art = loadArt(k => { const l = document.querySelector<HTMLElement>('#loading'); if (l) l.style.setProperty('--k', String(k)); }), sky = Promise.all([loadSky('evening'), loadSky('afternoon')]); await new Promise(r => setTimeout(r)); // everything is on its way before the building starts
+const parts = buildCastle(), trees = plantTrees(), [tower, rooms, wood] = await Promise.all([buildWestTower(manifoldWasm), buildInteriors(manifoldWasm), art.wood]), propGeo = solidProps().painted(); release();
+const bvh = makeCollider([...Object.values(parts), buildTown().solid, ...towerSolids(tower), ...interiorSolids(rooms), propGeo]); const world = buildScene(renderer, scene, parts, tower, rooms, trees, wood); void renderer.compileAsync(scene, camera); /* the graphics chip can start on its programs while the last pictures come in */ relabel = world.museum.relabel;
+useArt(await art.walls); await sky; if (LITE) forget(scene);
 return { bvh, world, trees }; })(), { stage } = world;
 const player = new Player(bvh, trees), controls = new PointerLockControls(camera, renderer.domElement);
 
@@ -85,7 +88,7 @@ const gates = { rubble: block(crawlAt(S.rubble), 0.35, 0, 2), plug: block(crawlA
 function arrange(jump: boolean) {
   const i = idx(), st = step(), at = stepIndex, story = mode === 'story';
   air.to(st?.light ?? 'afternoon', jump); world.era(modern()); player.tall = modern() ? 1.74 : 1.5; if (jump) player.h = player.tall; player.fly = false;
-  gates.rubble.on = story && i <= at('rubble'); gates.plug.on = story && i <= at('hollow'); gates.museum.on = story && st!.ch !== 3; gates.tower.on = story && i <= at('lantern');
+  gates.rubble.on = story && i <= at('rubble'); gates.plug.on = story && i <= at('hollow'); gates.museum.on = !world.museum.ready || (story && st!.ch !== 3); gates.tower.on = story && i <= at('lantern');
   const show = (id: string, on: boolean) => { stage[id].visible = on; };
   show('token', is('token')); show('lantern', story && i <= at('lantern')); show('star', true); stage.star.position.set(i > at('star') && story ? 0.45 : 0, i > at('star') && story ? 0.02 : 0, i > at('star') && story ? 0.25 : 0);
   for (let k = 0; k < 3; k++) show(`rubble${k}`, gates.rubble.on && k < rubbleLeft); show('plug', gates.plug.on); show('letter', story && i <= at('letter')); show('archStones', story && i <= at('stones') || modern()); show('grating', !(st?.ch === 5)); show('coin', !save?.gold); show('windowEyes', is('window')); show('stairEyes', is('eyes'));
@@ -108,7 +111,7 @@ async function event(e: string) {
   if (!to) { await ending(); return; }
   if (to.ch !== from.ch) { lit = false; courage = 1; await chapter(); } else { arrange(false); ui.goal(GOALS[to.id].goal); }
 }
-async function chapter() { const st = step()!; arrange(true); put(st.spawn, st.look); await ui.card(`${CHAPTERS[st.ch].title}`, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
+async function chapter() { const st = step()!; if (st.ch === 3) await need(indoors); arrange(true); put(st.spawn, st.look); await ui.card(`${CHAPTERS[st.ch].title}`, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
 async function ending() { for (let k = 0; k < 1; k += 0.012) { air.fade = k; await frameTick(); } const s = save!; await ui.card(UI.title, UI.end, 6); try { localStorage.removeItem(SAVE); } catch { /* fine */ } unlock(); title(); ui.sheet(UI.end, [UI.thanks, UI.endStats.replace('{n}', String(s.finds.length)).replace('{m}', String(Object.keys(FINDS).length)), UI.again, ui.row(ui.button(UI.credits, () => ui.credits(title)), ui.button(UI.back, title, 'go'))]); }
 
 // ---- Things you can do
@@ -184,13 +187,13 @@ $('#cancel').onclick = () => { noteForm.hidden = true; ui.keys = null; document.
 // ---- Menus
 const wide = () => { const d = document.documentElement; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement && d.requestFullscreen) void d.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as unknown as { lock(o: string): Promise<void> }).lock('landscape')).catch(() => {}); };
 const unlock = () => { if (controls.isLocked) controls.unlock(); };
-const lock = () => { sound.wake(); if (device.touch) { wide(); return; } try { Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {}); } catch { /* clicking the view tries again */ } };
+const lock = () => { sound.wake(); if (device.touch) { wide(); return; } if (controls.isLocked) return; /* asking twice can lose it again */ try { Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {}); } catch { /* clicking the view tries again */ } };
 const play = () => { paused = false; ui.close(); document.body.classList.remove('menu'); $('#dot').hidden = false; held.clear(); lock(); };
 let turning = 0, tipping = 0, keyed = false; addEventListener('mousemove', () => { if (controls.isLocked) keyed = false; });
 const pausedMenu = () => { paused = true; document.body.classList.add('menu'); const copy = ui.button(UI.copy, async () => { const s = notes.map(n => `(${n.x}, ${n.y}, ${n.z}) ${PLACE[n.zone as PlaceName] ?? (n.zone || UI.outside)}: ${n.text}`).join('\n'); try { await navigator.clipboard.writeText(s); copy.textContent = UI.copied; } catch { prompt(UI.copy, s); } }); copy.disabled = !notes.length; ui.sheet(UI.pause, [ui.row(ui.button(UI.goOn, play, 'go'), ui.button(UI.settings, () => ui.options(pausedMenu)), ...(device.touch ? [ui.button(UI.touch.pin, () => { play(); press('KeyN'); })] : []), copy, ui.button(UI.toTitle, () => location.reload())), ui.keyList(), ...(mode === 'free' ? [...(device.touch ? [] : [ui.el('p', UI.freeKeys)]), placeList()] : [])]); };
 const placeList = () => ui.row(...PLACES.map((p, i) => ui.button(`${(i + 1) % 10}. ${PLACE[p.name]}`, () => { goTo(i); play(); })));
 function goTo(i: number) { const p = PLACES[i]; put([p.at[0], p.y ?? ground(...p.at), p.at[1]], p.look); camera.rotation.x = p.pitch ?? 0.04; }
-async function begin(s: Save, isNew: boolean) { mode = 'story'; save = s; ui.names = s.names; rubbleLeft = 3; air.fade = 0; courage = 1; store(); const st = step()!; arrange(true); put(st.spawn, st.look); lit = hasLamp() && !isNew && where().dark; play(); await ui.card(CHAPTERS[st.ch].title, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
+async function begin(s: Save, isNew: boolean) { const what = [people, ...(STEPS[s.step].ch === 3 ? [indoors] : [])]; if (what.some(w => !w.ready)) lock(); /* browsers give the mouse away only right after a click */ await need(...what); mode = 'story'; save = s; ui.names = s.names; rubbleLeft = 3; air.fade = 0; courage = 1; store(); const st = step()!; arrange(true); put(st.spawn, st.look); lit = hasLamp() && !isNew && where().dark; play(); await ui.card(CHAPTERS[st.ch].title, CHAPTERS[st.ch].sub); ui.goal(GOALS[st.id].goal); }
 function title() {
   mode = 'title'; paused = true; air.fade = 0; document.body.classList.add('menu'); $('#dot').hidden = true; arrange(true); air.to('evening', true); player.fly = true; player.pos.set(-38, 7, 62); const s = load(), b: HTMLElement[] = [];
   if (s) b.push(ui.button(`${UI.resume}: ${CHAPTERS[STEPS[s.step].ch].title}`, () => void begin(s, false), 'go')); b.push(ui.button(UI.begin, () => ui.names_(n => void begin(fresh(n), true), title, !!s), s ? '' : 'go'), ui.button(UI.free, () => { mode = 'free'; save = null; ui.names = { ...ui.names }; arrange(true); goTo(0); ui.sheet(UI.free, [device.touch ? UI.touch.free : UI.freeNote, ui.row(ui.button(UI.start, play, 'go'), ui.button(UI.back, title)), ...(device.touch ? [] : [ui.el('p', UI.freeKeys)]), placeList()]); }), ui.button(UI.settings, () => ui.options(title)), ui.button(UI.credits, () => ui.credits(title)));
@@ -317,5 +320,23 @@ async function handOver() {
   for (const [o, , culled] of all) o.frustumCulled = culled;
 }
 resize(); if (LITE) await handOver();
+
+// ---- What nobody can see from the menu comes after it: first the people, then the inside of the museum
+interface Late { ready: boolean; done: Promise<void> }
+const late = (job: Promise<void>): Late => { const l: Late = { ready: false, done: job.then(() => { l.ready = true; }) }; return l; };
+/** Lets a frame go by, or a moment if the page is out of sight and has none. */
+const breath = () => Promise.race([frameTick(), new Promise<void>(r => setTimeout(r, 200))]);
+/** Gives new things to the graphics chip a little at a time, so that the picture keeps moving. They are drawn once where nobody sees them. */
+async function show(things: THREE.Object3D[], textures: THREE.Texture[] = []) {
+  for (const t of textures) { renderer.initTexture(t); await breath(); }
+  const all: [THREE.Mesh, boolean, number][] = [], roots = things.map(o => [o, o.visible, o.parent] as const); for (const o of things) o.traverse(m => { if (!(m instanceof THREE.Mesh)) return; let n = 0; for (const b of [...Object.values((m.geometry as THREE.BufferGeometry).attributes), m.geometry.index]) n += (b as THREE.BufferAttribute | null)?.array?.byteLength ?? 0; all.push([m, m.visible, n]); });
+  const stand = new THREE.Group(); stand.position.y = -900; scene.add(stand); for (const [o] of roots) { stand.add(o); o.visible = true; } for (const [m] of all) m.visible = false; await renderer.compileAsync(stand, camera, scene);
+  let sum = 0, some: [THREE.Mesh, boolean, number, boolean][] = []; for (const [i, q] of all.entries()) { some.push([...q, q[0].frustumCulled]); q[0].visible = q[1]; q[0].frustumCulled = false; if ((sum += q[2]) < 3e6 && i < all.length - 1) continue; await breath(); await breath(); sum = 0; for (const s of some) { s[0].visible = false; s[0].frustumCulled = s[3]; } some = []; }
+  for (const [m, was] of all) m.visible = was; for (const [o, was, home] of roots) { o.visible = was; home?.add(o); } scene.remove(stand);
+}
+const who = Object.values(cast), fetched = frameTick().then(() => loadPeople([...new Set(who.map(c => c.fit.who))])), people = late((async () => { await fetched; for (const c of [dog, ...who]) { c.embody(); await breath(); } await show([dog, ...who].map(c => c.group)); })());
+const indoors = late((async () => { await fetched; const own = await loadIndoors(); await people.done; const textures = Object.values(own).flatMap(v => v instanceof THREE.Texture ? [v] : 'map' in v ? [v.map] : 'colour' in v ? [v.colour, v.relief, v.metal] : []); useIndoors(own); const all = await world.museum.furnish(own, breath); if (LITE) for (const o of all) forget(o); await show(all, textures); for (const o of all) o.visible = true; world.museum.ready = true; gates.museum.on = !!save && step()?.ch !== 3; void tidy(); })());
+/** Waits for what the next scene needs, with the loading line if it is not here yet. */
+async function need(...what: Late[]) { if (what.every(w => w.ready)) return; const was = paused, line = ui.el('i'); line.id = 'loading'; line.className = 'wait'; paused = true; document.body.classList.add('menu'); ui.sheet('Cēsis…', [line]); await Promise.all(what.map(w => w.done)); if (!was) { paused = false; ui.close(); document.body.classList.remove('menu'); } }
 title(); renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) Object.assign(window, { cesis: { sayKey: (k: string) => void talk(k), stair: southFrame.world(S.stair.u, S.stair.v), player, camera, air, world, cast, dog, U, deeds, SPOT, STEPS, FIND_AT, westLocal, ui, held, caretaker, attendant, begin, fresh, put, face, goTo, lock: () => {}, state: () => ({ mode, step: step()?.id, i: idx(), busy: ui.busy, paused, courage, lit, now: now?.id, save, eyes, late: save?.late }), setLit: (v: boolean) => { lit = v; }, settings, event, arrange, setMode: (m: Mode) => { mode = m; } } }); // for the automatic playthrough
+if (import.meta.env.DEV) void indoors.done.then(() => Object.assign(window, { cesis: { sayKey: (k: string) => void talk(k), stair: southFrame.world(S.stair.u, S.stair.v), player, camera, air, world, cast, dog, U, deeds, SPOT, STEPS, FIND_AT, westLocal, ui, held, caretaker, attendant, begin, fresh, put, face, goTo, lock: () => {}, state: () => ({ mode, step: step()?.id, i: idx(), busy: ui.busy, paused, courage, lit, now: now?.id, save, eyes, late: save?.late }), setLit: (v: boolean) => { lit = v; }, settings, event, arrange, setMode: (m: Mode) => { mode = m; } } })); // for the automatic playthrough

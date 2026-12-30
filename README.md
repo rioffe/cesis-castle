@@ -59,6 +59,7 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 - `tools/table.py` gives the carved library table a clean top; `node tools/models.mjs <folder> table` packs it.
 - `python3 tools/maps.py <folder>` engraves the plan of Wenden in the museum's hall, in the manner of about 1575.
 - `python3 tools/gallery.py <folder>` lays out the museum's later paintings, its real prints and maps, its posters and the flag, and turns pictures of coats, finds and shields into solid things. Their words are in `tools/paintings.json` too.
+- `python3 tools/lite.py` makes the half-size pictures that phones and tablets load, in `public/art/lite`. Run it again after changing a picture; a test tells you if you forget.
 - `node tools/light.mjs`, with `npm run dev` running, works out the light and shadows in the museum. Run it again after moving anything in there.
 - `python3 tools/people.py ../go_kart` copies the Humanoit characters from Riga Downhill.
 - `node tools/humanoit.mjs <export.glb> public/art/people/vera.glb` packs Vēra from her Humanoit "Game-ready GLB"; the same with `ilze.glb` and `andris.glb` packs Ilze and Andris. All three were made in Humanoit for this game. The top of the file has the second step, which compresses them.

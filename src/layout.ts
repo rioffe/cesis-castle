@@ -200,6 +200,8 @@ export const LINK_BUILDING = { p: PP([664, 571], [778, 631], [746, 700], [722, 6
 export const BRIDGE = { a: P(407, 768), b: P(419, 914), w: 3, y: 0.1 };
 
 // ---- Ground ---------------------------------------------------------------
+/** Trodden paths: to the bridge, over it into the courtyard, and south. */
+export const PATHS: [V2, V2][] = [[P(772, 978), P(424, 930)], [[...BRIDGE.a], P(431, 645)], [P(424, 930), P(500, 1050)]];
 /** The high ground. Outside this outline the land falls to the park. */
 export const PLATEAU: V2[] = PP(
   [436, 292], [378, 405], [386, 440], [362, 540], [328, 600], [303, 680], [262, 658], [222, 725], [165, 758], [108, 790], [108, 850], [20, 1048],
@@ -245,7 +247,10 @@ export const ZONES: { name: PlaceName; p: V2[] }[] = [
   { name: 'New Castle yard', p: PP([780, 625], [905, 680], [1016, 572], [990, 400], [870, 380], [840, 480]) },
 ];
 
+const boxes = new WeakMap<readonly V2[], number[]>();
 export const inside = (x: number, z: number, p: readonly V2[]): boolean => {
+  let b = boxes.get(p); if (!b) { b = [Infinity, Infinity, -Infinity, -Infinity]; for (const q of p) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); } boxes.set(p, b); }
+  if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) return false; // most questions are about somewhere else
   let c = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
     const [xi, zi] = p[i], [xj, zj] = p[j];

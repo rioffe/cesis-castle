@@ -15,7 +15,7 @@ interface Spot { x: number; y: number; z: number; k: number; turn: number; far: 
 /** Trees and bushes. Near ones have every twig, far ones only a hint; who is who is sorted out again as you walk. */
 export class Wood {
   private sets: { kind: string; spots: Spot[]; lods: { wood: THREE.InstancedMesh; leaves: THREE.InstancedMesh }[] }[] = []; private last = new THREE.Vector3(1e9, 0, 0);
-  constructor(scene: THREE.Scene, art: Art, trees: Tree[], bushes: V2[]) {
+  constructor(scene: THREE.Scene, art: Pick<Art, 'trees' | 'leaves'>, trees: Tree[], bushes: V2[]) {
     const kinds = Object.keys(treeKinds), tall = kinds.filter(k => !treeKinds[k].small), low = kinds.filter(k => treeKinds[k].small), bark = paper({ kind: 'bark', flat: '#8a5f3a', sway: 0.0012 }), leaf = {} as Record<Leaf, THREE.Material>;
     for (const l of ['ash', 'aspen', 'oak', 'pine'] as const) leaf[l] = paper({ kind: 'leaf', map: art.leaves[l], sway: 0.006, color: { ash: '#e6e0b4', aspen: '#ddddb0', oak: '#e6dca6', pine: '#a9b8a0' }[l] });
     const spots: Record<string, Spot[]> = Object.fromEntries(kinds.map(k => [k, []])), tone = (i: number) => new THREE.Color().setHSL(0.21 + 0.04 * (hash(i + 0.3) - 0.5), 0.12, 0.78 + 0.2 * (hash(i + 5) - 0.5));

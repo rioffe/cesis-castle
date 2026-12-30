@@ -63,9 +63,11 @@ export class Person extends Actor {
   get tall() { return this.fit.h * (1 - 0.42 * this.low); }
   constructor(readonly fit: Outfit) {
     super(); const g = this.group, k = fit.h / 1.5, hip = 0.74 * k, sh = 1.17 * k; this.stick = mesh(new Paint().in('#8a6a42').bar([0, 0, -0.16], [0, 0, 0.78], 0.03), stickMat); this.stick.visible = false; g.add(this.stick);
-    if (hasPerson(fit.who)) { const f = this.fig = new Figure(fit); this.gait = new Gait(f.hips * f.scale, 0.1 * f.scale, fit.skirt ? 0.8 : 1, fit.alive); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap](), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
+    this.embody();
     if (fit.crest) { const q = 0.125 * Math.sqrt(k), a = new Paint().in('#c9ced2').drum([0, 0], q * 1.3, q * 1.25, sh + 0.05, sh + 0.24 * k, 16).drum([0, 0], q * 1.25, 0.02, sh + 0.24 * k, sh + 0.42 * k, 16).in(fit.crest).drum([0, 0], 0.235 * k, 0.21 * k, hip - 0.24, sh, 14).in('#f1e6cd').box(F0, -0.03, 0.03, 0.2 * k, 0.235 * k, hip, sh - 0.05).box(F0, -0.11, 0.11, 0.2 * k, 0.235 * k, sh - 0.22, sh - 0.16).in(fit.crest).bar([0, sh + 0.4 * k, 0], [0, sh + 0.62 * k, -0.12], 0.05); g.add(mesh(a, ghost)); }
   }
+  /** Puts the body on, when it has been fetched. */
+  embody() { const { fit, group: g } = this; if (this.fig || !hasPerson(fit.who)) return; const f = this.fig = new Figure(fit); this.gait = new Gait(f.hips * f.scale, 0.1 * f.scale, fit.skirt ? 0.8 : 1, fit.alive); g.add(f.group); if (fit.cap) { const o = new THREE.Mesh(CAPS[fit.cap](), mat); o.castShadow = o.receiveShadow = true; f.head.add(o); } this.tick(0); }
   override put(v: V3 | THREE.Vector3) { super.put(v); this.gait?.reset(); return this; }
   /** The feet as they are now, for checking. */ get steps() { return this.gait; }
   override tick(dt: number) {

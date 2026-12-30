@@ -62,11 +62,12 @@ export function eyesInTheDark(to: THREE.Object3D, size: number, shine: number, a
 }
 
 export class Dog extends Actor {
-  private body = new THREE.Group(); private head = new THREE.Group(); private tail = new THREE.Group(); private paws: THREE.Group[] = []; private thighs: THREE.Group[] = []; private pose = 0; private coats: THREE.MeshStandardMaterial[] = []; private furs: THREE.InstancedMesh[] = []; private eyes: Eye[]; private ball: THREE.MeshStandardMaterial; private glow = shimmer(); private blink = 3; private t = 0;
+  private body = new THREE.Group(); private head = new THREE.Group(); private tail = new THREE.Group(); private paws: THREE.Group[] = []; private thighs: THREE.Group[] = []; private pose = 0; private coats: THREE.MeshStandardMaterial[] = []; private furs: THREE.InstancedMesh[] = []; private eyes: Eye[] = []; private ball = fire(); private glow = shimmer(); private blink = 3; private t = 0;
   mood: 'sit' | 'stand' | 'lie' = 'sit'; wag = 0; calm = 0; want?: number;
   /** For the film: how far the eyes are open, or null to let him blink by himself. How wide they glow. */ lids: number | null = null; shine = 0.055;
-  constructor() {
-    super(); const skin = paper({ vertex: true, kind: 'body', rough: 0.55 }) as THREE.MeshStandardMaterial; this.coats.push(skin);
+  /** Shapes him and grows his coat. Takes half a second, so not before the menu is up. */
+  embody() {
+    if (this.coats.length) return; const skin = paper({ vertex: true, kind: 'body', rough: 0.55 }) as THREE.MeshStandardMaterial; this.coats.push(skin);
     const add = (c: Clay, to: THREE.Object3D, cell: number, len: number, gap: number, groom: Groom, dye?: (p: THREE.Vector3) => number) => { const o = new THREE.Mesh(c.geometry(cell), skin); if (dye) { const P = o.geometry.attributes.position, C = o.geometry.attributes.color, p = V(0, 0, 0); for (let i = 0; i < P.count; i++) { const k = dye(p.fromBufferAttribute(P, i)); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); } } o.castShadow = o.receiveShadow = true; to.add(o); const f = grow(o, len, gap, groom); this.furs.push(f); this.coats.push(f.material as THREE.MeshStandardMaterial); }, clay = () => new Clay().in(COAT, HAIR);
     // The trunk: a deep chest, a strong neck, a waist and broad haunches. Longest on the neck, the chest and the belly
     const trunk = clay().egg([0, -0.03, 0.2], [0.192, 0.25, 0.265]).limb([0, 0.02, 0.2], [0, 0.03, -0.32], 0.188, 0.165, 0.08).egg([0, 0.0, -0.33], [0.178, 0.19, 0.19], 0.08).limb([0, 0.05, 0.3], [0, 0.26, 0.425], 0.185, 0.118, 0.1);
@@ -83,7 +84,6 @@ export class Dog extends Actor {
       const g = n.geometry(0.0021), P = g.attributes.position, C = g.attributes.color; for (let i = 0; i < P.count; i++) { const x = Math.abs(P.getX(i)), y = P.getY(i), z = P.getZ(i), k = Math.min(soft(0.75, 1.15, Math.hypot((x - 0.0155) / 0.0092, (y + 0.0095) / 0.0098, (z - 0.262) / 0.017)), soft(0.75, 1.2, Math.hypot((x - 0.0265) / 0.0085, (y + 0.0155) / 0.0026, (z - 0.254) / 0.011))); C.setXYZ(i, C.getX(i) * (0.04 + 0.96 * k), C.getY(i) * (0.04 + 0.96 * k), C.getZ(i) * (0.04 + 0.96 * k)); }
       const m = new THREE.Mesh(g, leather()); m.castShadow = m.receiveShadow = true; this.head.add(m); this.coats.push(m.material as THREE.MeshStandardMaterial);
     }
-    this.ball = fire();
     const wet = tears(), lids = paper({ vertex: true, rough: 1 }) as THREE.MeshStandardMaterial, hair: THREE.InstancedMesh[] = []; this.coats.push(lids);
     this.eyes = [-1, 1].map(s => new Eye(s, this.ball, wet, lids, this.glow, hair)); this.furs.push(...hair); for (const f of hair) { const m = f.material as THREE.MeshStandardMaterial; m.roughness = 0.9; this.coats.push(m); } for (const e of this.eyes) this.head.add(e.at);
     this.head.position.set(0, 0.345, 0.535); this.head.scale.setScalar(1.16); this.body.add(this.head);

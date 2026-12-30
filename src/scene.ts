@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { hash, type Parts, type Tree } from './build';
 import { ground, POND, WATER_Y } from './terrain';
-import { WALLS, TOWERS, WEST_IN, TRENCH, PITCH, BRIDGE, SOUTH_IN, PASSAGE, CASTLE_TURN, NEW_CASTLE, P, westLocal, inside, segDist, edgeDist, CASTLE_FLOOR, type V2 } from './layout';
+import { PATHS, WALLS, TOWERS, WEST_IN, TRENCH, PITCH, BRIDGE, SOUTH_IN, PASSAGE, CASTLE_TURN, NEW_CASTLE, westLocal, inside, segDist, edgeDist, CASTLE_FLOOR } from './layout';
 import { paper, type Paper } from './look';
 import { dress } from './dress';
 import { Wood, Grass, litter, boulders, plantBushes, type Meadow } from './flora';
@@ -22,7 +22,7 @@ import { SHED_ROUND } from './rounds';
 export interface World { imagined: THREE.Group; dig: THREE.Mesh; stage: Record<string, THREE.Object3D>; finds: Record<string, THREE.Object3D>; museum: Museum; era(modern: boolean): void; grass: THREE.InstancedMesh[]; /** Keep the trees sorted as you walk. */ tick(at: THREE.Vector3, fine: boolean): void }
 interface Tower { stone: THREE.BufferGeometry; vault: THREE.BufferGeometry; ribs: THREE.BufferGeometry; treads: THREE.BufferGeometry; wood: THREE.BufferGeometry }
 
-export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Art): World {
+export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, parts: Parts, tower: Tower, rooms: Interiors, trees: Tree[], art: Pick<Art, 'trees' | 'leaves'>): World {
   const add = (g: THREE.BufferGeometry, o: Paper, shadow = true, to: THREE.Object3D = scene) => { const m = new THREE.Mesh(g, paper(o)); m.castShadow = shadow; m.receiveShadow = true; to.add(m); return m; };
   const PALE = '#efe3c4', masonry = { edge: LITE ? 1.05 : 0.48, rough: 0.1, buried: true, crumble: 0.12 }, tidy = { edge: LITE ? 1.4 : 0.7, rough: 0.035, buried: true }, ruins = dress(parts.stone, masonry);
   add(ruins, { flat: PALE, kind: 'stone' }); add(dress(tower.stone, tidy), { flat: PALE, kind: 'stone' }); add(dress(tower.treads), { flat: '#d9c9a4', kind: 'slab' });
@@ -36,7 +36,7 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
   const painted = (p: Paint) => { const m = add(dress(p.painted(false)), { vertex: true, kind: 'paint' }); if (p.stones.length) add(boulders(p.stones), { vertex: true, kind: 'rock' }, true, m); return m; }; painted(solidProps(false)); painted(softProps()); const dig = painted(digProps());
 
   // ---- Ground: 1 m grid near the castle, 4 m beyond, mixed from turf, path, soil and fallen leaves
-  const paths: [V2, V2][] = [[P(772, 978), P(424, 930)], [[...BRIDGE.a], P(431, 645)], [P(424, 930), P(500, 1050)]], clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const paths = PATHS, clamp = (v: number) => Math.max(0, Math.min(1, v));
   const okay = (x: number, z: number) => !inside(x, z, NEW_CASTLE.p) && Object.values(TOWERS).every(t => Math.hypot(x - t.c[0], z - t.c[1]) > t.r + 0.4) && !(inside(x, z, TOWERS.west.base) || edgeDist(x, z, TOWERS.west.base) < 0.5) && Math.abs(shedFrame.local([x, z])[0]) + Math.abs(shedFrame.local([x, z])[1]) > 4.6 && !inside(x, z, POND) && Math.max(Math.abs(x - TRENCH.c[0]) - TRENCH.a, Math.abs(z - TRENCH.c[1]) - TRENCH.b) > 0.7;
   const x0 = -190, z0 = -140, nx = 351, nz = 321, shade = new Float32Array(nx * nz); // fallen leaves under every tree
   for (const t of trees) for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const gx = Math.round(t.x) + i - x0, gz = Math.round(t.z) + j - z0, d = Math.hypot(i, j); if (gx >= 0 && gz >= 0 && gx < nx && gz < nz) shade[gz * nx + gx] = Math.max(shade[gz * nx + gx], 0.95 - d * 0.16); }
@@ -88,7 +88,7 @@ export function buildScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
     const g = new THREE.ShapeGeometry(star); g.rotateX(Math.PI / 2); const at: THREE.Vector3[] = []; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) if ((i + j) % 2 === 0 && !(i === 3 && j === -3)) at.push(over(i / 6 * M.a * 0.96, j / 6 * M.b * 0.96)); const s = new THREE.InstancedMesh(g, paper({ flat: '#ffd23e', ghost: true, double: true, glow: 0.7 }), at.length); at.forEach((p, i) => s.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.07, p.z))); imagined.add(s);
     const pin = over(M.a * 0.5, -M.b * 0.5), c = D.channel, d = v(c[0] - pin.x, 0, c[2] - pin.z).setLength(0.3); add(new Paint().in('#2e2a28').bar([pin.x, pin.y + 0.1, pin.z], [pin.x, pin.y - 0.16, pin.z], 0.03).bar([pin.x, pin.y - 0.16, pin.z], [pin.x + d.x, pin.y - 0.2, pin.z + d.z], 0.026).painted(), { vertex: true }); (D.missing as unknown as number[])[1] = pin.y - 0.15; }
 
-  const show = museum(LITE ? [parts.stone] : [parts.stone, tower.stone, parts.roof], art.museum); scene.add(show.group);
+  const show = museum({ parts, tower, south: rooms.south, plaster: rooms.plaster, trees }); scene.add(show.group);
 
   // ---- Things that come and go with the story
   const stage: World['stage'] = {}, put = (id: string, p: Paint, glow = 0) => (stage[id] = p.stones.length ? add(boulders(p.stones), { vertex: true, kind: 'rock' }) : add(p.painted(), { vertex: true, glow }));
