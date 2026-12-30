@@ -18,6 +18,11 @@ export class Paint extends Tris {
     this.loft(at(p, y0), at(p, y1)); this.loft(at([...p].reverse(), y0), at([...p].reverse(), y0)); return this;
   }
   drum(c: V2, r0: number, r1: number, y0: number, y1: number, n = 10) { this.loft(at(ring(c, r0, n), y0), at(ring(c, r1, n), y1)); return this; }
+  /** A flat face seen from below: eaves, a ceiling. (The caps of a loft all look up.) p: convex, either way round. */
+  under(p: readonly V2[], y: number) {
+    let area = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; }); const q = at(area > 0 ? p : [...p].reverse(), y);
+    for (let i = 2; i < q.length; i++) this.tri(q[0], q[i - 1], q[i]); return this;
+  }
   /** Straight bar between two points. */
   bar(a: number[], b: number[], w: number) {
     const A = new THREE.Vector3(...a as V3), B = new THREE.Vector3(...b as V3), d = B.clone().sub(A).normalize(), s = new THREE.Vector3(0, 1, 0).cross(d);
