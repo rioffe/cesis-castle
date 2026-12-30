@@ -54,6 +54,7 @@ Everything the game loads is already in `public/art/`. You only need these to ma
 - `python3 tools/board.py <photographs> <fonts>` types and stamps the papers on the notice board, in Latvian and Russian.
 - `tools/dress.py` mends the colours of the folk dress; `node tools/models.mjs <folder> dress` packs it.
 - `tools/desk.py` gives the count's desk a proper back and a drawer that slides; `node tools/models.mjs <folder> desk` packs it.
+- `tools/portraits.py` lays out the two portraits in the count's study.
 - `tools/shelf.py` bends the library's bookcase to the tower's wall; `node tools/models.mjs <folder> shelf` packs it.
 - `tools/table.py` gives the carved library table a clean top; `node tools/models.mjs <folder> table` packs it.
 - `python3 tools/maps.py <folder>` engraves the two maps on the museum's walls, Livonia and Wenden, in the manner of about 1575.

@@ -319,6 +319,8 @@ export const SKETCH: Record<string, string> = { token: 'The token. Lead, very he
 /** What the cards under the museum’s pictures say: the picture, who made it and when, and a word about it. The painters are invented. */
 export const LABELS: Record<string, [string, string, string]> = {
   count: ['Count Carl Eberhard von Sievers', 'J. G. Wendler, 1779. Oil on canvas', 'Major. Bought Cēsis Castle in 1777.'],
+  young: ['The Count as a Young Man', 'Unknown painter, undated. Oil on canvas', 'With a hunting rifle, and a dog whose name nobody wrote down.'],
+  hound: ['The Black Dog', 'Unknown painter. Oil on canvas', 'Written on the back: “He comes when he likes.”'],
   s1: ['The Count’s Steward', 'J. G. Wendler, 1781. Oil on canvas', 'He kept the accounts of the estate and wrote down every candle.'],
   s2: ['Lady in Blue Satin', 'Unknown painter, about 1840. Oil on canvas', 'Her name is lost. The pearls were borrowed for the sitting.'],
   s3: ['A Country Pastor', 'H. Treyberg, 1768. Oil on canvas', 'He collected the old tales about the castle and its black dog.'],

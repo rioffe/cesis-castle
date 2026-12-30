@@ -17,6 +17,8 @@ const SHEET = { poster1: [192, 272, poster('#8a3326', 'CĒSIS', '1206', 'castle'
 export type Piece = keyof typeof SHEET;
 /** The two old maps (tools/maps.py), and where on their sheet: left, right, bottom, top. */
 export const MAPS = { livonia: [0, 1, 1330 / 2564, 0], plan: [0, 1, 1, 1330 / 2564] } as const; export type OldMap = keyof typeof MAPS;
+/** The two portraits in the count's study (tools/portraits.py). */
+export const PORTRAITS = { young: [6 / 1900, 944 / 1900, 1312 / 1318, 6 / 1318], hound: [956 / 1900, 1894 / 1900, 1180 / 1318, 6 / 1318] } as const; export type Portrait = keyof typeof PORTRAITS;
 /** The papers on the notice board, and its baize (tools/board.py). */
 const scrap = (x: number, y: number, w: number, h: number) => [(x + 2) / 2560, (x + w - 2) / 2560, (y + h - 2) / 2560, (y + 2) / 2560] as const;
 export const BOARD = { hours: scrap(0, 0, 625, 884), rules: scrap(640, 0, 625, 884), pravila: scrap(1280, 0, 625, 884), dig: scrap(1920, 0, 625, 884), bus: scrap(0, 900, 625, 884), tour: scrap(640, 900, 884, 625), tower: scrap(1540, 900, 884, 625), note: scrap(1920, 1540, 560, 330), baize: scrap(640, 1700, 1212, 780) };

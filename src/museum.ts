@@ -9,7 +9,7 @@ import { museumFrame as F } from './interiors';
 import { paper } from './look';
 import type { Indoors } from './art';
 import { figurines, framed, isPainting, paintingAt, modelsFrom, shapeOf, stoveFrom, thing, useThings, type Model, type Painting, type Thing } from './things';
-import { BOARD, BOOKS, MAPS, type OldMap, type Pages, labelSheet, museumSheet, type Piece } from './museumArt';
+import { BOARD, BOOKS, MAPS, PORTRAITS, type OldMap, type Portrait, type Pages, labelSheet, museumSheet, type Piece } from './museumArt';
 import type { Paint } from './props';
 
 const TAU = Math.PI * 2, Y = U.floor, T = U.tower, hash = (n: number) => { const s = Math.sin(n * 91.3 + 17.7) * 43758.5; return s - Math.floor(s); };
@@ -32,14 +32,14 @@ const SHELVES = [1.02, -2.06], TABLE: V2 = [T.u - 0.15, T.v + 1.45];
 export function museumSolids(o: Paint) {
   o.in('#8a745a'); for (const [a, b, c, d, h, y = Y] of SOLID) o.box(F, a, b, c, d, y, y + h);
   for (const a of SHELVES) for (let i = 0; i < 9; i++) o.box(new Frame(F.world(T.u, T.v), F.turn + a + (i - 4) * 0.215), 2.52, 2.98, -0.31, 0.31, Y, Y + 2.5); o.box(F, TABLE[0] - 0.4, TABLE[0] + 0.4, TABLE[1] - 0.4, TABLE[1] + 0.4, Y, Y + 0.76);
-  o.box(F, DESK.u - 0.72, DESK.u + 0.72, DESK.v - 0.31, DESK.v + 0.31, T.study, T.study + 0.82).box(F, T.u - 2.82, T.u - 2.28, T.v + 0.53, T.v + 1.07, T.study, T.study + 1.2).box(F, T.u + 0.6, T.u + 1.2, T.v + 1.55, T.v + 2.15, Y, Y + 1.1);
-  { const [a0, a1] = STUDY_SHELF, n = 7, d = (a1 - a0) / n; for (let i = 0; i < n; i++) o.box(new Frame(F.world(T.u, T.v), F.turn + a0 + (i + 0.5) * d), 3, 3.38, -1.62 * d, 1.62 * d, T.study, T.study + 2.3); }
+  o.box(F, DESK.u - 0.72, DESK.u + 0.72, DESK.v - 0.31, DESK.v + 0.31, T.study, T.study + 0.82).box(F, STUDY_GLOBE[0] - 0.27, STUDY_GLOBE[0] + 0.27, STUDY_GLOBE[1] - 0.27, STUDY_GLOBE[1] + 0.27, T.study, T.study + 1.2).box(F, T.u + 0.6, T.u + 1.2, T.v + 1.55, T.v + 2.15, Y, Y + 1.1);
+  for (let i = 0; i < 9; i++) o.box(new Frame(F.world(T.u, T.v), F.turn + STUDY_SHELF + (i - 4) * 0.215), 2.88, 3.38, -0.35, 0.35, T.study, T.study + 2.5);
   for (const a of STUDY_WINDOWS) o.box(new Frame(F.world(T.u, T.v), F.turn + a), 3.9, 4, -0.62, 0.62, T.study + 0.95, T.study + 2.65); // glass keeps you in
   o.box(F, -1.55, 1.55, DOOR.out - 0.9, DOOR.out, -0.3, Y - 0.01);
 }
 
 // ---------------------------------------------------------------- Building
-type Stuff = 'oak' | 'plain' | 'gloss' | 'metal' | 'velvet' | 'glass' | 'glow' | 'art' | 'pic' | 'rug' | 'tag' | 'globe' | 'map' | 'page' | 'notice' | 'model' | 'stove' | 'dress' | 'desk' | 'table' | 'shelf' | 'crystal' | 'thing'; const FLAT = ['art', 'pic', 'rug', 'tag', 'globe', 'map', 'page', 'notice', 'model', 'stove', 'dress', 'desk', 'table', 'shelf']; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+type Stuff = 'oak' | 'plain' | 'gloss' | 'metal' | 'velvet' | 'glass' | 'glow' | 'art' | 'pic' | 'rug' | 'tag' | 'globe' | 'map' | 'page' | 'notice' | 'face' | 'model' | 'stove' | 'dress' | 'desk' | 'table' | 'shelf' | 'crystal' | 'thing'; const FLAT = ['art', 'pic', 'rug', 'tag', 'globe', 'map', 'page', 'notice', 'face', 'model', 'stove', 'dress', 'desk', 'table', 'shelf']; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Puts the part a of a sheet on a shape. */
 const paint = (g: THREE.BufferGeometry, a: readonly number[]) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a[0] + (a[1] - a[0]) * uv.getX(i), a[2] + (a[3] - a[2]) * uv.getY(i)); return g; };
 /** Collects shapes, each with a colour, to be drawn as one mesh for each material. x along the building, z across it, y up. */
@@ -65,7 +65,7 @@ class Kit {
   /** A flat shape with some thickness, standing up, its back at z = 0. */
   cut(s: Stuff, col: string, pts: number[][], d: number, x = 0, y = 0, z = 0, turn = 0, tip = 0, roll = 0) { const h = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); return this.put(s, new THREE.ExtrudeGeometry(h, { depth: d, bevelEnabled: false }), col, x, y, z, turn, tip, roll); }
   /** A piece off the painted sheet, upright, facing +z. */
-  art(id: Piece | Painting | OldMap, x: number, y: number, z: number, w: number, h: number, turn = 0, tip = 0, bend?: (x: number, y: number) => number) { const g = new THREE.PlaneGeometry(w, h, bend ? 12 : 1, bend ? 10 : 1), old = id in MAPS, painted = !old && isPainting(id as Painting); paint(g, old ? MAPS[id as OldMap] : painted ? paintingAt(id as Painting) : this.sheet[id as Piece]); if (bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, bend(p.getX(i) / w + 0.5, p.getY(i) / h + 0.5)); g.computeVertexNormals(); } return this.put(painted ? /^(rug|runner|tapestry)/.test(id) ? 'rug' : 'pic' : old ? 'map' : 'art', g, '#fff', x, y, z, turn, tip); }
+  art(id: Piece | Painting | OldMap | Portrait, x: number, y: number, z: number, w: number, h: number, turn = 0, tip = 0, bend?: (x: number, y: number) => number) { const g = new THREE.PlaneGeometry(w, h, bend ? 12 : 1, bend ? 10 : 1), old = id in MAPS, face = id in PORTRAITS, painted = !old && !face && isPainting(id as Painting); paint(g, old ? MAPS[id as OldMap] : face ? PORTRAITS[id as Portrait] : painted ? paintingAt(id as Painting) : this.sheet[id as Piece]); if (bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, bend(p.getX(i) / w + 0.5, p.getY(i) / h + 0.5)); g.computeVertexNormals(); } return this.put(painted ? /^(rug|runner|tapestry)/.test(id) ? 'rug' : 'pic' : old ? 'map' : face ? 'face' : 'art', g, '#fff', x, y, z, turn, tip); }
   /** The card for a picture. */
   tag(id: string, x: number, y: number, z: number, w = 0.21, turn = 0) { return this.put('tag', paint(new THREE.PlaneGeometry(w, w * 0.565), this.tags[id]), '#fff', x, y, z, turn); }
   /** One of the big models. */
@@ -110,7 +110,7 @@ function portal(k: Kit) {
   k.art('enamel', -1.78, 1.85, o - 0.032, 0.72, 0.48, Math.PI).box('metal', '#3c4654', -1.78, 1.85, o - 0.015, 0.74, 0.5, 0.03); k.box('oak', DARK, 1.72, 1.65, o - 0.02, 0.5, 0.68, 0.035).art('poster2', 1.72, 1.65, o - 0.042, 0.42, 0.6, Math.PI);
 }
 /** A gilt frame round a picture, on a wall behind z = 0. */
-function picture(k: Kit, id: Piece | Painting | OldMap, x: number, y: number, z: number, w: number, h: number, turn: number, gilt = true, fat = 0.075, card: [string, number, number] = [id, w / 2 - 0.04, y - h / 2 - 0.24]) {
+function picture(k: Kit, id: Piece | Painting | OldMap | Portrait, x: number, y: number, z: number, w: number, h: number, turn: number, gilt = true, fat = 0.075, card: [string, number, number] = [id, w / 2 - 0.04, y - h / 2 - 0.24]) {
   k.in(x, y, z, turn, () => { k.art(id, 0, 0, gilt ? 0.012 : 0.02, w + 0.01, h + 0.01); if (gilt) k.put('thing', fat > 0.058 ? framed('frame', w, h, fat / 0.075 * 0.85) : framed('slim', w, h, fat / 0.031 * 1.3), fat > 0.058 ? '#fff4dc' : '#ffffff'); else { for (const s of [-1, 1]) { k.box('oak', DARK, 0, s * (h / 2 + fat / 2 - 0.004), 0.02, w + fat * 2 - 0.008, fat, 0.04).box('oak', DARK, s * (w / 2 + fat / 2 - 0.004), 0, 0.02, fat, h, 0.04).box('metal', GOLD, 0, s * (h / 2 + 0.003), 0.03, w + 0.012, 0.009, 0.024).box('metal', GOLD, s * (w / 2 + 0.003), 0, 0.03, 0.009, h, 0.024); } k.put('glass', new THREE.PlaneGeometry(w, h), '#fff', 0, 0, 0.03); } });
   k.in(x, 0, z, turn, () => k.box('plain', '#d8cdb2', card[1], card[2], -0.003, 0.216, 0.125, 0.008).tag(card[0], card[1], card[2], 0.0035)); // its card
 }
@@ -206,21 +206,12 @@ function chair(k: Kit, x: number, z: number, turn: number, w = 0.98) {
   k.thing('chair', x, Y, z, turn, w);
 }
 const vase = (k: Kit, x: number, y: number, z: number, s: number, flowers = false) => { k.thing('vase', x, y, z, x, 0.82 * s); if (flowers) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.17 * Math.sqrt(hash(i)) * s, h = (0.52 + 0.16 * hash(i + 4) - r * 0.6) * s, c = ['#b99c55', '#9c4f3f', '#cfc4a8', '#77698c'][i % 4]; k.tube('plain', '#5f6b3e', [[x, y + 0.33 * s, z], [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r]], 0.0022, 4, 4); for (let j = 0; j < (LITE ? 2 : 7); j++) { const b = j * 2.4 + i, d = 0.016 * s * Math.sqrt(j / 7), g = new THREE.SphereGeometry(0.0095 * s, 5, 4); g.scale(1, 0.55, 1); k.put('plain', g, c, x + Math.cos(a) * r + Math.cos(b) * d, y + h + 0.004 * Math.sin(j * 3), z + Math.sin(a) * r + Math.sin(b) * d, b, 0.5); } } };
-const books = (k: Kit, x0: number, x1: number, y: number, z: number, n: number) => { const L = x1 - x0, m = Math.max(1, Math.round(L / 0.5)); for (let i = 0; i < m; i++) { const q = hash(n * 1.3 + i * 5.1), w = L / m, use = q > 0.8 ? 0.72 : 1; k.thing('books', x0 + (i + 0.5) * w - w * (1 - use) / 2, y, z + 0.01, 0, [w * use / 0.553, 0.86 + 0.26 * hash(n + i * 3), 0.95], ['#ffffff', '#b98a7a', '#8fa08c', '#8c94b4', '#d8c39a', '#a87c8c'][Math.floor(hash(i * 7 + n * 0.77) * 6)]); } };
 /** The count's desk: where, how large against its model, the height of its top, and the hole for the drawer that opens (left, right, bottom, top). */
 const DESK = { u: T.u - 1.82, v: T.v - 1.42, size: 0.78, top: 0.807, hole: [-0.272, 0.272, 0.6695, 0.7735] } as const;
-/** The study's bookcase, bent to the wall of the tower: from which direction to which. */
-const STUDY_SHELF = [1.4, 2.5];
-function curvedShelf(k: Kit) {
-  const [a0, a1] = STUDY_SHELF, back = 3.372, front = 3.06, bays = 4, d = (a1 - a0) / bays, h = 2.2;
-  const bent = (col: string, r0: number, r1: number, y: number, t: number, over = 0) => { const q = new THREE.Shape(); q.absarc(0, 0, r1, a0 - over, a1 + over, false); q.absarc(0, 0, r0, a1 + over, a0 - over, true); const g = new THREE.ExtrudeGeometry(q, { depth: t, bevelEnabled: false, curveSegments: LITE ? 14 : 28 }); g.rotateX(Math.PI / 2); k.put('oak', g, col, 0, y + t, 0); };
-  const at = (a: number, r: number, f: () => void) => k.in(Math.cos(a) * r, 0, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), f);
-  k.in(T.u, T.study, T.v, 0, () => {
-    bent(DARK, back - 0.02, back, 0.012, h - 0.02); bent(WALNUT, front - 0.03, back - 0.004, 0, 0.1, 0.004); bent(WALNUT, front - 0.03, back - 0.002, h, 0.045, 0.012); bent(DARK, front - 0.06, back - 0.003, h + 0.045, 0.035, 0.022); bent(WALNUT, front + 0.004, front + 0.03, h - 0.09, 0.09);
-    for (let i = 0; i <= bays; i++) at(a0 + i * d, (front + back) / 2 - 0.004, () => { k.box('oak', WALNUT, 0, h / 2 + 0.01, 0, 0.045, h - 0.03, back - front - 0.004).box('oak', DARK, 0, h / 2 + 0.03, (back - front) / 2 + 0.004, 0.022, h - 0.34, 0.014); });
-    for (let j = 0; j < 6; j++) { const y = 0.1 + j * 0.338; if (j) bent(WALNUT, front + 0.012, back - 0.012, y - 0.011, 0.022); for (let i = 0; i < bays; i++) for (const e of [0.27, 0.73]) at(a0 + (i + e) * d, front + 0.125, () => books(k, -0.193, 0.193, y + (j ? 0.012 : 0.001), 0, 900 + j * 31 + i * 7 + e * 11)); }
-  });
-}
+/** A bookcase bent to a round wall of radius r, its middle towards a (tools/shelf.py made it for the library's). */
+const roundShelf = (k: Kit, y: number, a: number, r = 2.985, mirror = false) => { const g = k.shelf.clone(), s = r / 2.985; g.scale(mirror ? -s : s, 1, s); if (mirror) { const q = g.index!; for (let i = 0; i < q.count; i += 3) { const v = q.getX(i); q.setX(i, q.getX(i + 1)); q.setX(i + 1, v); } } k.put('shelf', g, '#fff', T.u, y, T.v, Math.atan2(-Math.cos(a), -Math.sin(a))); };
+/** Towards the middle of the study's bookcase; and where its globe stands. */
+const STUDY_SHELF = 2.3, STUDY_GLOBE: V2 = [T.u + 2.62, T.v + 0.22];
 /** A globe of 1770 on its stand: map and ring by tools/globe.py. Europe looks the way `turn` does. */
 const TILT = 0.576, MAP = 2048 / 2176, globeOn = (k: Kit, x: number, y: number, z: number, r: number, turn: number) => k.in(x, y, z, turn, () => {
   const c = 0.62 + 1.3 * r, n = LITE ? 40 : 72, R = 1.32 * r, legs = c - 0.022, at = (h: number, p: number[]) => p.map((q, i) => i % 2 ? q * h : q);
@@ -318,7 +309,7 @@ function castleRoom(k: Kit, models: THREE.BufferGeometry[]) {
 }
 /** The round room under the study: the counts' library. */
 function library(k: Kit) {
-  SHELVES.forEach((a, n) => { const g = k.shelf.clone(); if (n) { g.scale(-1, 1, 1); const q = g.index!; for (let i = 0; i < q.count; i += 3) { const s = q.getX(i); q.setX(i, q.getX(i + 1)); q.setX(i + 1, s); } } k.put('shelf', g, '#fff', T.u, Y, T.v, Math.atan2(-Math.cos(a), -Math.sin(a))); }); // the second is the first in a mirror
+  SHELVES.forEach((a, i) => roundShelf(k, Y, a, undefined, i > 0)); // the second is the first in a mirror
   roundRug(k, T.u, Y + 0.014, T.v, 1.5);
   k.put('table', k.table.clone().scale(0.4606, 0.4606, 0.4606), '#fff', TABLE[0], Y, TABLE[1], 0.3); greenLamp(k, TABLE[0] + 0.12, Y + 0.76, TABLE[1] + 0.15); book(k, TABLE[0] - 0.14, Y + 0.76, TABLE[1] - 0.1, 0.4, 'manual'); chair(k, TABLE[0] - 0.8, TABLE[1] + 0.1, 1.4); globeOn(k, T.u + 0.9, Y, T.v + 1.85, 0.2, Math.atan2(-0.9, -1.85));
   chandelier(k, T.u, U.top, T.v, 6, 0.36);
@@ -341,7 +332,8 @@ function study(k: Kit) {
     for (const s of [-1, 1]) k.box('oak', DARK, x + s * (w / 2 + 0.004), y, z, 0.008, h + 0.016, d).box('oak', DARK, x, y + s * (h / 2 + 0.004), z, w, 0.008, d); k.box('oak', DARK, x, y, z - d / 2, w, h, 0.008);
     greenLamp(k, 0.5, DESK.top, -0.06); book(k, -0.04, DESK.top, 0.07, 0.08, 'journal'); k.in(-0.45, DESK.top, 0.0, 0.25, () => { k.model('penholder', 0, 0, 0, 0.09).model('quill', -0.0143, 0.1297, 0.004, 0.1, 0, 0, 0.5); });
   });
-  k.in(0, S - Y, 0, 0, () => chair(k, DESK.u + 0.04, DESK.v + 0.86, Math.PI)); curvedShelf(k); globeOn(k, T.u - 2.55, S, T.v + 0.8, 0.18, Math.atan2(2.55, -0.8));
+  k.in(0, S - Y, 0, 0, () => chair(k, DESK.u + 0.04, DESK.v + 0.86, Math.PI)); roundShelf(k, S, STUDY_SHELF, 3.385); globeOn(k, STUDY_GLOBE[0], S, STUDY_GLOBE[1], 0.18, Math.atan2(-2.62, -0.22));
+  for (const [id, a, y, w, h] of [['young', 3.73, 2.02, 0.68, 0.945], ['hound', -1.03, 1.85, 0.62, 0.775]] as const) picture(k, id, T.u + Math.cos(a) * 3.35, S + y, T.v + Math.sin(a) * 3.35, w, h, Math.atan2(-Math.cos(a), -Math.sin(a)), true, 0.075, [id, 0, S + y - h / 2 - 0.2]); // he hangs over his own desk
   roundRug(k, T.u, S + 0.014, T.v, 1.55); chandelier(k, T.u, T.studyTop, T.v, 6, 0.36);
   for (const a of STUDY_WINDOWS) { arched(k, a, 3.95, true); k.in(T.u + Math.cos(a) * 3.1, S, T.v + Math.sin(a) * 3.1, Math.atan2(-Math.cos(a), -Math.sin(a)), () => { k.box('gloss', '#e6e0d0', 0, 1.012, -0.43, 1.24, 0.03, 0.8); for (const s of [-1, 1]) { drape(k, '#8a6a35', s * 0.84, 0.05, 2.86, 0, 0.5, s); k.ball('metal', GOLD, s * 1.17, 2.88, 0, 0.035); } k.rod('metal', BRASS, [-1.15, 2.88, 0], [1.15, 2.88, 0], 0.016); for (const s of [-1, 1]) k.rod('metal', BRASS, [s * 0.98, 2.88, 0], [s * 0.98, 2.88, -0.2], 0.011); }); }
   { const a = STUDY_WINDOWS[1], q = (d: number) => [T.u + Math.cos(a) * d, T.v + Math.sin(a) * d], v = q(3.5); vase(k, v[0], S + 1.027, v[1], 0.62, true); }
@@ -351,7 +343,7 @@ export interface Museum { group: THREE.Group; /** Writes the cards again, in the
 /** ruins: the castle's own shapes, for the model of it. */
 export function museum(ruins: THREE.BufferGeometry[], own: Indoors): Museum {
   useThings(own.shapes); const sheet = museumSheet(), tags = labelSheet(), ladies = figurines(own.ladies), big = modelsFrom(own.models.shapes), vertex = true; for (const g of ladies.filter((_, i) => i % 2 === 0)) g.userData.painted = true;
-  const mats: Record<Stuff, THREE.Material> = { oak: paper({ vertex, kind: 'oak' }), thing: paper({ vertex, kind: 'thing', bump: 1 }), plain: paper({ vertex, rough: 0.85 }), gloss: paper({ vertex, kind: 'gloss' }), metal: paper({ vertex, kind: 'metal' }), velvet: paper({ vertex, kind: 'velvet' }), glow: paper({ vertex, glow: 2.6 }), art: paper({ map: sheet.map, rough: 0.75 }), pic: paper({ map: own.pictures, rough: 0.4 }), rug: paper({ map: own.pictures, rough: 1 }), tag: paper({ map: tags.map, rough: 0.8 }), globe: paper({ map: own.globe, rough: 0.32 }), page: paper({ map: own.books, rough: 0.85 }), notice: paper({ map: own.board, rough: 0.9 }), map: paper({ map: own.maps, rough: 0.85 }), dress: paper({ map: own.dress.colour, normal: own.dress.relief, metal: own.dress.metal }), shelf: paper({ map: own.shelf.colour, normal: own.shelf.relief, metal: own.shelf.metal }), table: paper({ map: own.table.colour, normal: own.table.relief, metal: own.table.metal }), desk: paper({ map: own.desk.colour, normal: own.desk.relief, metal: own.desk.metal }), stove: paper({ vertex, map: own.stove.colour, normal: own.stove.relief, metal: own.stove.metal }), model: paper({ map: own.models.colour, normal: own.models.relief, metal: own.models.metal }), crystal: paper({ vertex, rough: 0.05, glow: 0.25 }),
+  const mats: Record<Stuff, THREE.Material> = { oak: paper({ vertex, kind: 'oak' }), thing: paper({ vertex, kind: 'thing', bump: 1 }), plain: paper({ vertex, rough: 0.85 }), gloss: paper({ vertex, kind: 'gloss' }), metal: paper({ vertex, kind: 'metal' }), velvet: paper({ vertex, kind: 'velvet' }), glow: paper({ vertex, glow: 2.6 }), art: paper({ map: sheet.map, rough: 0.75 }), pic: paper({ map: own.pictures, rough: 0.4 }), rug: paper({ map: own.pictures, rough: 1 }), tag: paper({ map: tags.map, rough: 0.8 }), globe: paper({ map: own.globe, rough: 0.32 }), page: paper({ map: own.books, rough: 0.85 }), notice: paper({ map: own.board, rough: 0.9 }), face: paper({ map: own.portraits, rough: 0.7 }), map: paper({ map: own.maps, rough: 0.85 }), dress: paper({ map: own.dress.colour, normal: own.dress.relief, metal: own.dress.metal }), shelf: paper({ map: own.shelf.colour, normal: own.shelf.relief, metal: own.shelf.metal }), table: paper({ map: own.table.colour, normal: own.table.relief, metal: own.table.metal }), desk: paper({ map: own.desk.colour, normal: own.desk.relief, metal: own.desk.metal }), stove: paper({ vertex, map: own.stove.colour, normal: own.stove.relief, metal: own.stove.metal }), model: paper({ map: own.models.colour, normal: own.models.relief, metal: own.models.metal }), crystal: paper({ vertex, rough: 0.05, glow: 0.25 }),
     glass: Object.assign(paper({ color: '#e4f0ee', rough: 0.06 }), { transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }) };
   const group = new THREE.Group(), o = F.world(0, 0); group.position.set(o[0], 0, o[1]); group.rotation.y = -F.turn;
   const kit = () => new Kit(sheet.at, tags.at, ladies, big, stoveFrom(own.stove.shapes), modelsFrom(own.dress.shapes, ['dress']).dress, modelsFrom(own.desk.shapes, ['desk', 'drawer']), modelsFrom(own.table.shapes, ['table']).table, modelsFrom(own.shelf.shapes, ['shelf']).shelf), make = (f: (k: Kit) => void, shade = false) => { const k = kit(); f(k); const g = k.build(mats, shade); group.add(g); return g; };

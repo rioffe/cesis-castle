@@ -323,6 +323,8 @@ export const CREDITS = [
 ];
 export const LABELS: Record<string, [string, string, string]> = {
   count: ['Grāfs Karls Eberhards fon Zīverss', 'J. G. Vendlers, 1779. Audekls, eļļa', 'Majors. Cēsu pili nopirka 1777. gadā.'],
+  young: ['Grāfs jaunībā', 'Nezināms mākslinieks, bez datējuma. Audekls, eļļa', 'Ar medību šauteni un suni, kura vārdu neviens nav pierakstījis.'],
+  hound: ['Melnais suns', 'Nezināms mākslinieks. Audekls, eļļa', 'Otrā pusē rakstīts: „Nāk, kad pats grib.”'],
   s1: ['Grāfa pārvaldnieks', 'J. G. Vendlers, 1781. Audekls, eļļa', 'Veda muižas grāmatas un pierakstīja katru sveci.'],
   s2: ['Dāma zilā atlasā', 'Nezināms gleznotājs, ap 1840. Audekls, eļļa', 'Vārds nav zināms. Pērles pozēšanai aizņemtas.'],
   s3: ['Lauku mācītājs', 'H. Treibergs, 1768. Audekls, eļļa', 'Vāca senos nostāstus par pili un tās melno suni.'],
