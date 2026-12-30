@@ -2,6 +2,7 @@
 import * as en from './en';
 import * as lv from './lv';
 import * as ru from './ru';
+import { cards, panels } from './museum';
 import { device } from '../device';
 export type { Line, Choice, Talk, PlaceName } from './en';
 
@@ -14,8 +15,10 @@ export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object
 /** The first language in the reader's own list that we have. */
 export const guess = (wanted: readonly string[]): Lang => wanted.map(w => w.slice(0, 2).toLowerCase()).find(isLang) ?? 'en';
 
-export let { PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, LABELS, decline } = WORDS.en;
-export function setLang(l: Lang) { ({ PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, LABELS, decline } = WORDS[l]); }
+export let { PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, decline } = WORDS.en;
+/** The cards in the museum: for its first pictures from the files of words, for all the rest from museum.ts. */
+export let LABELS = { ...en.LABELS, ...cards('en') } as Record<string, [string, string, string]>, PANELS = panels('en');
+export function setLang(l: Lang) { ({ PEOPLE, CHAPTERS, GOALS, TALK, CHAT, PROMPT, THOUGHT, FINDS, UI, CAPTIONS, CREDITS, LEFT, SKETCH, PLACE, decline } = WORDS[l]); LABELS = { ...WORDS[l].LABELS, ...cards(l) }; PANELS = panels(l); }
 
 export interface Names { you: string; f1: string; f2: string; best: string }
 const DEFAULTS = { you: 'youDefault', f1: 'f1Default', f2: 'f2Default', best: 'bestDefault' } as const;

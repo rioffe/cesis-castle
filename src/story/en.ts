@@ -309,6 +309,7 @@ export const CREDITS = [
   'Layout measured from the site plan by CesisCastle, Wikimedia Commons, CC BY-SA 4.0. Hill, pond, church and town © OpenStreetMap contributors, ODbL.',
   'History: Wikipedia (English and Latvian), medievalheritage.eu, ambermarks.com, Cēsīm 810, and the Cēsis Castle papers of Z. Apala and I. Dirveiks.',
   'Stone, ground, wood, cloth and skies: scans and photographs from Poly Haven, CC0. Trees grown with ez-tree by Daniel Greenheck, MIT licence.',
+  'In the museum: View of Cēsis in 1793 by J. C. Brotze, two old maps of Livonia, the arms and flag of the town and the seal of the Order, all from Wikimedia Commons, public domain. The other paintings were made with FLUX 3 Klein.',
   'Ilze’s and Andris’s walk and run: recordings of a real person from the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (zenodo.org/records/8127870), averaged and fitted to them. The way they stand, glance and blink: Humanoit, © 2026 Avetis Zakharyan and Humanoit contributors, MIT licence.',
   'People made with Humanoit. The Black Dog of Cēsis uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.',
 ];
@@ -327,15 +328,12 @@ export const LABELS: Record<string, [string, string, string]> = {
   s4: ['The Housekeeper of the New Castle', 'M. Ozolkalne, 1852. Oil on canvas', 'For forty years she carried all the keys but one.'],
   castle: ['The Old Castle at Sunset', 'H. Treyberg, 1793. Oil on canvas', 'The painter gave the towers new roofs. In truth they had none.'],
   winter: ['Winter by the Castle', 'P. Sudmalis, 1868. Oil on canvas', 'Townspeople crossing the ice with a sledge.'],
-  winter2: ['Winter by the Castle', 'Colour print after P. Sudmalis, 1901', 'The painting itself hangs in the green room.'],
   still: ['Bread, Lemon and Candle', 'Unknown painter, 18th century. Oil on canvas', 'The candle has only just gone out.'],
   sea: ['Ships off Riga', 'A. Lindvart, 1825. Oil on canvas', 'Merchant ships waiting for the wind.'],
-  sea2: ['Ships off Riga', 'Copy by a pupil of A. Lindvart, about 1830', 'The first one hangs across the room. Can you tell them apart?'],
   mill: ['Windmill at Dusk', 'M. Ozolkalne, 1860. Oil on canvas', 'The miller is still awake.'],
   wood: ['Stag by a Forest Stream', 'P. Sudmalis, 1874. Oil on canvas', 'Painted in the woods along the Gauja.'],
   river: ['Raftsmen on the Gauja', 'P. Sudmalis, 1871. Oil on canvas', 'Behind them, the red sandstone cliffs.'],
   plan: ['Wenden, castle and town', 'In the manner of about 1575. Engraving, coloured by hand', 'Wenden is the old German name of Cēsis.'],
-  livonia: ['Map of Livonia', 'In the manner of about 1575. Engraving, coloured by hand', 'Look for Wenden: that is Cēsis.'],
 };
 /** Places, as shown on the map, in the corner of the screen and on the free-walk buttons. The code uses the English names. */
 export const PLACE = {

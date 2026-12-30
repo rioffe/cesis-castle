@@ -28,7 +28,18 @@
   ["fancy_picture_frame_01", "fancy_picture_frame_01"],
   ["potted_plant_02", "potted_plant_02_pot"],
   ["potted_plant_02", "potted_plant_02_leaves"],
-  ["jug_01", "jug_01"]
+  ["jug_01", "jug_01"],
+  ["treasure_chest", "treasure_chest"],
+  ["spinning_wheel_01", "spinning_wheel_01"],
+  ["wicker_basket_01", "wicker_basket_01"],
+  ["fishermans_hat", "fishermans_hat"],
+  ["vintage_pocket_watch", "vintage_pocket_watch"],
+  ["vintage_pocket_watch", "vintage_pocket_watch_hands"],
+  ["round_spectacles", "round_spectacles"],
+  ["ceramic_vase_02", "ceramic_vase_02"],
+  ["ceramic_vase_04", "ceramic_vase_04"],
+  ["ceramic_pot", "ceramic_pot"],
+  ["wooden_bowl_01", "wooden_bowl_01"]
  ],
  "things": {
   "clock": {"from": "vintage_grandfather_clock_01", "tris": 6000, "skins": ["vintage_grandfather_clock_01"]},
@@ -59,6 +70,16 @@
   "frame": {"from": "fancy_picture_frame_02", "tris": 5000, "skins": ["fancy_picture_frame_02"], "opening": "fancy_picture_frame_02_canvas"},
   "slim": {"from": "fancy_picture_frame_01", "tris": 938, "skins": ["fancy_picture_frame_01"], "opening": "fancy_picture_frame_01_canvas"},
   "plant": {"from": "potted_plant_02", "tris": 9000, "skins": ["potted_plant_02_pot", "potted_plant_02_leaves"]},
-  "jug": {"from": "jug_01", "tris": 2000, "skins": ["jug_01"]}
+  "jug": {"from": "jug_01", "tris": 2000, "skins": ["jug_01"]},
+  "chest": {"from": "treasure_chest", "tris": 6500, "skins": ["treasure_chest"]},
+  "wheel": {"from": "spinning_wheel_01", "tris": 9000, "skins": ["spinning_wheel_01"]},
+  "basket": {"from": "wicker_basket_01", "tris": 5000, "skins": ["wicker_basket_01"]},
+  "hat": {"from": "fishermans_hat", "tris": 2600, "skins": ["fishermans_hat"]},
+  "watch": {"from": "vintage_pocket_watch", "tris": 2600, "skins": ["vintage_pocket_watch", "vintage_pocket_watch_hands"]},
+  "glasses": {"from": "round_spectacles", "tris": 2200, "skins": ["round_spectacles"]},
+  "crock": {"from": "ceramic_vase_02", "tris": 1500, "skins": ["ceramic_vase_02"]},
+  "flask": {"from": "ceramic_vase_04", "tris": 1500, "skins": ["ceramic_vase_04"]},
+  "stewpot": {"from": "ceramic_pot", "tris": 2200, "skins": ["ceramic_pot"]},
+  "bowl": {"from": "wooden_bowl_01", "tris": 1500, "skins": ["wooden_bowl_01"]}
  }
 }

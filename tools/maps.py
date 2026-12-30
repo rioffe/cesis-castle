@@ -1,6 +1,6 @@
-"""Engraves the museum's two old maps the way it was done about 1575, and colours them by hand: Livonia (its coast from Natural Earth, public domain) and the castle and town of Wenden seen from the air (the castle from src/layout.ts, the town made up).
+"""Engraves the museum's plan of the castle and town of Wenden, seen from the air, the way it was done about 1575, and colours it by hand (the castle from src/layout.ts, the town made up).
    node -e "import('./src/layout.ts').then(L => require('fs').writeFileSync('<folder>/layout.json', JSON.stringify(L)))"
-   python3 tools/maps.py <folder with layout.json and land.json>     (land.json: ne_50m_land as GeoJSON)     writes public/art/museum/maps.webp"""
+   python3 tools/maps.py <folder with layout.json>     writes public/art/museum/maps.webp"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
@@ -103,74 +103,6 @@ def cartouche(p, x, y, w, h, rows, col=(250, 236, 196)):
         e = [(x + a * w * 1.0, y - h * .5), (x + a * w * 1.17, y - h * .28), (x + a * w * 1.1, y), (x + a * w * 1.17, y + h * .28), (x + a * w * 1.0, y + h * .5)]; p.poly(e, ROSE, 4); p.hatch(e, 8, 1.2, 2, 200)
     inner = [x - w * .93, y - h * .88, x + w * .93, y + h * .84]; p.d.rectangle(inner, fill=0, outline=255, width=5); p.c.rectangle(inner, fill=col); p.d.rectangle([inner[0] + 11, inner[1] + 11, inner[2] - 11, inner[3] - 11], outline=230, width=2)
     for t, px, kind, dy, gap in rows: p.text(t, x, y + dy * h, px, kind, gap, clear=0)
-
-# ==== Livonia
-def livonia():
-    W, H, M = 3400, 2660, 92; p = Plate(W, H); X0, X1, Y0, Y1 = 19.35, 29.35, 55.72, 59.98
-    def at(lon, lat): # as true as a man on a horse could measure it
-        lon, lat = lon + .10 * math.sin(lat * 2.1 + 1) + .05 * math.sin(lon * 3.1), lat + .055 * math.sin(lon * 1.7 + .6) + .02 * math.sin(lon * 5.3); return M + (lon - X0) / (X1 - X0) * (W - 2 * M), M + (Y1 - lat) / (Y1 - Y0) * (H - 2 * M)
-    land = Image.new('L', (W, H)); dl = ImageDraw.Draw(land); rings = []
-    for f in json.load(open(f'{src}/land.json'))['features']:
-        g = f['geometry']
-        for poly in (g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]):
-            o = [q[:2] for q in poly[0]]
-            if min(a for a, _ in o) > 31 or max(a for a, _ in o) < 18 or min(b for _, b in o) > 61 or max(b for _, b in o) < 54: continue
-            q = []
-            for a, b in zip(o, o[1:]):
-                n = max(1, int(math.dist(a, b) / .035)) if 17 < a[0] < 32 and 54 < a[1] < 62 else 1; q += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
-            q = [at(a + (.016 * rng.normal() if 17 < a < 32 else 0), b + (.008 * rng.normal() if 54 < b < 62 else 0)) for a, b in q]; dl.polygon(q, fill=255); rings.append(q)
-    lakes = [[(27.0, 58.92), (27.5, 59.02), (28.0, 58.95), (27.92, 58.6), (27.66, 58.36), (27.72, 58.1), (27.98, 57.88), (27.74, 57.86), (27.48, 58.1), (27.5, 58.25), (27.2, 58.4), (27.36, 58.55), (27.02, 58.7)], [(25.95, 58.4), (26.1, 58.43), (26.16, 58.25), (26.06, 58.08), (25.95, 58.2)], [(25.12, 57.79), (25.3, 57.8), (25.33, 57.7), (25.18, 57.69)], [(26.95, 56.78), (27.1, 56.8), (27.08, 56.68), (26.94, 56.68)]]
-    lakes = [[(x + 7 * math.sin(i * 1.9), y + 6 * math.sin(i * 2.3 + 1)) for i, (x, y) in enumerate(soft([at(a, b) for a, b in l], 2))] for l in lakes[:3]]; [dl.polygon(l, fill=0) for l in lakes]; A = arr(land); near = arr(blur(land, 24))
-    # Washes: a stronger edge along each country's border, as colourists did
-    C = np.ones((H, W, 3), np.float32); part = lambda q: arr(blur((lambda i: (ImageDraw.Draw(i).polygon([at(*z) for z in q], fill=255), i)[1])(Image.new('L', (W, H))), 5)); inner = lambda m: arr(blur(Image.fromarray((m * 255).astype('uint8')), 30))
-    for q, c in (([(22.8, 60.3), (29.0, 60.3), (28.1, 59.4), (27.6, 58.95), (27.0, 58.75), (26.4, 58.55), (25.6, 58.62), (24.9, 58.55), (24.0, 58.45), (23.3, 58.4), (23.0, 58.8), (21.9, 58.7), (21.9, 59.4)], OCHRE), ([(21, 58.75), (23.0, 58.8), (23.3, 58.4), (23.4, 57.8), (21.4, 57.8)], ROSE), ([(24.0, 58.45), (24.9, 58.55), (25.6, 58.62), (26.4, 58.55), (27.0, 58.75), (27.6, 58.2), (27.6, 57.6), (28.1, 57.2), (28.2, 56.3), (27.7, 55.85), (26.5, 55.9), (25.6, 56.5), (24.4, 56.85), (23.95, 57.05), (24, 58)], GREEN), ([(20.6, 57.8), (22.7, 57.9), (23.95, 57.05), (24.4, 56.85), (25.6, 56.5), (26.5, 55.9), (25, 56.2), (24, 56.3), (22, 56.4), (20.7, 56.0)], (238, 196, 148)), ([(20.6, 56.0), (22, 56.4), (24, 56.3), (25, 56.2), (26.5, 55.85), (30, 55.9), (30, 55), (19, 55)], (214, 206, 220)), ([(27.7, 55.85), (28.2, 56.3), (28.1, 57.2), (27.6, 57.6), (27.6, 58.95), (28.1, 59.4), (29, 60.4), (31, 60), (31, 55)], (226, 214, 170))):
-        m = part(q) * A; e = np.clip((1.02 - inner(m)) * 1.9, 0, 1); k = (m * (.34 + .8 * e))[..., None]; C *= 1 - np.clip(k, 0, 1) * (1 - np.array(c, np.float32) / 255)
-    s = (1 - A) * np.clip(near * 2.4, 0, 1) ** .8; C *= 1 - (s * .85 + (1 - A) * .16)[..., None] * (1 - np.array(BLUE, np.float32) / 255); p.wash = Image.fromarray((C * 255).clip(0, 255).astype('uint8')); p.c = ImageDraw.Draw(p.wash)
-    # The sea: short dashes, thicker in along the shore
-    for y in range(M, H - M, 17):
-        for x in range(M, W - M, 34):
-            a = x + rng.normal() * 7 + (y // 17 % 2) * 17; j, i = min(H - 1, y), min(W - 1, max(0, int(a)))
-            if A[j, i] < .5: p.d.line([(a, y), (a + 11 + 5 * rng.random(), y + rng.normal())], fill=88, width=2)
-    row = (np.arange(H)[:, None] % 11 < 3) * (1 - A) * np.clip((near - .1) * 4, 0, .9); p.ink = ImageChops.lighter(p.ink, Image.fromarray((row * 255 * (.75 + .25 * field(W, H, 14, 3))).clip(0, 255).astype('uint8'))); p.d = ImageDraw.Draw(p.ink)
-    for q in rings: p.line([z for z in q + [q[0]] if -200 < z[0] < W + 200 and -200 < z[1] < H + 200] if len(q) < 60 else [], 6)
-    e = np.asarray(land.filter(ImageFilter.MaxFilter(7))).astype(int) - np.asarray(land.filter(ImageFilter.MinFilter(3))).astype(int); p.ink = ImageChops.lighter(p.ink, Image.fromarray(e.clip(0, 255).astype('uint8'))); p.d = ImageDraw.Draw(p.ink)
-    # Rivers, two banks where they are wide
-    for q, w in (([(30, 55.6), (28.7, 55.75), (27.6, 55.82), (26.5, 55.92), (26.0, 56.3), (25.75, 56.52), (25.1, 56.62), (24.5, 56.82), (24.1, 56.95), (24.0, 57.07)], 15), ([(25.8, 57.02), (26.2, 57.12), (26.65, 57.27), (26.72, 57.45), (26.35, 57.6), (26.0, 57.66), (25.62, 57.6), (25.4, 57.5), (25.18, 57.32), (24.85, 57.16), (24.5, 57.1), (24.26, 57.17)], 10), ([(25.16, 57.76), (24.9, 57.88), (24.36, 57.77)], 7), ([(24.3, 56.2), (24.2, 56.42), (23.75, 56.62), (23.78, 56.9), (24.0, 57.02)], 8), ([(22.6, 56.1), (22.2, 56.35), (22.0, 56.9), (21.65, 57.15), (21.56, 57.42)], 8), ([(25.7, 59.0), (25.3, 58.6), (24.9, 58.42), (24.48, 58.38)], 8), ([(26.12, 58.38), (26.7, 58.38), (27.2, 58.42)], 8), ([(27.72, 58.98), (28.2, 59.35), (28.05, 59.47)], 10), ([(29.6, 57.7), (28.4, 57.8), (27.95, 57.92)], 9), ([(26.9, 57.3), (27.3, 57.5), (27.5, 58.1)], 5)):
-        z = []; q = [at(*a) for a in q]
-        for a, b in zip(q, q[1:]): n = max(2, int(math.dist(a, b) / 16)); v = ((b[1] - a[1]) / math.dist(a, b), -(b[0] - a[0]) / math.dist(a, b)); z += [(a[0] + (b[0] - a[0]) * i / n + v[0] * 7 * math.sin(i * 1.1 + a[0]) * math.sin(math.pi * i / n), a[1] + (b[1] - a[1]) * i / n + v[1] * 7 * math.sin(i * 1.1 + a[0]) * math.sin(math.pi * i / n)) for i in range(n)]
-        z.append(q[-1]); p.d.line(z, fill=255, width=w + 6, joint='curve'); p.d.line(z, fill=0, width=w, joint='curve'); p.c.line(z, fill=BLUE, width=w + 2, joint='curve')
-    for l in lakes: p.poly(l, BLUE, 5); p.hatch(l, 10, 0, 2, 150)
-    TOWNS = [('RIGA', 24.12, 56.96, 3, -1.15, .3), ('Wenden', 25.27, 57.32, 3, 1.25, .1), ('Wolmar', 25.45, 57.56, 2, 1.1, -.2), ('Derpt', 26.72, 58.4, 3, 0, 1.25), ('REVAL', 24.75, 59.42, 3, 0, 1.3), ('Narva', 28.18, 59.35, 3, 1.1, .4), ('Pernaw', 24.52, 58.42, 2, 1.1, .1), ('Vellin', 25.6, 58.36, 2, 0, 1.25), ('Hapsal', 23.56, 58.93, 2, 1.05, .1), ('Arensburg', 22.5, 58.27, 2, 0, 1.2), ('Dunemund', 23.98, 57.13, 1, -1.35, -.5), ('Mitaw', 23.72, 56.64, 2, -1.05, .2), ('Goldingen', 22.0, 56.96, 2, 1.35, .1), ('Windaw', 21.6, 57.38, 2, 1.15, .1), ('Libaw', 21.06, 56.5, 1, 1.05, 0), ('Kokenhusen', 25.45, 56.68, 2, .2, -1.4), ('Duneburg', 26.55, 55.98, 2, .2, -1.35), ('Marienburg', 27.05, 57.42, 2, 0, 1.2), ('Rositen', 27.33, 56.5, 2, 0, 1.2), ('Segewolt', 24.86, 57.12, 1, 0, 1.2), ('Ronneburg', 25.75, 57.1, 1, 0, 1.2), ('Walck', 26.05, 57.8, 1, 1.1, 0), ('Wittenstein', 25.56, 58.89, 2, 0, 1.2), ('Wesenberg', 26.35, 59.33, 2, 0, 1.2), ('Lemsel', 24.72, 57.5, 1, 0, 1.2), ('Salis', 24.42, 57.77, 1, 1.0, -.55), ('Bauske', 24.2, 56.38, 1, -1.1, 0), ('Tuckum', 23.15, 56.96, 1, 0, 1.2), ('Candaw', 22.75, 57.1, 1, 0, -1.35), ('Overpalen', 26.0, 58.68, 1, 1.3, -.1), ('Smilten', 26.02, 57.4, 1, 1.15, 0), ('Seswegen', 26.32, 56.96, 1, 0, 1.2), ('Lutzen', 27.75, 56.6, 1, 1.05, 0), ('PLESCOW', 28.3, 57.8, 3, 0, 1.35), ('Selburg', 26.0, 56.42, 1, 1.15, .1), ('Karkus', 25.6, 58.08, 1, -1.05, 0), ('Helmet', 26.02, 57.98, 1, 1.0, 0), ('Nienhusen', 27.42, 57.72, 1, 0, 1.2), ('Leal', 23.85, 58.68, 1, .8, 0), ('Padis', 24.15, 59.22, 1, .85, 0), ('Doblen', 23.2, 56.6, 1, 0, 1.2), ('Hasenpot', 21.55, 56.72, 1, 1.2, .1), ('Birsen', 24.75, 56.18, 1, 1.0, 0)]
-    busy = [((2926, 2460), 400)] + [(at(a, b), 74 + 14 * s) for _, a, b, s, *_ in TOWNS]; free = lambda x, y, r=0: all(abs(x - q[0]) > d + r or abs(y - q[1]) > d * .8 + r for q, d in busy) and M + 20 < x < W - M - 20 and M + 40 < y < H - M - 20 and A[int(min(H - 1, y)), int(min(W - 1, x))] > .5 and near[int(min(H - 1, y)), int(min(W - 1, x))] > .85
-    names = [('LIVONIA', 26.85, 56.76, 92, 36, 0), ('ESTHIA', 25.35, 59.14, 70, 34, 0), ('CVRLANDIA', 22.72, 56.76, 54, 10, 0), ('SEMIGALLIA', 24.75, 56.44, 40, 6, 7), ('LETTIA', 26.75, 57.74, 44, 14, 0), ('OSILIA', 22.45, 58.5, 40, 6, 0), ('LITVANIAE  PARS', 23.4, 55.93, 52, 20, 0), ('RVSSIAE', 28.55, 57.3, 58, 16, 0), ('PARS', 28.55, 57.08, 48, 18, 0), ('INGRIA', 28.75, 59.12, 44, 12, 0), ('WIRLAND', 26.75, 59.08, 34, 8, 0), ('HARRIA', 24.45, 59.0, 32, 8, 0), ('ODENPE', 26.5, 58.08, 32, 6, 0)]
-    for t, a, b, z, g, _ in names: x, y = at(a, b); n = len(t) * (z * .72 + g) / 2; busy += [((x - n + 60 + i * 100, y), 78) for i in range(int(2 * n / 100) + 1)]
-    marks = [] # molehills and woods, each lit from the left
-    for _ in range(5200):
-        x, y = rng.random() * W, rng.random() * H; t = field_wood[int(y) % 2660, int(x) % 3400]
-        if not free(x, y) or any(abs(x - a) < 34 and abs(y - b) < 30 for a, b, _ in marks): continue
-        if t > .57: marks.append((x, y, 'tree'))
-        elif t < .37: marks.append((x, y, 'hill'))
-        elif rng.random() < .05: marks.append((x, y, 'grass'))
-    for x, y, k in sorted(marks, key=lambda q: q[1]):
-        if k == 'tree': tree(p, x, y, 17 + 5 * rng.random())
-        elif k == 'grass': [p.d.line([(x + i * 6, y), (x + i * 8, y - 10)], fill=170, width=2) for i in (-1, 0, 1)]
-        else: r = 24 + 12 * rng.random(); q = [(x - r, y)] + [(x + math.cos(a) * r * .95, y - math.sin(a) * r * .85 * (1 + .1 * math.sin(a * 7 + x))) for a in np.linspace(math.pi * .94, math.pi * .06, 9)] + [(x + r, y)]; p.poly(q, (214, 188, 140), 0); p.line(q, 4); [p.d.line([(x + r * (.1 + .16 * i), y - r * (.82 - .11 * i)), (x + r * (.3 + .13 * i), y - r * .1)], fill=205, width=2) for i in range(5)]
-    for t, a, b, z, g, turn in names: x, y = at(a, b); p.text(t, x, y, z, 'caps', g, turn, clear=11)
-    for t, a, b, z, g, turn, k in (('MARE  BALTICVM', 20.72, 58.05, 62, 14, 78, 'caps'), ('vulgo  de Oost See', 21.12, 57.72, 46, 0, 78, 'chan'), ('SINVS  LIVONICVS', 23.5, 57.72, 44, 7, 74, 'caps'), ('Sinus  Finnicus', 24.4, 59.75, 62, 6, 0, 'chan'), ('Lacus Peibas', 27.62, 58.72, 34, 0, -28, 'it'), ('Duna fl.', 25.05, 56.74, 30, 0, 12, 'it'), ('Aa fl.', 26.98, 57.38, 28, 0, 0, 'it'), ('DAGO', 22.62, 58.9, 30, 5, 0, 'caps'), ('Domesnes', 22.55, 57.88, 30, 0, 0, 'it'), ('Runo', 23.25, 57.93, 26, 0, 0, 'it'), ('Mona', 23.28, 58.7, 24, 0, 0, 'it')): x, y = at(a, b); p.text(t, x, y, z, k, g, turn, clear=9)
-    for t, a, b, s, dx, dy in sorted(TOWNS, key=lambda q: -q[2]): # a town is a few towers in a huddle, more of them if it matters
-        x, y = at(a, b); u = 11 + 2.2 * s
-        for i, (ox, hh) in enumerate({1: [(0, 2.3)], 2: [(-.95, 1.7), (.85, 2.6)], 3: [(-1.7, 1.9), (1.7, 2.1), (-.1, 3.4), (.85, 1.6)]}[s]):
-            c = x + ox * u; q = [(c - u * .5, y), (c - u * .5, y - u * hh * .62), (c + u * .5, y - u * hh * .62), (c + u * .5, y)]; p.poly(q, (244, 222, 206), 3); p.hatch([(c, y), (c, y - u * hh * .62), q[2], q[3]], 5, 1.57, 2, 230); p.poly([(c - u * .66, y - u * hh * .62), (c, y - u * hh * 1.12), (c + u * .66, y - u * hh * .62)], RED, 3); p.d.line([(c, y - u * hh * 1.12), (c, y - u * hh * 1.12 - 9)], fill=255, width=3)
-        if s > 1: q = [(x - u * 1.5 * s / 2, y + 3), (x - u * 1.5 * s / 2, y - u * .5), (x + u * 1.5 * s / 2, y - u * .5), (x + u * 1.5 * s / 2, y + 3)]; p.poly(q, STONE, 3); p.hatch(q, 7, 0, 2, 170)
-        p.d.ellipse([x - 6, y + 4, x + 6, y + 16], fill=0, outline=255, width=3)
-        z = 30 + 5 * s; p.text(t, x + dx * (len(t) * z * .27 + 6 + (18 if dy < .9 and abs(dx) > .5 else 0)), y + (dy * 32 if dy > 0 else dy * 46) + (4 if abs(dx) > .5 else 0), z, 'caps' if t.isupper() else 'it', 1 if t.isupper() else 0, clear=7)
-    compass(p, 350, 2290, 112); ship(p, 1290, 420, 23); ship(p, 340, 1850, 25, -1); ship(p, 2560, 230, 15); monster(p, 270, 1300, 25)
-    cartouche(p, 565, 425, 370, 205, [('LIVONIAE', 80, 'caps', -.52, 14), ('NOVA DESCRIPTIO', 42, 'caps', -.14, 6), ('cum finitimis regionibus', 38, 'chan', .15, 0), ('ex veterum schedis accurate delineata', 29, 'it', .4, 0), ('ANNO  M . D . LXXV', 31, 'caps', .64, 4)]); shield(p, 215, 960, 62, 'order')
-    x, y = 2626, H - 190; p.d.rectangle([x - 60, y - 88, x + 660, y + 62], fill=0, outline=255, width=4); p.c.rectangle([x - 60, y - 88, x + 660, y + 62], fill=(250, 236, 196)); p.text('Milliaria Germanica communia', x + 300, y - 50, 38, 'it', clear=0)
-    for i in range(10): p.d.rectangle([x + i * 60, y + 2, x + i * 60 + 60, y + 18], fill=255 if i % 2 else 0, outline=255, width=3); i % 5 or p.text(str(i or 0), x + i * 60, y + 40, 30, clear=0)
-    p.text('10', x + 600, y + 40, 30, clear=0); p.line([(x, y - 4), (x + 300, y - 22), (x + 600, y - 4)], 3); p.border(M, 40)
-    for t, x, y, turn in (('SEPTENTRIO', W / 2, 24, 0), ('MERIDIES', W / 2, H - 24, 0), ('OCCIDENS', 24, H / 2, 90), ('ORIENS', W - 24, H / 2, -90)): p.text(t, x, y, 34, 'caps', 12, turn, clear=0)
-    return p
 
 # ==== The castle and town of Wenden, from the south
 def wenden():
@@ -286,5 +218,4 @@ def wenden():
 field_wood = .62 * field(3400, 2660, 230, 21) + .38 * field(3400, 2660, 80, 22); placed = []
 P = json.load(open(f'{root}/src/pictures.json'))['paper']; pic = Image.open(f'{root}/public/art/museum/pictures.webp').convert('RGB'); paper = pic.crop((int(P[0] * pic.width), int(P[3] * pic.height), int(P[1] * pic.width), int(P[2] * pic.height)))
 if __name__ == '__main__':
-    only = sys.argv[2:]; a = livonia().finish(5, 1700, 1330, ([.5], []), paper); b = wenden().finish(31, 1700, 1234, ([.5], []), paper.rotate(180), .8)
-    s = Image.new('RGB', (1700, 2564)); s.paste(a, (0, 0)); s.paste(b, (0, 1330)); f = f'{root}/public/art/museum/maps.webp'; s.save(f, quality=84, method=6); print(os.path.getsize(f) // 1024, 'KB')
+    f = f'{root}/public/art/museum/maps.webp'; wenden().finish(31, 1700, 1234, ([.5], []), paper.rotate(180), .8).save(f, quality=84, method=6); print(os.path.getsize(f) // 1024, 'KB')
