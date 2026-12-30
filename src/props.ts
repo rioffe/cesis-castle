@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TOWERS, SHED, PITCH, TRENCH, SOUTH_IN, PASSAGE, P, westLocal, type V2 } from './layout';
+import { TOWERS, SHED, PITCH, TRENCH, SOUTH_IN, PASSAGE, P, CELLARS, CASTLE_TURN, westLocal, type V2 } from './layout';
 import { ground } from './terrain';
 import { Tris, ring, at, hash } from './build';
 import { Frame } from './solid';
@@ -46,6 +46,22 @@ const WOOD = '#8a745a', DARK = '#5b4a3a', IRON = '#3b3a3a', STONE = '#a9a59a', B
 export const shedFrame = new Frame(SHED.c, SHED.turn);
 export const shedY = ground(...SHED.c);
 
+/** The old doorway at the back of the west cellar: jambs of cut stone and an arch round the dark. `v` runs along the wall. */
+export const DOORWAY = { half: 0.55, spring: 1.3, rise: 0.55 };
+export function cellarDoor<T extends Tris>(o: T): T {
+  const a = SPOT.arch, f = new Frame([a[0], a[2]], CASTLE_TURN), y = CELLARS[0].y, { half, spring, rise } = DOORWAY;
+  const block = (q: [number, number][], u0: number, u1: number) => { const at = (u: number, [v, h]: [number, number]): V3 => { const w = f.world(u, v); return [w[0], y + h, w[1]]; }, A = q.map(p => at(u0, p)), B = q.map(p => at(u1, p)), mid = [0, 1, 2].map(k => [...A, ...B].reduce((s, p) => s + p[k], 0) / 8); for (const s of [B, ...q.map((_, i) => [A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]])]) { const e = [0, 1, 2].map(k => s[1][k] - s[0][k]), g = [0, 1, 2].map(k => s[2][k] - s[0][k]), out = (e[1] * g[2] - e[2] * g[1]) * (s[0][0] - mid[0]) + (e[2] * g[0] - e[0] * g[2]) * (s[0][1] - mid[1]) + (e[0] * g[1] - e[1] * g[0]) * (s[0][2] - mid[2]); if (out > 0) o.quad(s[0], s[1], s[2], s[3]); else o.quad(s[3], s[2], s[1], s[0]); } };
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const w = k % 2 ? 0.24 : 0.36, h0 = -0.3 + k * 0.4, d = 0.26 + 0.03 * ((k + (s > 0 ? 1 : 0)) % 2); block([[s * half, h0], [s * (half + w), h0], [s * (half + w), h0 + 0.39], [s * half, h0 + 0.39]], -0.2, d); }
+  const n = 9, on = (k: number, r: number): [number, number] => { const t = Math.PI * k / n; return [-Math.cos(t) * (half + r), spring + Math.sin(t) * (rise + r)]; }; for (let k = 0; k < n; k++) block([on(k + 0.03, 0), on(k + 0.03, k === 4 ? 0.36 : 0.28), on(k + 0.97, k === 4 ? 0.36 : 0.28), on(k + 0.97, 0)], -0.2, k === 4 ? 0.33 : 0.27 + 0.02 * (k % 2));
+  return o;
+}
+/** The candle's ledge and the serpent's stone, in the rooms off the passage. */
+export function caveStones<T extends Tris>(o: T): T {
+  const block = (x: number, z: number, u0: number, u1: number, v0: number, v1: number, y0: number, y1: number) => { const q: V2[] = [[u0, v0], [u1, v0 + 0.04], [u1 - 0.03, v1], [u0 + 0.05, v1]]; o.prism(q.map(([u, v]): V2 => [x + u, z + v]), y0, y1); };
+  { const k = SPOT.candle; block(k[0], k[2], -0.72, 0.7, -0.02, 0.9, k[1] - 0.27, k[1] - 0.1); for (const u of [-0.5, 0.34]) block(k[0], k[2], u, u + 0.2, 0.1, 0.9, k[1] - 0.55, k[1] - 0.26); }
+  { const k = SPOT.serpent, y = PASSAGE.rooms[1].floor; block(k[0], k[2], -0.6, 0.6, -0.5, -0.05, y - 0.2, k[1] + 0.4); block(k[0], k[2], -0.78, 0.76, -0.62, 0.1, y - 0.2, y + 0.14); }
+  return o;
+}
 /** Things you can bump into. all: with those that are drawn elsewhere. */
 export function solidProps(all = true): Paint {
   const o = new Paint(), f = shedFrame, y = shedY, { a, b, h } = SHED, t = 0.14;
@@ -56,6 +72,7 @@ export function solidProps(all = true): Paint {
   o.in(DARK).box(f, 0.4, 3.6, -b + t, -b + 0.75, y + 0.7, y + 0.8).box(f, 0.5, 0.6, -b + t, -b + 0.7, y, y + 0.7).box(f, 3.4, 3.5, -b + t, -b + 0.7, y, y + 0.7);
   o.in('#7b5a45').box(f, -3.8, -3, -1.6, -0.6, y, y + 0.55); // paraffin crate
   if (all) museumSolids(o); // drawn by museum.ts
+  if (all) caveStones(o.in(STONE)); // drawn by scene.ts, as stone
   { const S = SOUTH_IN.room.floor, q = southFrame.world(0, 0); o.in(DARK).drum(q, 0.56, 0.56, S - 0.12, S + 0.05, 14); o.in(IRON).box(southFrame, -0.12, 0.12, -0.03, 0.03, S + 0.05, S + 0.08); } // prison hatch
   // Chest in the dog's room
   const c = SPOT.chest, cf = new Frame([c[0], c[2]], 0.6), cy = PASSAGE.rooms[2].floor;
@@ -93,10 +110,13 @@ export function softProps(): Paint {
   o.in(WOOD); for (const v of [-0.22, 0.22]) o.bar(s.p3(-0.2, v, S.prison.floor), s.p3(0.25, v, S.room.floor - 0.1), 0.06); for (let i = 1; i < 14; i++) { const k = i / 14, h = S.prison.floor + k * (S.room.floor - 0.1 - S.prison.floor); o.bar(s.p3(-0.2 + 0.45 * k, -0.22, h), s.p3(-0.2 + 0.45 * k, 0.22, h), 0.04); }
   // The passage: gold, old props, bones of a door
   const G = SPOT.gold; for (let i = 0; i < 46; i++) { const a = hash(i) * 6.3, r = 0.75 * Math.sqrt(hash(i + 60)); o.in(i % 4 ? '#d6a734' : '#f0cf62').drum([G[0] + Math.cos(a) * r, G[2] + Math.sin(a) * r], 0.035, 0.035, PASSAGE.rooms[2].floor, PASSAGE.rooms[2].floor + 0.02 + 0.09 * (1 - r) * hash(i + 11), 8); }
-  { const k = SPOT.serpent; o.in(STONE).box(new Frame([k[0], k[2]], 0), -0.6, 0.6, -0.5, -0.05, PASSAGE.rooms[1].floor - 0.2, k[1] + 0.4); }
-  { const k = SPOT.candle; o.in(STONE).box(new Frame([k[0], k[2]], 0), -0.7, 0.7, 0, 0.9, k[1] - 0.25, k[1] - 0.1); }
-  for (const [i, p] of PASSAGE.path.slice(1, 6).entries()) { if (i === 2) continue; // the way to the dog's room opens here
-    const q = PASSAGE.path[i + 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d, x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, h = (p[2] + q[2]) / 2; o.in(DARK); for (const e of [-0.78, 0.78]) o.bar([x + nx * e, h - 0.3, z + nz * e], [x + nx * e, h + 1.95, z + nz * e], 0.14); o.bar([x + nx * 0.95, h + 1.95, z + nz * 0.95], [x - nx * 0.95, h + 1.95, z - nz * 0.95], 0.15); }
+  // Where the passage was closed, at the castle and at the hill: fallen stones against the end
+  for (const [e, f, seed] of [[0, 1, 700], [6, 5, 800]]) { const a = PASSAGE.path[e], b = PASSAGE.path[f], d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; o.in(BOULDER); for (let i = 0; i < 34; i++) { const h = i / 34, s = -0.75 + (1.25 - 1.1 * h) * hash(i + seed), v = (hash(i + seed + 50) - 0.5) * 1.7 * (1 - 0.35 * h), r = 0.34 - 0.14 * h + 0.08 * hash(i + seed + 90); o.rock(a[0] + u[0] * s - u[1] * v, a[2] + 0.1 + h * 1.75, a[1] + u[1] * s + u[0] * v, r, i + seed, 0.8); } }
+  // Pit props: two legs leaning in under a cap, wedged to the roof. They keep clear of the openings into the side rooms.
+  for (const [i, p] of PASSAGE.path.slice(1, 6).entries()) for (const t of [0.17, 0.83]) {
+    const q = PASSAGE.path[i + 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [-(q[1] - p[1]) / d, (q[0] - p[0]) / d], at = (e: number, y: number, s = 0) => [p[0] + (q[0] - p[0]) * (t + s / d) + n[0] * e, p[2] + (q[2] - p[2]) * t + y, p[1] + (q[1] - p[1]) * (t + s / d) + n[1] * e];
+    o.in(DARK); for (const e of [-1, 1]) o.bar(at(0.86 * e, -0.25), at(0.5 * e, 1.9), 0.15); o.bar(at(-0.74, 1.955), at(0.74, 1.955), 0.16); o.in(WOOD); for (const e of [-0.36, 0.05, 0.4]) o.bar(at(e, 2.07, -0.2), at(e + 0.03, 2.07, 0.2), 0.09).bar(at(e, 2.0), at(e, 2.4), 0.08);
+  }
   // Stones that fell in the courtyard cloister
   o.in(STONE); for (let i = 0; i < 90; i++) { const a = westLocal(9 + 34 * hash(i + 500), -18 + 34 * hash(i + 700)); o.rock(a[0], ground(...a) + 0.02, a[1], 0.08 + 0.16 * hash(i + 900), i + 31); }
   return o;

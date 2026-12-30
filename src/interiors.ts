@@ -77,7 +77,9 @@ export async function buildInteriors(url?: string): Promise<Interiors> {
   PASSAGE.path.slice(1).forEach((p, i) => tunnel(PASSAGE.path[i], p, PASSAGE.w * 1.25, PASSAGE.h, 11));
   for (const r of PASSAGE.rooms) {
     hollow.push(k.hull(rough(r.c[0], r.c[1], r.floor, r.r, r.id === 'chest' ? 3 : 2.3, 90 + r.r * 10)));
-    tunnel([r.from[0], r.from[1], r.floor + (r.id === 'chest' ? 0.35 : 0)], [r.c[0], r.c[1], r.floor], 1.5, 2, 40 + r.r * 10);
+    // From the passage's own floor down to the room's, so that there is no step at either end
+    let y = r.floor as number; PASSAGE.path.slice(1).forEach((q, i) => { const p = PASSAGE.path[i], d = [q[0] - p[0], q[1] - p[1]], t = ((r.from[0] - p[0]) * d[0] + (r.from[1] - p[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2); if (t >= 0 && t <= 1 && Math.hypot(p[0] + d[0] * t - r.from[0], p[1] + d[1] * t - r.from[1]) < 1) y = p[2] + (q[2] - p[2]) * t; });
+    const L = Math.hypot(r.c[0] - r.from[0], r.c[1] - r.from[1]), far = 1 - (r.r * 0.8) / L, door = [r.from[0] + (r.c[0] - r.from[0]) * far, r.from[1] + (r.c[1] - r.from[1]) * far, r.floor]; tunnel([r.from[0], r.from[1], y], door, 1.5, 2, 40 + r.r * 10); tunnel(door, [r.c[0], r.c[1], r.floor], 1.5, 2, 40 + r.r * 10);
   }
   k.emit(k.M.union(hollow), W, cave, true);
   return { south: south.geometry(), plaster: plaster.geometry(), treads: treads.geometry(), steps: steps.geometry(), cave: cave.geometry(), ramps: ramps.geometry() };

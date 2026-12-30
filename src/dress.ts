@@ -12,6 +12,7 @@ export interface Dress {
   /** Longest edge allowed, in metres. */ edge?: number;
   /** How far stones stand out of line, in metres. */ rough?: number;
   /** Leave out what is under the turf. */ buried?: boolean;
+  /** Turn the picture along slender pieces, so that the grain runs up a post. */ grain?: boolean;
   /** Extra raggedness where the surface faces the sky. */ crumble?: number;
 }
 const h3 = (x: number, y: number, z: number) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
@@ -42,6 +43,8 @@ export function dress(src: THREE.BufferGeometry, o: Dress = {}): THREE.BufferGeo
       if (c) { const far = Math.hypot(mx - c[0], mz - c[1]), R = s ? (far < 0.5 ? 0.25 : 1.05) : far < d!.r * 0.72 ? Math.max(1, Math.round(far)) : d!.r, a0 = Math.atan2(mz - c[1], mx - c[0]); map = (x, y, z) => { let a = Math.atan2(z - c[1], x - c[0]) - a0; a = Math.atan2(Math.sin(a), Math.cos(a)); return [(a0 + a) * R, y]; }; }
       else { let a = Math.round(Math.atan2(nz, nx) * 180 / Math.PI) * Math.PI / 180; if (a < 0) a += Math.PI; if (a > 3.13) a = 0; const tx = -Math.sin(a), tz = Math.cos(a), up = Math.min(1.5, 1 / Math.max(h, 0.6)); map = (x, y, z) => [x * tx + z * tz, y * up]; }
     }
+    // Slender timber: the grain runs along it
+    if (o.grain) { const V = [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], e = [0, 1, 2].map(i => { const p = V[i], q = V[(i + 1) % 3]; return [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; }).map(d => [...d, Math.hypot(...d)]).sort((p, q) => p[3] - q[3]); if (e[1][3] > e[0][3] * 2.2) { let [dx, dy, dz] = e[1].map(v => v / e[1][3]); if (dx + dy * 1.7 + dz * 0.6 < 0) { dx = -dx; dy = -dy; dz = -dz; } const wx = ny * dz - nz * dy, wy = nz * dx - nx * dz, wz = nx * dy - ny * dx; map = (x, y, z) => [x * dx + y * dy + z * dz, x * wx + y * wy + z * wz]; } }
     // Halve the longest edge until every edge is short. Neighbours halve a shared edge at the same place, so no gaps open.
     const put = (a: number[], b: number[], c: number[]) => {
       const e = (p: number[], q: number[]) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, ab = e(a, b), bc = e(b, c), ca = e(c, a), m = Math.max(ab, bc, ca), mid = (p: number[], q: number[]) => p.map((v, i) => (v + q[i]) / 2);
