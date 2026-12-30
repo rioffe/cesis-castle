@@ -1,3 +1,5 @@
+import { CASTLE_TURN } from '../src/layout';
+import { Frame } from '../src/solid';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { P, WEST_IN as T, SOUTH_IN, PASSAGE, westLocal, type V2 } from '../src/layout';
@@ -56,7 +58,8 @@ describe('people are solid', () => {
     const p = new Party(P(431, 645)), room = L(2.8, m.v); p.go([P(418, 680), L(11.2, T.entrance.v), L(6, T.entrance.v), L(2.8, 1.5), room]).go(spiral(m, 2 * TAU, 3.2 * TAU), 0.35).rest(1).go(spiral(m, 3.2 * TAU, 2 * TAU), 0.35).go([room]).rest(2).check('turned round'); expect(Math.abs(p.you.pos.y - T.ground.floor)).toBeLessThan(0.4); expect(p.swaps, 'squeezing past').toBe(0);
   });
   it('every place friends can start beside you is clear', () => {
-    const bad: string[] = []; for (const s of [...STEPS.filter(s => s.with).flatMap(s => [s.spawn, s.at]), SPOT.prison, SPOT.hatch, SPOT.master, SPOT.stairFoot, SPOT.cellar, SPOT.inside]) { if (Math.abs(s[1] - 11) < 3) continue; const p = new Party([s[0], s[2]], s[1]); p.rest(1.2); const a = p.pals.map(f => f.pos.distanceTo(p.you.pos)); if (p.low < YOU || p.between < PALS || p.walls || Math.max(...a) > 4.5) bad.push(`${s.map(n => n.toFixed(1))} low ${p.low.toFixed(2)} between ${p.between.toFixed(2)} walls ${p.walls} ${a.map(n => n.toFixed(1))}`); } expect(bad).toEqual([]);
+    const w = new Frame([SPOT.arch[0], SPOT.arch[2]], CASTLE_TURN).world(1.1, 0), front: V3 = [w[0], -2.6, w[1]]; // the arch itself is solid: before its door
+    const bad: string[] = []; for (const s of [...STEPS.filter(s => s.with).flatMap(s => [s.spawn, s.at === SPOT.arch ? front : s.at]), SPOT.prison, SPOT.hatch, SPOT.master, SPOT.stairFoot, SPOT.cellar, SPOT.inside]) { if (Math.abs(s[1] - 11) < 3) continue; const p = new Party([s[0], s[2]], s[1]); p.rest(1.2); const a = p.pals.map(f => f.pos.distanceTo(p.you.pos)); if (p.low < YOU || p.between < PALS || p.walls || Math.max(...a) > 4.5) bad.push(`${s.map(n => n.toFixed(1))} low ${p.low.toFixed(2)} between ${p.between.toFixed(2)} walls ${p.walls} ${a.map(n => n.toFixed(1))}`); } expect(bad).toEqual([]);
   });
   it('grown-ups on their rounds go round you, or wait, and never through', () => {
     for (const [path, r] of [[SHED_ROUND, 0.26], [MUSEUM_ROUND, 0.26]] as [V3[], number][]) for (let leg = 0; leg < path.length; leg++) {

@@ -1,4 +1,4 @@
-import { PLATEAU, PARK_Y, PARK_FALL, MOAT, CASTLE_FLOOR, ZWINGER, CELLARS, RIEKSTU, TOWERS, TRENCH, PASSAGE, edgeDist, segDist, type V2 } from './layout';
+import { PLATEAU, PARK_Y, PARK_FALL, MOAT, CASTLE_FLOOR, ZWINGER, CELLARS, RIEKSTU, TOWERS, TRENCH, DIG, PASSAGE, edgeDist, segDist, type V2 } from './layout';
 import town from './town.json';
 
 /** Is a point in this outline? Made once for each, with a quick look at its box first: this is asked hundreds of thousands of times while the game loads. */
@@ -11,15 +11,28 @@ const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math
 export const POND = town.pond as V2[];
 export const WATER_Y = PARK_Y - 0.5;
 
-const surface = (x: number, z: number) => {
-  const t = Math.max(Math.abs(x - TRENCH.c[0]) - TRENCH.a, Math.abs(z - TRENCH.c[1]) - TRENCH.b);
-  return t < 0.5 ? -TRENCH.depth * (1 - smooth(0, 0.5, t)) : 0;
+/** Where a place is as seen from the old cave mouth: metres out of it, and to the side. */
+export const fromMouth = (x: number, z: number): V2 => { const [m, o] = [PASSAGE.mouth.at, PASSAGE.mouth.out], l = Math.hypot(o[0] - m[0], o[1] - m[1]), n = [(o[0] - m[0]) / l, (o[1] - m[1]) / l], a = x - m[0], b = z - m[1]; return [a * n[0] + b * n[1], b * n[0] - a * n[1]]; };
+let foot: number | null = null;
+/** The hill comes out over the cave mouth, so that its stones stand in a bank of earth. */
+const bank = (x: number, z: number, y: number) => {
+  if (Math.abs(x - PASSAGE.mouth.at[0]) > 9 || Math.abs(z - PASSAGE.mouth.at[1]) > 9) return y;
+  const [n, s] = fromMouth(x, z), deep = Math.min(7, Math.max(0, -n)); if (n > 0.1) return y;
+  foot ??= ground(...PASSAGE.mouth.at, true); return y + Math.max(0, foot + 2.3 + 0.08 * deep - y) * (1 - smooth(0.6 + 0.12 * deep, 1.9 + 0.4 * deep, Math.abs(s))) * (1 - smooth(-0.25, 0.1, n));
+};
+/** How far digging, and the bank over the cave, have changed the height of a place. */
+export const cut = (x: number, z: number) => ground(x, z) - ground(x, z, true);
+/** The dig: a stepped trench, and the heap of earth out of it. */
+const dug = (x: number, z: number, y: number) => {
+  const t = Math.max(Math.abs(x - TRENCH.c[0]) - TRENCH.a, Math.abs(z - TRENCH.c[1]) - TRENCH.b), [low, high] = TRENCH.floors;
+  if (t < 0.3) y += (Math.min(y, low + (high - low) * smooth(-0.15, 0.15, z - TRENCH.c[1])) - y) * (1 - smooth(0, 0.3, t));
+  const h = Math.hypot(x - DIG.heap.c[0], z - DIG.heap.c[1]); return h < DIG.heap.r ? y + DIG.heap.h * (1 - smooth(0.1, DIG.heap.r, h)) : y;
 };
 const inFloor = area(CASTLE_FLOOR), inWest = area(TOWERS.west.base), inZwinger = area(ZWINGER.p), inPlateau = area(PLATEAU), inPond = area(POND), inCellar = CELLARS.map(c => area(c.p));
 /** Beyond this box there is only the level park and the pond. */
 const NEAR = (() => { const far = Math.max(PARK_FALL, MOAT.reach) + 1, r = RIEKSTU.topR + RIEKSTU.reach, [tx, tz] = TRENCH.c, all: V2[] = [...PLATEAU, ...CASTLE_FLOOR, ...ZWINGER.p, ...MOAT.line, [RIEKSTU.c[0] - r, RIEKSTU.c[1] - r], [RIEKSTU.c[0] + r, RIEKSTU.c[1] + r], [tx - TRENCH.a, tz - TRENCH.b], [tx + TRENCH.a, tz + TRENCH.b], TOWERS.south.c as V2]; const xs = all.map(q => q[0]), zs = all.map(q => q[1]); return [Math.min(...xs) - far, Math.max(...xs) + far, Math.min(...zs) - far, Math.max(...zs) + far]; })();
-/** Ground height in metres at any point. Analytic, so physics and mesh agree. */
-export function ground(x: number, z: number): number {
+/** Ground height in metres at any point. Analytic, so physics and mesh agree. `whole`: as if nobody had dug there. */
+export function ground(x: number, z: number, whole = false): number {
   if (x < NEAR[0] || x > NEAR[1] || z < NEAR[2] || z > NEAR[3]) return inPond(x, z) ? PARK_Y - 1.6 * smooth(0, 5, edgeDist(x, z, POND)) : PARK_Y;
   if (Math.hypot(x - TOWERS.south.c[0], z - TOWERS.south.c[1]) < 5.4) return -6;
   if (inFloor(x, z)) {
@@ -37,7 +50,7 @@ export function ground(x: number, z: number): number {
   const d = Math.hypot(x - RIEKSTU.c[0], z - RIEKSTU.c[1]);
   y += RIEKSTU.h * (1 - smooth(RIEKSTU.topR, RIEKSTU.topR + RIEKSTU.reach, d));
   if (inPond(x, z)) y -= 1.6 * smooth(0, 5, edgeDist(x, z, POND));
-  return y + surface(x, z);
+  return whole ? y : dug(x, z, bank(x, z, y));
 }
 /** What holds you up: nothing but its own floor, once you are down in the passage. */
 export function footing(x: number, y: number, z: number): number {

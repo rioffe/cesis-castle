@@ -1,5 +1,5 @@
 import { ground } from '../terrain';
-import { P, SOUTH_IN, MUSEUM, PASSAGE, WEST_IN, TRENCH, SHED, westLocal, type V2 } from '../layout';
+import { P, SOUTH_IN, MUSEUM, PASSAGE, WEST_IN, TRENCH, DIG, SHED, westLocal, type V2 } from '../layout';
 import { southFrame, museumFrame, SOUTH_STAIR } from '../interiors';
 import { MAIN } from '../westTower';
 import { STEP_ANGLE, TAU, type Stair } from '../solid';
@@ -37,7 +37,7 @@ const carving = TAU * 3.35;
 
 /** Named spots the story uses. Everything here is checked by a test that walks to it. */
 export const SPOT = {
-  pitch: up(P(500, 1078)), dig: up(P(548, 884)), token: up([TRENCH.c[0] - 2.6, TRENCH.c[1] - 2.9]),
+  pitch: up(P(500, 1078)), dig: up(DIG.meet), token: up([TRENCH.c[0] - 2.6, TRENCH.c[1] - 2.9]),
   hill: up([-85, -32]), window: up(westLocal(-8.7, 0.5), 8),
   bridge: up(P(424, 930)), lantern: (() => { const c = Math.cos(SHED.turn), s = Math.sin(SHED.turn); return up([SHED.c[0] + 2.6 * c + 1.2 * s, SHED.c[1] + 2.6 * s - 1.2 * c], 1.35); })(),
   shield: up(P(468, 636), 2.4), star: up(P(468, 636), 0.25), master: up(westLocal(0, 0), 5), missing: up(westLocal(WEST_IN.master.a * 0.5, -WEST_IN.master.b * 0.5), 11), channel: up(westLocal(3.2, -3.8), 10.4),
@@ -49,7 +49,7 @@ export const SPOT = {
   courtyard: up(P(452, 575)), stove: up(P(440.8, 495), -1), arch: up(P(431.7, 506.7), -1.6), cellar: up(P(444, 512)),
   inside: [-19.5, -8.3, -11.4] as V3, candle: [PASSAGE.rooms[0].c[0], PASSAGE.rooms[0].floor + 1, PASSAGE.rooms[0].c[1] + 1.8] as V3, serpent: [PASSAGE.rooms[1].c[0], PASSAGE.rooms[1].floor + 0.9, PASSAGE.rooms[1].c[1] - 1.9] as V3,
   den: [PASSAGE.rooms[2].c[0], PASSAGE.rooms[2].floor, PASSAGE.rooms[2].c[1]] as V3, chest: [PASSAGE.rooms[2].c[0] - 1.6, PASSAGE.rooms[2].floor + 0.5, PASSAGE.rooms[2].c[1] + 2.1] as V3, gold: [PASSAGE.rooms[2].c[0] + 2.1, PASSAGE.rooms[2].floor + 0.1, PASSAGE.rooms[2].c[1] + 1.5] as V3,
-  exit: [-96, -10.2, -40.6] as V3, mouth: up(PASSAGE.mouth.at as V2), out: up(PASSAGE.mouth.out as V2), foot: up([-54, -30]), shed: up(P(700, 738)),
+  exit: [-96, -10.2, -40.6] as V3, mouth: [PASSAGE.mouth.at[0], ground(...PASSAGE.mouth.at, true), PASSAGE.mouth.at[1]] as V3, out: up(PASSAGE.mouth.out as V2), foot: up([-54, -30]), shed: up(P(700, 738)),
   lastDog: up(P(565, 905)),
 } as const;
 const D = SPOT, gate: V3 = up(P(772, 978)), at2 = (v: V3): V2 => [v[0], v[2]], near = (v: V3, dx: number, dz: number): V3 => Math.abs(v[1] - ground(v[0], v[2])) < 0.4 ? up([v[0] + dx, v[2] + dz]) : [v[0] + dx, v[1], v[2] + dz];

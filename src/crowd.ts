@@ -11,7 +11,7 @@ const spin = (d: THREE.Vector3, a: number, out: THREE.Vector3) => out.set(d.x * 
 
 /** Keeps people out of each other. Walkers go round whoever is in the way or wait; friends make room when you walk at them. */
 export class Crowd {
-  readonly all: Member[] = []; private you: Soft;
+  readonly all: Member[] = []; private you: Soft; /** Things put up for a while, such as a table: nobody walks through them. */ readonly things: Soft[] = [];
   constructor(readonly player: Player) { this.you = { pos: player.pos, r: 0.32, on: () => !player.fly }; }
   /** `legs`: can find their own way over the ground, not just wait. */
   join(who: Actor, r: number, legs = true) {
@@ -28,7 +28,7 @@ export class Crowd {
   /** Distance to spare between this place and everybody else. */
   room(m: Member, at: THREE.Vector3) {
     let d = 99; const see = (o: Soft) => { if (o.on() && Math.abs(o.pos.y - at.y) < HIGH) d = Math.min(d, Math.hypot(o.pos.x - at.x, o.pos.z - at.z) - o.r - m.r); };
-    see(this.you); for (const o of this.all) if (o !== m) see({ pos: o.who.pos, r: o.r, on: () => o.who.group.visible }); return d;
+    see(this.you); this.things.forEach(see); for (const o of this.all) if (o !== m) see({ pos: o.who.pos, r: o.r, on: () => o.who.group.visible }); return d;
   }
   private may(m: Member, to: THREE.Vector3) { const a = this.room(m, to); return a >= 0 || a > this.room(m, m.who.pos) + 1e-5; }
   /** Really walk a little way from `from`: walls, trees and drops count. False if it cannot be done. */

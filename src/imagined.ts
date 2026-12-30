@@ -97,8 +97,6 @@ export function imagine() {
     storey(-0.72, 0.32, -1.22, 0.32, y + 1.88, y + 3.02, 3); step(-0.1, y + 3.02, y + 3.1, DEEP); step(0, y + 3.1, y + 3.22, GREEN); step(0.06, y + 3.22, y + 3.32, DEEP); for (let k = 0; k < 5; k++) o.in(LIGHT).box(g, 0.4, 0.54, -1.42 + k * 0.4, -1.12 + k * 0.4, y + 3.32, y + 3.52);
     // The mouth of the fire: a frame of brick with the glow inside it
     o.in('#a4553a').box(g, 0.44, 0.6, -0.88, -0.72, y + 0.34, y + 1.1).box(g, 0.44, 0.6, -0.18, -0.02, y + 0.34, y + 1.1).box(g, 0.44, 0.62, -0.92, 0.02, y + 1.08, y + 1.24).in('#b9ad94').box(g, 0.44, 0.72, -0.92, 0.02, y + 0.3, y + 0.42).in('#2a1a14').box(g, 0.48, 0.52, -0.73, -0.17, y + 0.42, y + 1.09).in('#ff9a3a').box(g, 0.5, 0.55, -0.66, -0.24, y + 0.43, y + 0.62).in('#ffd36a').box(g, 0.52, 0.565, -0.54, -0.36, y + 0.43, y + 0.78); }
-  {
-    const y = CELLARS[0].y, a = SPOT.arch, h = new Frame([a[0], a[2]], CASTLE_TURN); o.in('#6b4c33').box(h, -0.1, 0.12, -0.6, 0.6, y, y + 1.9).in('#e8dcc0').box(h, -0.15, 0.2, -0.85, -0.6, y, y + 2.1).box(h, -0.15, 0.2, 0.6, 0.85, y, y + 2.1).box(h, -0.15, 0.2, -0.85, 0.85, y + 1.9, y + 2.2).in('#d9a733').box(h, 0.12, 0.17, 0.3, 0.42, y + 0.9, y + 1.02); }
   // The towers have real rooms and stairs inside: no roof or wall of the wings may cut through them
   const rooms = [{ c: TOWERS.south.c, r: 6.2, top: TOWERS.south.top - 0.6 }, { c: TOWERS.west.c, r: 7, top: TOWERS.west.eaves - 0.6 }].map(t => ({ p: ring([...t.c], t.r, 20), top: t.top }));
   return { stone: hollow(stone.geometry(), rooms), painted: hollow(o.painted(), rooms), pillars };

@@ -179,7 +179,12 @@ export const PASSAGE = {
   mouth: { at: [-111, -42] as V2, out: [-117, -44.5] as V2 },
 } as const;
 /** The 1984 trench on the moat slope. */
-export const TRENCH = { c: P(508, 872), a: 3, b: 2, depth: 0.9 };
+/** Cut into the slope in two level steps: how high the floor of the lower and of the upper one lies. */
+export const TRENCH = { c: P(508, 872), a: 3, b: 2, floors: [-4, -2.85] };
+/** The archaeologist's places round the trench. Up on the level: the table for the finds, and the heap where the earth is sieved. */
+export const DIG = (() => { const p = (x: number, z: number): V2 => [TRENCH.c[0] + x, TRENCH.c[1] + z]; return {
+  trowel: p(-1.2, 1), brush: p(0.7, 0.95), inside: p(2.3, 0.9), step: p(4.1, 0.3), slope: p(6, 2.6), top: p(6.9, 4.6), bench: p(5.2, 5.05), meet: p(7.2, 5.7), rim: p(2.6, 4.6), sieve: p(0.6, 5.3),
+  table: p(5.2, 5.8), heap: { c: p(0.6, 6.6), r: 1.35, h: 0.5 }, /** Where the string is left open to go in: from and to, along the east side. */ gap: [-0.4, 1.2] }; })();
 /** Caretaker's shed: the plan shows a narrow building here. */
 export const SHED = { c: P(662, 721), turn: -0.39, a: 4, b: 1.9, h: 2.5 };
 export const PITCH = { c: P(500, 1090), turn: 0.12, a: 22, b: 13 };

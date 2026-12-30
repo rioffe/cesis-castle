@@ -8,7 +8,10 @@ import { buildTown } from './town';
 import { buildWestTower, towerSolids } from './westTower';
 import { buildInteriors, interiorSolids, southFrame, museumFrame } from './interiors';
 import { solidProps } from './props';
-import { PLACES, ZONES, TOWERS, WEST_IN, SOUTH_IN, MUSEUM, PASSAGE, westLocal, inside, segDist, type V2 } from './layout';
+import { Digger } from './digger';
+import { AJAR, reach } from './door';
+import { PLACES, ZONES, TOWERS, WEST_IN, SOUTH_IN, MUSEUM, PASSAGE, CASTLE_TURN, westLocal, inside, segDist, type V2 } from './layout';
+import { Frame } from './solid';
 import { drawMap, type Note } from './map';
 import { Atmosphere, U, useArt, useIndoors } from './look';
 import { loadArt, loadIndoors, loadSky } from './art';
@@ -51,6 +54,7 @@ const player = new Player(bvh, trees), controls = new PointerLockControls(camera
 const cast = { f1: new Person(OUTFITS.f1), f2: new Person(OUTFITS.f2), care: new Person(OUTFITS.care), arch: new Person(OUTFITS.arch), att: new Person(OUTFITS.att), rest: new Person(OUTFITS.rest) }, dog = new Dog(), trail = new Trail();
 for (const a of [...Object.values(cast), dog]) { a.group.visible = false; scene.add(a.group); }
 const crowd = new Crowd(player); for (const a of [cast.f1, cast.f2]) crowd.join(a, 0.22); for (const a of [cast.care, cast.arch, cast.att, cast.rest]) crowd.join(a, 0.26); crowd.join(dog, 0.2, false); let squeezing = false;
+const vera = new Digger(cast.arch, scene, () => world.dig.visible); crowd.things.push(...vera.things); player.others.push(...vera.things);
 const caretaker = new Watch(cast.care, SHED_ROUND, bvh, 12), attendant = new Watch(cast.att, MUSEUM_ROUND, bvh, 9);
 
 // ---- Lantern
@@ -82,20 +86,22 @@ const block = (at: V3, r: number, y0: number, y1: number): Block => { const b = 
 const S = SOUTH_IN, crawlAt = (a: number): V3 => { const p = southFrame.world(Math.cos(a) * S.crawl.r, Math.sin(a) * S.crawl.r); return [p[0], S.crawl.floor, p[1]]; };
 /** Where you stand when the museum's door is in your way. */
 const DOORSTEP = inMuseum(0, MUSEUM.v0 - 0.7);
+const heap = [-0.42, 0.42].map(v => { const f = new Frame([SPOT.arch[0], SPOT.arch[2]], CASTLE_TURN).world(0.3, v); return block([f[0], -2.6, f[1]], 0.4, -0.5, 1.7); });
+const ajar = [0.45, 0.7, 0.95].map(q => block(reach(q, AJAR), 0.1, -0.5, 1.9)); let creaked = true;
 const gates = { rubble: block(crawlAt(S.rubble), 0.35, 0, 2), plug: block(crawlAt(S.thinWall), 0.35, 0, 2), museum: block(DOORSTEP, 0.95, -1, 3), tower: block(g3(westLocal(9.3, WEST_IN.entrance.v)), 0.75, -1, 3) };
 
 /** Make the world match the current step. */
 function arrange(jump: boolean) {
   const i = idx(), st = step(), at = stepIndex, story = mode === 'story';
   air.to(st?.light ?? 'afternoon', jump); world.era(modern()); player.tall = modern() ? 1.74 : 1.5; if (jump) player.h = player.tall; player.fly = false;
-  gates.rubble.on = story && i <= at('rubble'); gates.plug.on = story && i <= at('hollow'); gates.museum.on = !world.museum.ready || (story && st!.ch !== 3); gates.tower.on = story && i <= at('lantern');
+  gates.rubble.on = story && i <= at('rubble'); gates.plug.on = story && i <= at('hollow'); for (const b of heap) b.on = story && i <= at('stones') || modern(); for (const b of ajar) b.on = !heap[0].on; stage.oak.rotation.y = stage.oak.userData.shut - (heap[0].on ? 0 : AJAR); creaked = true; gates.museum.on = !world.museum.ready || (story && st!.ch !== 3); gates.tower.on = story && i <= at('lantern');
   const show = (id: string, on: boolean) => { stage[id].visible = on; };
   show('token', is('token')); show('lantern', story && i <= at('lantern')); show('star', true); stage.star.position.set(i > at('star') && story ? 0.45 : 0, i > at('star') && story ? 0.02 : 0, i > at('star') && story ? 0.25 : 0);
   for (let k = 0; k < 3; k++) show(`rubble${k}`, gates.rubble.on && k < rubbleLeft); show('plug', gates.plug.on); show('letter', story && i <= at('letter')); show('archStones', story && i <= at('stones') || modern()); show('grating', !(st?.ch === 5)); show('coin', !save?.gold); show('windowEyes', is('window')); show('stairEyes', is('eyes'));
   const vis = (a: keyof typeof cast, on: boolean) => { cast[a].group.visible = on; }, friends = story && !modern();
   vis('f1', friends); vis('f2', friends); vis('care', story && !!st && (st.ch <= 2 || is('back'))); vis('arch', story && !!st && (st.ch === 0 || is('tell'))); vis('att', story && st?.ch === 3); vis('rest', modern()); dog.group.visible = story && (i >= at('hound') && i <= at('hill') || is('last'));
   if (st) for (const k of ['f1', 'f2'] as const) { const p = st.post?.[k]; if (jump || (p && cast[k].pos.distanceTo(new THREE.Vector3(...p)) > 14)) { if (p) cast[k].put(p); else if (st.with?.includes(k)) crowd.of(cast[k]).lost = true; } }
-  cast.arch.put(SPOT.dig); if (is('back')) cast.care.put(SPOT.shed); else if (jump) caretaker.reset(); if (jump) attendant.reset(); cast.rest.put(g3([SPOT.towerDoor[0] + 1, SPOT.towerDoor[2] - 1.1]));
+  if (jump || is('tell')) vera.reset(); if (is('back')) cast.care.put(SPOT.shed); else if (jump) caretaker.reset(); if (jump) attendant.reset(); cast.rest.put(g3([SPOT.towerDoor[0] + 1, SPOT.towerDoor[2] - 1.1]));
   if (story) { const c = SPOT.chest; if (i <= at('chest') && i >= at('hound')) { if (i <= at('calm')) { dog.put([c[0], c[1] + 0.06, c[2]]); dog.mood = 'sit'; } else { dog.put([c[0] + 1.3, PASSAGE.rooms[2].floor, c[2] - 0.6]); dog.mood = 'lie'; } dog.face(SPOT.den[0], SPOT.den[2] - 2); } if (is('out')) { dog.mood = 'stand'; leadAt = 0; if (jump) dog.put([SPOT.den[0] + 1.6, SPOT.den[1], SPOT.den[2] - 2.2]); } if (is('hill')) { dog.put([SPOT.hill[0], SPOT.hill[1], SPOT.hill[2]]); dog.mood = 'sit'; dog.face(200, 0); } if (is('last')) { dog.put(SPOT.lastDog); dog.mood = 'lie'; dog.wag = 1; } else dog.wag = 0; if (jump) dog.calm = i > at('calm') ? (is('hill') || is('last') ? 1 : 0.5) : 0; }
   for (const id of Object.keys(FIND_AT)) world.finds[id].visible = mode === 'free' || (story && !modern() && !save!.finds.includes(id));
 }
@@ -144,7 +150,7 @@ const deeds: Deed[] = [
   { id: 'shieldstone', at: () => SPOT.carving, r: 2, when: story('shieldstone'), act: async () => { sound.play('page'); await talk('shieldstone'); await event('use:shieldstone'); } }, { id: 'letter', at: () => floorAt('letter'), when: story('letter'), act: async () => { stage.letter.visible = false; sound.play('page'); await talk('letter'); await talk('letterAfter'); await event('take:letter'); } },
   { id: 'spoon', at: () => SPOT.spoon, when: () => step()?.ch === 3 && !save!.spoon, act: async () => { save!.spoon = true; await talk('spoon'); store(); } }, { id: 'portrait', at: () => SPOT.portrait, r: 3, when: story('portrait'), act: tell('portrait', 'use:portrait') },
   { id: 'desk', at: () => SPOT.desk, r: 2.4, when: () => is('desk') || is('match'), act: async () => { if (is('desk')) { const r = await ui.lock('1770'); if (r === null) return; if (!r) { sound.play('wrong'); await talk('deskNo'); return; } sound.play('open'); await talk('desk'); await event('desk:open'); } if (await ui.match(c => held.has(c))) { sound.play('goal'); await talk('match'); await event('plan:match'); } } },
-  { id: 'stones', at: () => SPOT.arch, r: 2.8, when: story('stones'), act: async () => { sound.play('stones'); stage.archStones.visible = false; await talk('stones'); await event('use:stones'); } },
+  { id: 'stones', at: () => SPOT.arch, r: 2.8, when: story('stones'), act: async () => { sound.play('stones'); stage.archStones.visible = false; for (const b of heap) b.on = false; for (const b of ajar) b.on = true; creaked = false; await talk('stones'); await event('use:stones'); } },
   { id: 'enter', at: () => SPOT.arch, r: 2.8, when: () => mode === 'free' || (step()?.ch === 4 && past('stones')), act: () => blink(() => put(SPOT.inside, [PASSAGE.path[1][0], PASSAGE.path[1][1]])) },
   { id: 'candle', at: () => SPOT.candle, when: () => step()?.ch === 4, act: () => talk('candle') }, { id: 'serpent', at: () => SPOT.serpent, when: () => step()?.ch === 4, act: () => talk('serpent') },
   { id: 'gold', at: () => SPOT.gold, when: () => mode === 'story' && idx() >= stepIndex('hound') && idx() <= stepIndex('calm') && !save!.gold, act: async () => { if (await talk('gold') === 'take') { save!.gold = true; stage.coin.visible = false; sound.play('growl'); ui.think(THOUGHT.gold); store(); } } },
@@ -280,8 +286,9 @@ function frame() {
     if (!stop && !player.fly) trail.add(player.pos);
   }
   // Knights' eyes: only where the game was played, and never in the tunnel
-  eyesHeld = !stop && !!on('KeyQ') && !under() && mode !== 'title' && !player.fly && !modern(); const want = eyesHeld || forced ? 1 : 0; if (want && eyes === 0) sound.play('eyesOn'); if (!want && eyes === 1) sound.play('eyesOff'); eyes = Math.max(0, Math.min(1, eyes + (want ? dt : -dt) * 1.9)); U.uEyes.value = eyes; world.imagined.visible = eyes > 0.02; world.dig.visible = !modern() && eyes < 0.6; if (mode === 'story') stage.archStones.visible = (idx() <= stepIndex('stones') || modern()) && eyes < 0.5;
+  eyesHeld = !stop && !!on('KeyQ') && !under() && mode !== 'title' && !player.fly && !modern(); const want = eyesHeld || forced ? 1 : 0; if (want && eyes === 0) sound.play('eyesOn'); if (!want && eyes === 1) sound.play('eyesOff'); eyes = Math.max(0, Math.min(1, eyes + (want ? dt : -dt) * 1.9)); U.uEyes.value = eyes; world.imagined.visible = eyes > 0.02; world.dig.visible = !modern() && eyes < 0.6; if (mode === 'story') stage.archStones.visible = heap[0].on && eyes < 0.5;
   // Lantern, carried in the right hand, with an uneven flame
+  if (!creaked) { const o = stage.oak, to = o.userData.shut - AJAR; if (o.rotation.y === o.userData.shut) sound.play('creak'); o.rotation.y = Math.max(to, o.rotation.y - dt * (0.05 + 0.9 * (o.rotation.y - to))); if (o.rotation.y === to) creaked = true; }
   const t = U.uTime.value, lamp = hasLamp() && mode !== 'title', L = lit && lamp; lantern.visible = lamp && !modern() && eyes < 0.5; shutters += ((L ? 1 : 0) - shutters) * Math.min(1, dt * 9); lantern.userData.cover.visible = !L; lantern.userData.wick.visible = L; lamp0.light(U.uUnder.value ? 0 : (1 - night) * (w.indoors ? 0.3 : 0.75), lantern.userData.wick.visible); lantern.rotation.z = settings.calm ? 0 : Math.sin(t * 1.7) * 0.03 + Math.sin(bob * 6) * 0.03;
   camera.updateMatrixWorld(); flame.position.set(0.1, -0.1, -0.05).applyMatrix4(camera.matrixWorld); flame.color.set(modern() ? '#eaf2ff' : '#ffc283'); { // eyes get used to a lamplit wall right in front of them
     camera.getWorldDirection(sight.direction); sight.origin.copy(camera.position); const h = bvh.raycastFirst(sight, THREE.DoubleSide, 0, 2); glare += (Math.max(0.16, Math.min(1, ((h?.distance ?? 2) / 1.5) ** 1.15)) - glare) * Math.min(1, dt * 5); }
@@ -295,7 +302,7 @@ function frame() {
     if (!stop && !squeezing) { const c = crowd.stuck(); if (c) { squeezing = true; void blink(() => { crowd.swap(c); }).then(() => { squeezing = false; }); } }
     if (cast.care.group.visible && !is('back')) { const c = caretaker.step(ui.busy ? 0 : dt, player.pos, hunt && !w.indoors ? player.h : 0, lit && hasLamp()); if (!hunt || w.indoors) caretaker.seen = 0; spot = caretaker.seen; if (c && hunt && alone) void caught('care'); }
     if (cast.att.group.visible) { if (away > 0) { away -= ui.busy ? 0 : dt; attendant.seen = 0; const p = inMuseum(2.2, 5.6); if (cast.att.toward({ x: p[0], y: p[1], z: p[2] }, 2, dt) < 0.2) { const q = inMuseum(2.4, 9); cast.att.attend(q[0], q[2], dt); } cast.att.tick(dt); } else { const c = attendant.step(ui.busy ? 0 : dt, player.pos, w.place === 'room' && player.pos.y < 3 ? player.h : 0, lit); if (w.place !== 'room') attendant.seen = 0; spot = Math.max(spot, attendant.seen); if (c && alone && w.place === 'room') void caught('att'); } }
-    for (const id of ['arch', 'rest', 'care'] as const) if (cast[id].group.visible && (id !== 'care' || is('back'))) { if (cast[id].pos.distanceTo(player.pos) < 7) cast[id].attend(player.pos.x, player.pos.z, dt); cast[id].tick(dt); }
+    vera.step(dt, player.pos, is('dig') || is('tell'), ui.busy && (cast.arch.talking || is('dig') || is('tell')) && cast.arch.pos.distanceTo(player.pos) < 6); for (const id of ['rest', 'care'] as const) if (cast[id].group.visible && (id !== 'care' || is('back'))) { if (cast[id].pos.distanceTo(player.pos) < 7) cast[id].attend(player.pos.x, player.pos.z, dt); cast[id].tick(dt); }
     $('#spot').hidden = spot < 0.03; ($('#spot').firstElementChild as HTMLElement).style.width = `${spot * 100}%`; dogStep(dt);
     // Courage
     if (!ui.busy && !scared && !modern()) { const company = Math.min(cast.f1.pos.distanceTo(player.pos), cast.f2.pos.distanceTo(player.pos)) < 6, gloom = w.dark && !L, d = dog.group.visible && idx() <= stepIndex('calm') && dog.pos.distanceTo(player.pos) < 9; courage += dt * ((gloom ? company ? -0.012 : -0.03 : 0.05) + (company ? 0.03 : 0) - (d ? 0.045 : 0) - (save?.gold ? 0.03 : 0)); courage = Math.max(0, Math.min(1, courage)); if (gloom && lamp && (lowWarn -= dt) < 0 && !is('listen') && !is('calm')) { lowWarn = 25; ui.think(THOUGHT.dark); } if (courage < 0.35 && lowWarn < 20 && !gloom) { lowWarn = 25; ui.think(THOUGHT.courage); } if (courage <= 0) void bolt(); }
@@ -339,4 +346,4 @@ const indoors = late((async () => { await fetched; const own = await loadIndoors
 /** Waits for what the next scene needs, with the loading line if it is not here yet. */
 async function need(...what: Late[]) { if (what.every(w => w.ready)) return; const was = paused, line = ui.el('i'); line.id = 'loading'; line.className = 'wait'; paused = true; document.body.classList.add('menu'); ui.sheet('Cēsis…', [line]); await Promise.all(what.map(w => w.done)); if (!was) { paused = false; ui.close(); document.body.classList.remove('menu'); } }
 title(); renderer.setAnimationLoop(frame);
-if (import.meta.env.DEV) void indoors.done.then(() => Object.assign(window, { cesis: { sayKey: (k: string) => void talk(k), stair: southFrame.world(S.stair.u, S.stair.v), player, camera, air, world, cast, dog, U, deeds, SPOT, STEPS, FIND_AT, westLocal, ui, held, caretaker, attendant, begin, fresh, put, face, goTo, lock: () => {}, state: () => ({ mode, step: step()?.id, i: idx(), busy: ui.busy, paused, courage, lit, now: now?.id, save, eyes, late: save?.late }), setLit: (v: boolean) => { lit = v; }, settings, event, arrange, setMode: (m: Mode) => { mode = m; } } })); // for the automatic playthrough
+if (import.meta.env.DEV) void indoors.done.then(() => Object.assign(window, { cesis: { sayKey: (k: string) => void talk(k), stair: southFrame.world(S.stair.u, S.stair.v), player, camera, air, world, cast, dog, U, deeds, SPOT, STEPS, FIND_AT, westLocal, ui, held, caretaker, attendant, vera, begin, fresh, put, face, goTo, lock: () => {}, state: () => ({ mode, step: step()?.id, i: idx(), busy: ui.busy, paused, courage, lit, now: now?.id, save, eyes, late: save?.late }), setLit: (v: boolean) => { lit = v; }, settings, event, arrange, setMode: (m: Mode) => { mode = m; } } })); // for the automatic playthrough

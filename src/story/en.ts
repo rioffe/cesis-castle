@@ -180,7 +180,7 @@ export const TALK: Record<string, Talk> = {
     ['you', 'We’re not playing. She asked us to tell him.'],
   ] },
   stove: { lines: [['you', 'There. The stove, as big as a cow shed. And an arch behind it, in the west wall, with a door.'], ['f1', 'There’s only a heap of stones there now.']] },
-  stones: { lines: [['', 'The last stone rolls away. The hole breathes out, cold, and the candle leans over.'], ['f2', 'I don’t fit. I tried. I honestly tried.'], ['f1', 'We’ll be here. We’re not going anywhere. Shout, and we’ll… shout back.']] },
+  stones: { lines: [['', 'The last stone rolls away, and the old door comes open by itself, only a little. The gap breathes out, cold, and the candle leans over.'], ['f2', 'I don’t fit. I tried. I honestly tried.'], ['f1', 'We’ll be here. We’re not going anywhere. Shout, and we’ll… shout back.']] },
   candle: { lines: [['', 'A ledge with a thick coat of dust on it. In the dust, a clean round mark, the size of a candlestick.'], ['you', 'So he did take it. And he never said a word.']] },
   serpent: { lines: [['', 'A carved stone from some doorway: a snake with the head of a duck. It looks embarrassed about it.'], ['you', '{f1}’s grandmother’s other story. The serpent with the duck’s head. It’s a carving. It was always just a carving.']] },
   gold: { lines: [['', 'Real gold. Coins, spilled across the floor like corn. One would never be missed.']], choices: [{ id: 'take', text: 'Take one.', then: [['', 'The growl starts so low that you feel it in your feet first.']] }, { id: 'leave', text: 'Leave them.' }] },

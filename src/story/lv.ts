@@ -184,7 +184,7 @@ export const TALK: Record<string, Talk> = {
     ['you', 'Mēs nespēlējamies. Anna lūdza, lai viņam pasaka.'],
   ] },
   stove: { lines: [['you', 'Tur. Krāsns, liela kā kūts. Un aiz tās arka rietumu sienā, ar durvīm.'], ['f1', 'Tagad tur ir tikai akmeņu kaudze.']] },
-  stones: { lines: [['', 'Pēdējais akmens aizripo. Caurums izelpo aukstumu, un sveces liesma noliecas.'], ['f2', 'Es netieku cauri. Es mēģināju. Goda vārds, mēģināju.'], ['f1', 'Mēs būsim tepat. Mēs nekur neiesim. Sauc, un mēs… sauksim pretī.']] },
+  stones: { lines: [['', 'Pēdējais akmens aizripo, un vecās durvis pašas paveras, tikai mazliet. Sprauga izelpo aukstumu, un sveces liesma noliecas.'], ['f2', 'Es netieku cauri. Es mēģināju. Goda vārds, mēģināju.'], ['f1', 'Mēs būsim tepat. Mēs nekur neiesim. Sauc, un mēs… sauksim pretī.']] },
   candle: { lines: [['', 'Dzega ar biezu putekļu kārtu. Putekļos tīrs, apaļš nospiedums svečtura lielumā.'], ['you', 'Tātad viņš tiešām to paņēma. Un neteica ne vārda.']] },
   serpent: { lines: [['', 'Kalts akmens no kādas durvju ailas: čūska ar pīles galvu. Izskatās, ka tai par to ir kauns.'], ['you', 'Tas ir otrs {f1.g} vecmāmiņas stāsts. Čūska ar pīles galvu. Tas ir kalums. Tas vienmēr bija tikai kalums.']] },
   gold: { lines: [['', 'Īsts zelts. Monētas, izbirušas pa grīdu kā graudi. Vienas iztrūkumu neviens nepamanītu.']], choices: [{ id: 'take', text: 'Paņemt vienu.', then: [['', 'Rūkoņa sākas tik zemu, ka vispirms to jūt kājas.']] }, { id: 'leave', text: 'Lai paliek.' }] },

@@ -183,7 +183,7 @@ export class Figure {
   }
   /** Puts a mood on the face: how closed the eyes are, a smile, an open mouth. */
   mood(w: Record<string, number>) { for (const o of this.moving) { const d = o.morphTargetDictionary, i = o.morphTargetInfluences; if (d && i) for (const k in d) i[d[k]] = w[k] ?? 0; } if (this.teeth) this.teeth.visible = (w.jaw ?? 0) + (w.smileL ?? 0) + (w.scared ?? 0) > 0.04; }
-  private q = Q(); private tq = Q();
+  private q = Q(); private tq = Q(); /** The middle of each hand, and the way the forearm points, once posed: for what they hold. */ readonly palm = [V(), V()]; readonly along = [V(), V()];
   private place(name: string, over: string, world: THREE.Quaternion) { (this.now[name] ??= Q()).copy(world); this.B[name].quaternion.copy(this.q.copy(this.now[over] ?? Q()).invert()).multiply(world); }
   private turn(name: string, over: string, by: THREE.Quaternion) { this.place(name, over, this.tq.copy(by).multiply(this.rest[name])); }
   private e = new THREE.Euler(); private full = Q(); private bend = Q(); private none = Q(); private hipQ = Q(); private r1 = Q(); private r2 = Q(); private r3 = Q(); private chest = V(); private sh = V(); private t = V(); private d = V(); private pv = V(); private j = V(); private hi = V(); private lo = V(); private pole = V(); private sole = V(); private hc = V();
@@ -211,7 +211,7 @@ export class Figure {
     });
     this.body?.move(this.frames); this.cloth?.move(hc, hipQ);
     this.limb.forEach((l, k) => {
-      const s = k ? -1 : 1; r3.setFromAxisAngle(bz.set(0, 0, 1), -s * 0.2).premultiply(full); this.turn(l.shoulder, 'Spine2', r3); sh.copy(l.armOff).applyQuaternion(r3).add(t.copy(l.shOff).applyQuaternion(full)).add(chest); if (this.body) this.keepClear(k, s, sh, p.hands[k], dt); this.solve(sh, p.hands[k], l.a1, l.a2, p.elbow[k]);
+      const s = k ? -1 : 1; r3.setFromAxisAngle(bz.set(0, 0, 1), -s * 0.2).premultiply(full); this.turn(l.shoulder, 'Spine2', r3); sh.copy(l.armOff).applyQuaternion(r3).add(t.copy(l.shOff).applyQuaternion(full)).add(chest); if (this.body) this.keepClear(k, s, sh, p.hands[k], dt); this.solve(sh, p.hands[k], l.a1, l.a2, p.elbow[k]); this.palm[k].copy(sh).add(this.hi).add(this.lo).addScaledVector(this.t.copy(this.lo).normalize(), 0.08); this.along[k].copy(this.t);
       this.turnTo(l.arm[0], l.shoulder, basis(this.hi, this.pv, r1).multiply(l.A1)); this.turnTo(l.arm[1], l.arm[0], basis(this.lo, this.pv, r2).multiply(l.A2)); this.turnTo(l.arm[2], l.arm[1], r2);
     });
   }

@@ -43,6 +43,7 @@ The save, settings and pinned memories stay in the browser's local storage.
 Everything the game loads is already in `public/art/`. You only need these to make it again:
 
 - `python3 tools/art.py <download folder>` downloads the Poly Haven scans and skies and packs them.
+- `python3 tools/door.py` paints the oak door of the west cellar from the scanned planks.
 - `node tools/trees.mjs` grows the trees.
 - `python3 tools/furniture.py <download folder>`, then `node tools/furniture.mjs <download folder>`, downloads the museum's scanned furniture from Poly Haven and packs it.
 - `python3 tools/pictures.py <folder>` packs the museum's paintings, carpets, marble and wallpaper. They were painted by FLUX 3 Klein, an image model; `tools/paintings.json` has the words for each.
