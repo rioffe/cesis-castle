@@ -386,7 +386,7 @@ export class Atmosphere {
           vec4 g1 = texture2D(tB1, u), g2 = texture2D(tB2, u); c += (g1.rgb * 0.35 + g2.rgb * 0.4) * (1.0 - 0.5 * uEyes); c += sun * g1.a * 0.16;
           if (uEyes > 0.01) { vec2 o = px * 1.4; float m = d0, a = z(u + vec2(o.x, 0)), b = z(u - vec2(o.x, 0)), e = z(u + vec2(0, o.y)), g = z(u - vec2(0, o.y));
             float line = smoothstep(0.02, 0.05, (abs(a + b - 2.0 * m) + abs(e + g - 2.0 * m)) / m) * (1.0 - smoothstep(90.0, 220.0, m)); // creases and edges, inked
-            float l = max(max(c.r, c.g), c.b) + 1e-4, q = (floor(l * 5.0 + 0.5) + 0.35) / 5.35; vec3 k = c * mix(1.0, q / l, 0.5); k = mix(vec3(dot(k, vec3(0.33))), k, 1.25);
+            float l = max(max(c.r, c.g), c.b) + 1e-4, soft = max(0.001, 0.5 * smoothstep(300.0, 600.0, m)), q = (floor(l * 5.0) + smoothstep(0.5 - soft, 0.5 + soft, fract(l * 5.0)) + 0.35) / 5.35; /* the sky's steps are soft: hard ones showed the squares its picture is packed in */ vec3 k = c * mix(1.0, q / l, 0.5); k = mix(vec3(dot(k, vec3(0.33))), k, 1.25);
             c = mix(c, mix(k, vec3(0.05, 0.045, 0.07), line), uEyes); c = mix(c, vec3(1.0, 0.95, 0.82), uEyes * 0.45 * smoothstep(0.5, 0.75, r)); }
           c *= tint; c *= 1.0 - (1.0 - uEyes) * 0.32 * smoothstep(0.4, 0.9, r);
           float grey = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(grey), 0.45 * fear); c *= 1.0 - fear * smoothstep(0.62 - 0.3 * fear, 0.8, r);

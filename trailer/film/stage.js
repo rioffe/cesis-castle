@@ -4,9 +4,14 @@ import { ground } from '/src/terrain.ts';
 import { drawCards, drawLong } from './cards.js';
 const K = window.filmClock, G = window.cesis, wait = ms => new Promise(r => setTimeout(r, ms)), view = document.querySelector('#view');
 document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > *:not(#view):not(#cards) { display: none !important } #cards { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }' })); const cards = document.createElement('canvas'); cards.id = 'cards'; document.body.append(cards);
+/** What the game measures in dots of the picture (the ink round things, the glow, the lines of the rain) was settled by eye at 1620 dots to the shorter side. Drawn finer it would come out thinner, so here it keeps its size. */
+const FINE = Math.max(1, Math.min(view.width, view.height) / 1620); if (FINE > 1) { const w = view.width / FINE, h = view.height / FINE, s = G.air.soft, to = (r, k) => r.setSize(Math.round(w / k), Math.round(h / k)); to(s.b1, 4); to(s.b2, 4); to(s.b3, 16); to(s.b4, 16); G.air.pass.final.uniforms.px.value.set(1 / w, 1 / h); G.air.rain.material.opacity = Math.min(1, G.air.rain.material.opacity * FINE); }
+/** How large the picture is, and how much of it the browser really draws: past 7680x4320 dots Chrome quietly gives less, and the frames would be cropped. */
+export const drawn = () => { const g = view.getContext('webgl2'); return [view.width, view.height, g.drawingBufferWidth, g.drawingBufferHeight]; };
 const lantern = G.camera.children[0]; let flame; { let s = G.camera; while (s.parent) s = s.parent; s.traverse(o => { if (o.isPointLight) flame = o; }); s.traverse(o => { if (o.isSprite && !o.parent.parent) o.visible = false; }); }
 const all = { ...G.cast, dog: G.dog }; let cur = null, o = null, expo = 1;
-const place = () => { const c = G.camera, s = o.shake * 0.006, t = K.t; c.position.set(o.at[0] + s * n(t, 1), o.at[1] + s * n(t, 4), o.at[2] + s * n(t, 7)); c.lookAt(o.to[0] + 2 * s * n(t, 2), o.to[1] + 2 * s * n(t, 5), o.to[2] + 2 * s * n(t, 8)); if (c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); }, n = (t, k) => Math.sin(t * 2.1 + k) * 0.6 + Math.sin(t * 4.7 + k * 1.7) * 0.4;
+/** A shot marked `far` has nothing within a metre of the camera. Then depth is measured from there on, and tells a door from the wall behind it 200 m away; otherwise they blink. */
+const place = () => { const c = G.camera, s = o.shake * 0.006, t = K.t; c.position.set(o.at[0] + s * n(t, 1), o.at[1] + s * n(t, 4), o.at[2] + s * n(t, 7)); c.lookAt(o.to[0] + 2 * s * n(t, 2), o.to[1] + 2 * s * n(t, 5), o.to[2] + 2 * s * n(t, 8)); const near = cur.far ? 1 : 0.06; if (c.fov !== o.fov || c.near !== near) { c.fov = o.fov; c.near = near; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); }, n = (t, k) => Math.sin(t * 2.1 + k) * 0.6 + Math.sin(t * 4.7 + k * 1.7) * 0.4;
 const step0 = G.air.step.bind(G.air), render0 = G.air.render.bind(G.air), tick0 = G.world.tick;
 let mid = null; // how finely each tree is drawn is settled once for a shot, from half way through it: a tree that changes in the picture is seen to jump
 G.world.tick = (at, fine) => { if (cur) dress(); /* knights' eyes decide what throws a shadow */ tick0(cur && mid ? mid : at, true); };
@@ -37,7 +42,13 @@ export async function begin(i, rate) {
   G.U.uTime.value = s.t0;
 }
 export const frame = f => go(f / fps, f ? 1 / fps : 0), jpeg = q => view.toDataURL('image/jpeg', q).slice(23), long = () => LONG, list = () => shots.map(({ id, a, b }) => ({ id, a, b }));
-export const words = (t, lang) => (window.filmCut === 'long' ? drawLong : drawCards)(cards.getContext('2d'), t, lang);
+const paintWords = (g, t, lang) => (window.filmCut === 'long' ? drawLong : drawCards)(g, t, lang); export const words = (t, lang) => paintWords(cards.getContext('2d'), t, lang);
+/** The words at t as a picture, or null when they are just as they were the last time: first everything is only written down, not painted. */
+const slate = document.createElement('canvas').getContext('2d'); let before = null;
+export function card(t, lang, first) {
+  const said = [], note = new Proxy(slate, { get: (g, k) => k === 'canvas' ? cards : typeof g[k] === 'function' ? (...a) => { said.push(k, ...a); return g[k](...a); } : g[k], set: (g, k, v) => { said.push(k, v); g[k] = v; return true; } });
+  paintWords(note, t, lang); const now = said.join('|'); if (!first && now === before) return null; before = now; words(t, lang); return cards.toDataURL('image/png').slice(22);
+}
 export const paint = (w, h) => { cards.width = w; cards.height = h; };
 /** One picture with its words, for looking at. */
 export function still(f, lang) { frame(f); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d'); g.drawImage(view, 0, 0, c.width, c.height); paint(c.width, c.height); words(cur.a + f / fps, lang); g.drawImage(cards, 0, 0); return c.toDataURL('image/jpeg', 0.9).slice(23); }

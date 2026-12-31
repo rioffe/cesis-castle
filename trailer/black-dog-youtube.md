@@ -1,6 +1,8 @@
 # The Black Dog of Cēsis on YouTube
 
-**Video:** `work/black-dog-trailer-en.mp4` (also `-lv` and `-ru`), and the extended one, `work/black-dog-trailer-long-en.mp4`, with its own title and chapters below. Both come in 2.39:1 (`-2580x1080`) and upright (`-1080x1920`) too, in English
+**Video:** made by `make_trailer.py` (`--lang en`, `lv` or `ru`), and the extended one (`--cut long`), with its own title and chapters below. Both can be made in 2.39:1 (`--size 2580x1080` or `5160x2160`) and upright (`--size 1080x1920`) too
+
+The extended one in 5K widescreen has a page of its own, ready to paste: `black-dog-trailer-long-youtube.txt`.
 
 ## Title
 
@@ -38,8 +40,8 @@ The extended one takes these chapters instead, and one more line at the end:
 
 ```text
 0:00 August
-0:09 St. John's
-0:33 Knights' eyes
+0:10 St. John's
+0:31 Knights' eyes
 0:43 The next evening
 1:02 Four days
 1:12 The museum

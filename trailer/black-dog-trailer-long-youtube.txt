@@ -1,0 +1,46 @@
+VIDEO       black-dog-trailer-en-5160x2160-60fps-scope-139s-v2.mp4
+SHORTS      black-dog-trailer-en-1080x1920-60fps-portrait-139s.mp4 (not rendered yet: make_trailer.py --cut long --size 1080x1920)
+THUMBNAIL   black-dog-trailer-long-thumbnail.jpg (the film opens on the same frame: the title over the castle at sunrise)
+
+TITLE
+The Black Dog of Cēsis — a mystery in a real Latvian castle, 1984 · Extended Trailer, 5K 2.39:1
+
+SHORTS TITLE
+The Black Dog of Cēsis: two red eyes in a castle window, Latvia, 1984 #Shorts
+
+DESCRIPTION
+Cēsis, August 1984. You are twelve, and the castle is yours until dark.
+
+The Black Dog of Cēsis is a mystery you play in your browser, set in the ruins of Cēsis Castle in Latvia. I played in those ruins as a child, and in 1984 I was twelve.
+
+▶ Play free: https://rioffe.github.io/cesis-castle/
+English · Latviešu · Русский · on a computer, phone or tablet
+
+There is a legend in Cēsis that an iron chest of gold and silver lies under the castle, and that a big black dog with fiery eyes sits on it. One evening in the last week of the holidays, two red lights look back from the window of the West Tower.
+
+Fight for the castle with sticks, and see it whole again through knights' eyes, with its roofs, its flags and its painted courtyard. Climb the spiral stair with a lantern that isn't yours. Ilze says it has to be a real flame. Find the way through the wall of the South Tower, and a letter nobody opened. Afterwards everyone will say they weren't scared.
+
+When it rains there is the museum in the New Castle, the counts' old house: slippers on, hands to yourself. In it are the counts' drawing room and their porcelain, the Siege of Wenden, the whole castle in a glass case, a round library, a desk that opens with a year, and a portrait of a black dog. Across the wall stands St. John's Church, consecrated in 1284, so it turned seven hundred that summer.
+
+0:00 August
+0:10 St. John's
+0:31 Knights' eyes
+0:43 The next evening
+1:02 Four days
+1:12 The museum
+1:45 The last night
+2:04 The Black Dog of Cēsis
+
+Every picture is drawn by the game itself, frame by frame, in 2.39:1 widescreen at 5160×2160 and 60 frames a second, with the scenes staged for the camera. Only the words were added. Most of them are lines from the children's diary in the game.
+
+The music is original, written for the trailer bar for bar, with every cut on a bar line: a tune for the kokle, the Latvian zither, which goes into the major whenever the castle is whole, bells over the church and a music box in the museum. FluidSynth plays it through the MuseScore General SoundFont.
+
+The castle follows its published plan, and the town follows the map. The passage, the treasure and the dog are legend, and the counts' rooms are imagined.
+
+CREDITS
+Castle plan: CesisCastle, Wikimedia Commons (CC BY-SA 4.0). Town: map data © OpenStreetMap contributors (ODbL). Ilze's and Andris's walk and run: adapted from the 100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura (CC BY 4.0), https://doi.org/10.5281/zenodo.8127870. People: Humanoit. Textures, skies and some furniture: Poly Haven. Trees: ez-tree. Some of the museum's exhibits: Meshy AI. Its paintings: FLUX 3 Klein. Its old maps, the View of Cēsis in 1793 and the town's arms and flag: Wikimedia Commons, public domain.
+
+#Cesis #Latvia #IndieGame
+
+TAGS
+The Black Dog of Cēsis, Cēsu Melnais suns, Чёрный пёс Цесиса, Cēsis, Cēsis Castle, Cēsu pils, Цесис, Wenden, Livonian Order, Latvia, Latvija, Latvia 1984, Soviet Latvia, castle ruins, medieval castle, legend, black dog, mystery game, adventure game, first-person, browser game, Three.js, WebGL, indie game, game trailer, extended trailer, 5K, 2.39:1, widescreen, kokle, original score, childhood memories

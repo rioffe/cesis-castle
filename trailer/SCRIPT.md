@@ -84,4 +84,13 @@ The church was consecrated in June 1284. The words on the back of the portrait a
 
 ## Making it
 
-`python3 trailer/make_trailer.py` does everything and writes `trailer/work/black-dog-trailer-en.mp4`; `--cut long` makes the long one, `--lang lv` or `--lang ru` changes the words, and `--reuse` keeps the pictures already drawn. It needs `npm install`, Google Chrome, ffmpeg, numpy, FluidSynth and the MuseScore General SoundFont. `node trailer/make.mjs stills` draws a few frames of every shot to look at.
+`python3 trailer/make_trailer.py` does everything and writes `trailer/black-dog-trailer-en-1920x1080-60fps-landscape-96s.mp4`; `--help` lists what else it can do. It needs `npm install`, Google Chrome, ffmpeg, numpy, FluidSynth and the MuseScore General SoundFont.
+
+    python3 trailer/make_trailer.py --cut long --lang lv          # the long one, in Latvian
+    python3 trailer/make_trailer.py --stills --size 1080x1920     # only look at the shots, upright
+    python3 trailer/make_trailer.py --cut long --size 5160x2160 --fps 60 --best --progress   # a widescreen master
+
+- `--duration` leaves shots out until the rest fit, in whole bars; `--shots` makes a film of only some of them. The words and the music go with the shots.
+- `--best` draws each frame twice as large as the film, or as near to it as Chrome allows (at 5160x2160, 1.72 times), and encodes finer.
+- Every finished shot is kept in `trailer/work/clips/`. After a stop, the same command with `--reuse` draws only what is missing; `--redraw 07-whole` draws that one again. After changing the game or a shot, do not `--reuse` the old pictures of it.
+- The first frame is a poster, the title, for players that show a video's first frame; `--no-poster` leaves it out.

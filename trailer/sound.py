@@ -5,13 +5,13 @@ python3 trailer/sound.py long  -> work/sound-long.wav, with the church and the m
 import os, re, struct, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.join(HERE, 'work'); SR = 48000; BAR = 2.4; Q = .6; CUT = (sys.argv[1:] or [''])[0]
+HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('TRAILER_WORK') or os.path.join(HERE, 'work'); AMBIENT = float(os.environ.get('AMBIENT') or 1); SR = 48000; BAR = 2.4; Q = .6; CUT = (sys.argv[1:] or [''])[0]
 # The long cut: before these bars of the short one, so many more (as in film/shots.js). Everything here is written in the short one's time, and moved
 EXTRA = [(5, 6), (25, 12)] if CUT == 'long' else []
 def later(t, end=False): return t + BAR * sum(n for b, n in EXTRA if (t > (b - 1) * BAR + 1e-6 if end else t >= (b - 1) * BAR - 1e-6))
 LONG = later(96.0); N = int(round(SR * LONG)); moved = True
 def when(t, end=False): return later(t, end) if moved else t
-FONTS = [os.environ.get('SOUNDFONT', ''), os.path.join(WORK, 'soundfont', 'MuseScore_General.sf3'), os.path.join(HERE, '..', '..', 'kashtan', 'trailer', 'work', 'soundfont', 'MuseScore_General.sf3')]
+FONTS = [os.environ.get('SOUNDFONT', ''), os.path.join(HERE, 'work', 'soundfont', 'MuseScore_General.sf3'), os.path.join(HERE, '..', '..', 'kashtan', 'trailer', 'work', 'soundfont', 'MuseScore_General.sf3')]
 bar = lambda n: (n - 1) * BAR
 
 # ---------------------------------------------------------------- the score
@@ -183,14 +183,25 @@ def sounds():
 
 LEVEL = {'kokle': -21, 'low': -25, 'strings': -24, 'brass': -23.5, 'winds': -26, 'drums': -22}
 def main():
-    font = next((f for f in FONTS if f and os.path.exists(f)), None) or sys.exit('No SoundFont: put MuseScore_General.sf3 in trailer/work/soundfont/ or name one in SOUNDFONT'); os.makedirs(os.path.join(WORK, 'stems'), exist_ok=True); E = arrange(parse()); E = [(p, later(t), d, m, v) for p, t, d, m, v in E] + (more(parse(' long', 18)) if CUT else []); tag = f'-{CUT}' if CUT else ''
+    font = next((f for f in FONTS if f and os.path.exists(f)), None) or sys.exit('No SoundFont: put MuseScore_General.sf3 in trailer/work/soundfont/ or name one in SOUNDFONT'); os.makedirs(os.path.join(WORK, 'stems'), exist_ok=True); E = arrange(parse()); E = [(p, later(t), d, m, v) for p, t, d, m, v in E] + (more(parse(' long', 18)) if CUT else []); tag = (f'-{CUT}' if CUT else '') + ('' if AMBIENT == 1 else f'-ambient{AMBIENT:g}')
     def play(s): m, w = (os.path.join(WORK, 'stems', f'{s}{tag}.{x}') for x in ('mid', 'wav')); midi(E, s, m); subprocess.run(['fluidsynth', '-ni', '-q', '-g', '0.6', '-r', str(SR), '-R', '1', '-C', '0', '-o', 'synth.reverb.room-size=0.75', '-o', 'synth.reverb.level=0.5', '-F', w, font, m], check=True, capture_output=True); return fit(read(w))
     with ThreadPoolExecutor(6) as ex: S = dict(zip(LEVEL, ex.map(play, LEVEL)))
     music = np.zeros((N, 2))
     for s, x in S.items(): w = SR // 2; e = np.sqrt((x[:N // w * w].reshape(-1, w, 2) ** 2).mean((1, 2))); on = e[e > e.max() * .15]; music += x * 10 ** (LEVEL[s] / 20) / np.sqrt((on ** 2).mean())
     t = np.arange(N) / SR; at = lambda *q: [later(z) for z in q]; music *= np.interp(t, at(0, bar(27) - .02, bar(27), 71.45, 71.75, 73, 81.35, 81.55, 81.6, 95, 96), [1, 1, 1, 1, .08, 1, 1, 0, 1, 1, 0])[:, None]; f = sounds(); f *= np.interp(t, at(0, 81.35, 81.55, 81.6, 95, 96), [1, 1, .1, 1, 1, 0])[:, None]
-    x = music + f; raw, out = os.path.join(WORK, f'mix{tag}.wav'), os.path.join(WORK, f'sound{tag}.wav'); pk = np.abs(x).max(); write(raw, x / pk * .97); write(os.path.join(WORK, f'music{tag}.wav'), music / pk * .97)
+    x = music + f * AMBIENT; raw, out = os.path.join(WORK, f'mix{tag}.wav'), os.path.join(WORK, f'sound{tag}.wav'); pk = np.abs(x).max(); write(raw, x / pk * .97); write(os.path.join(WORK, f'music{tag}.wav'), music / pk * .97)
     loud = lambda p: float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1]); g = -14 - loud(raw)
     for _ in range(3): subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-af', f'volume={g:.2f}dB,aresample=192000,alimiter=limit=0.84:attack=3:release=80:level=0,aresample={SR}', '-c:a', 'pcm_s24le', out], check=True); g += -14 - loud(out)
     y = read(out); m = lambda a, b, z: 20 * np.log10(np.sqrt((z[int(later(a) * SR):int(later(b, True) * SR)] ** 2).mean()) + 1e-9); print(f'{len(E)} notes, {len(y) / SR:.2f} s, {loud(out):.1f} LUFS, peak {20 * np.log10(np.abs(y).max()):.1f} dB'); print('  level by part:', '  '.join(f'{n} {m(a, b, y):.0f}' for n, a, b in (('August', 0, 16.8), ('eyes', 19.2, 26.4), ('evening', 28.8, 43), ('days', 48, 62.4), ('night', 62.4, 71.4), ('dark', 72, 79), ('dog', 79.2, 81), ('name', 81.6, 88.8), ('end', 88.8, 95))))
-main()
+def splice(src, out, *parts):
+    """Bars of a finished soundtrack one after another (from:length, in seconds), for a film of some of its shots."""
+    y = read(src); w = int(.012 * SR); up = np.sin(np.linspace(0, np.pi / 2, w))[:, None]; end = 0.; P = [tuple(map(float, p.split(':'))) for p in parts]; x = np.zeros((int(round(sum(d for _, d in P) * SR)) + w, 2)); last = None
+    for a, d in P: # where two parts did not follow each other, one goes softly into the next
+        i, j, n = int(round(a * SR)), int(round(end * SR)), int(round((end + d) * SR)) - int(round(end * SR)); s = y[i:i + n + w].copy(); s = np.vstack([s, np.zeros((n + w - len(s), 2))]); s[-w:] *= up[::-1]
+        if last is None: s[:w] *= up if i else 1
+        else: s[:w] *= up
+        if last is not None and abs(last - a) < 1e-4: s[:w] = y[i:i + w] - x[j:j + w]  # it does follow: as it was
+        x[j:j + n + w] += s; end += d; last = a + d
+    x = x[:-w]; k = min(len(x), int(.35 * SR)); x[-k:] *= np.linspace(1, 0, k)[:, None]; write(out, x)
+if CUT == 'splice': splice(*sys.argv[2:])
+else: main()
