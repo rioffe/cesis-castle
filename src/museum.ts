@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LITE } from './device';
+import { bouquet } from './bouquet';
 import { Frame } from './solid';
 import { MUSEUM as U, NEW_CASTLE, type V2 } from './layout';
 import { museumFrame as F } from './interiors';
@@ -42,7 +43,7 @@ export function museumSolids(o: Paint) {
 }
 
 // ---------------------------------------------------------------- Building
-type Stuff = 'oak' | 'plain' | 'gloss' | 'metal' | 'velvet' | 'glass' | 'glow' | 'art' | 'pic' | 'rug' | 'tag' | 'globe' | 'map' | 'page' | 'notice' | 'face' | 'gallery' | 'prints' | 'study' | 'cloth' | 'model' | 'stove' | 'dress' | 'desk' | 'table' | 'shelf' | 'till' | 'crystal' | 'thing' | 'mini' | 'land'; const FLAT = ['land', 'art', 'pic', 'rug', 'tag', 'globe', 'map', 'page', 'notice', 'face', 'gallery', 'prints', 'study', 'cloth', 'model', 'stove', 'dress', 'desk', 'table', 'shelf', 'till']; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+type Stuff = 'oak' | 'plain' | 'gloss' | 'metal' | 'velvet' | 'glass' | 'glow' | 'art' | 'pic' | 'rug' | 'tag' | 'globe' | 'map' | 'page' | 'notice' | 'face' | 'gallery' | 'prints' | 'study' | 'cloth' | 'model' | 'stove' | 'dress' | 'desk' | 'table' | 'shelf' | 'till' | 'crystal' | 'thing' | 'mini' | 'land' | 'flower'; const FLAT = ['land', 'art', 'pic', 'rug', 'tag', 'globe', 'map', 'page', 'notice', 'face', 'gallery', 'prints', 'study', 'cloth', 'model', 'stove', 'dress', 'desk', 'table', 'shelf', 'till']; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Puts the part a of a sheet on a shape. */
 const paint = (g: THREE.BufferGeometry, a: readonly number[]) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a[0] + (a[1] - a[0]) * uv.getX(i), a[2] + (a[3] - a[2]) * uv.getY(i)); return g; };
 /** The shapes that are fetched. shelf: in metres, round the middle of the room (tools/shelf.py). */
@@ -233,7 +234,7 @@ const roundRug = (k: Kit, x: number, y: number, z: number, R: number) => {
 function chair(k: Kit, x: number, z: number, turn: number, w = 0.98) {
   k.thing('chair', x, Y, z, turn, w);
 }
-const vase = (k: Kit, x: number, y: number, z: number, s: number, flowers = false) => { k.thing('vase', x, y, z, x, 0.82 * s); if (flowers) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.17 * Math.sqrt(hash(i)) * s, h = (0.52 + 0.16 * hash(i + 4) - r * 0.6) * s, c = ['#b99c55', '#9c4f3f', '#cfc4a8', '#77698c'][i % 4]; k.tube('plain', '#5f6b3e', [[x, y + 0.33 * s, z], [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r]], 0.0022, 4, 4); for (let j = 0; j < (LITE ? 2 : 7); j++) { const b = j * 2.4 + i, d = 0.016 * s * Math.sqrt(j / 7), g = new THREE.SphereGeometry(0.0095 * s, 5, 4); g.scale(1, 0.55, 1); k.put('plain', g, c, x + Math.cos(a) * r + Math.cos(b) * d, y + h + 0.004 * Math.sin(j * 3), z + Math.sin(a) * r + Math.sin(b) * d, b, 0.5); } } };
+const vase = (k: Kit, x: number, y: number, z: number, s: number, flowers = false) => { k.thing('vase', x, y, z, x, 0.82 * s); if (flowers) k.put('flower', bouquet(x, 0.06, s), '#fff', x, y + 0.358 * s, z); };
 /** The count's desk: where, how large against its model, the height of its top, and the hole for the drawer that opens (left, right, bottom, top). */
 const DESK = { u: T.u - 1.82, v: T.v - 1.42, size: 0.78, top: 0.807, hole: [-0.272, 0.272, 0.6695, 0.7735] } as const;
 /** A bookcase bent to a round wall of radius r, its middle towards a (tools/shelf.py made it for the library's). */
@@ -300,11 +301,13 @@ const switchBox = (k: Kit, u: number, v: number) => { k.box('gloss', '#2a211c', 
 function palm(k: Kit, u: number, v: number, s: number) { k.thing('plant', u + 0.04 * s, Y, v + 0.08 * s, u * 3, 1.25 * s); }
 
 /** The counts' drawing room. */
+/** The glass of the two tall mirrors, as far as the frame leaves it open. */
+const MIRRORS = { v: U.v1 - 0.024, us: [-9.4, -6.8], half: 0.279, y: [1.463, 2.45] as [number, number] };
 function salon(k: Kit) {
   const [u0, u1] = U.a, wood = '#d9d2bf', mid = (u0 + u1) / 2, col = '#6b4527'; void wood; dado(k, [u0, U.v0], [u1, U.v0], col); dado(k, [u1, U.v0], [u1, -5.35], col); dado(k, [u1, -3.85], [u1, 3.25], col); dado(k, [u1, 4.75], [u1, U.v1], col); dado(k, [u1, U.v1], [u0, U.v1], col); dado(k, [u0, U.v1], [u0, U.v0], col); for (const v of U.doors) casing(k, u1, v, -1, col); cornice(k, U.a);
   for (const v of [-4, 3.2]) { chandelier(k, mid, U.top, v, 8, 0.52); k.turn('plain', WHITE, mid, U.top - 0.03, v, [0, 0.0, 0.2, 0.005, 0.24, 0.02, 0.42, 0.012, 0.46, 0.03, 0.62, 0.02, 0.64, 0.032], 36); } k.art('rug', mid - 0.1, Y + 0.014, 0.05, 2.35, 4, Math.PI / 2, -Math.PI / 2).art('rug2', -4.98, Y + 0.018, -0.2, 2, 2, 0, -Math.PI / 2); for (const [u, s] of WINDOWS) if (u < -3) windowOf(k, u, s, '#6d2630');
   // The count himself: a heavy frame, sconces, and a rope to keep you off
-  { const y = 2, v = -0.5, w = 1.1, h = 1.6; k.in(u0 + 0.02, y, v, Math.PI / 2, () => { k.art('count', 0, 0, 0.02, w + 0.02, h + 0.02).put('thing', framed('frame', w, h, 1.7), '#fff4dc').box('plain', '#d8cdb2', w / 2 + 0.36, 1.34 - y, -0.013, 0.266, 0.153, 0.008).tag('count', w / 2 + 0.36, 1.34 - y, -0.0065, 0.26);
+  { const y = 2.3 /* the frame reaches 1.03 below this, and the panelling up to 1.1 */, v = -0.5, w = 1.1, h = 1.6; k.in(u0 + 0.02, y, v, Math.PI / 2, () => { k.art('count', 0, 0, 0.02, w + 0.02, h + 0.02).put('thing', framed('frame', w, h, 1.7), '#fff4dc').box('plain', '#d8cdb2', w / 2 + 0.47, 1.34 - y, -0.013, 0.266, 0.153, 0.008).tag('count', w / 2 + 0.47, 1.34 - y, -0.0065, 0.26);
       for (const s of [-1, 1]) { k.turn('metal', GOLD, s * 1.12, -0.15, 0.02, [0, 0, 0.05, 0.03, 0.03, 0.13, 0.05, 0.2, 0, 0.25], 12); for (const t of [-1, 1]) { k.tube('metal', GOLD, [[s * 1.12, -0.06, 0.05], [s * 1.12 + t * 0.07, -0.12, 0.12], [s * 1.12 + t * 0.12, -0.02, 0.14]], 0.008, 12); k.turn('metal', GOLD, s * 1.12 + t * 0.12, -0.02, 0.14, [0.01, 0, 0.035, 0.012, 0.012, 0.018], 10); candle(k, s * 1.12 + t * 0.12, -0.005, 0.14); } } });
     const post = [-1.4, -0.5, 0.4]; for (const q of post) k.turn('metal', BRASS, -12.12, Y, q, [0.13, 0, 0.13, 0.015, 0.05, 0.035, 0.018, 0.06, 0.018, 0.82, 0.035, 0.84, 0.035, 0.87, 0.02, 0.9, 0, 0.93], 16); for (let i = 0; i < 2; i++) k.tube('velvet', RED, [[-12.12, Y + 0.84, post[i]], [-12.12, Y + 0.63, post[i] + 0.22], [-12.12, Y + 0.56, post[i] + 0.45], [-12.12, Y + 0.63, post[i] + 0.68], [-12.12, Y + 0.84, post[i + 1]]], 0.019, 18); }
   picture(k, 's1', u0 + 0.01, 2.05, -3, 0.56, 0.7, Math.PI / 2); picture(k, 's2', u0 + 0.01, 2.05, 2.2, 0.56, 0.7, Math.PI / 2); picture(k, 'winter', u0 + 0.01, 2.05, 4.1, 0.9, 0.65, Math.PI / 2); picture(k, 'still', u0 + 0.01, 2.2, -5.85, 0.7, 0.6, Math.PI / 2);
@@ -313,7 +316,7 @@ function salon(k: Kit) {
   picture(k, 'hunt', u1 - 0.01, 2.1, -6.42, 1.25, 0.825, -Math.PI / 2, true, 0.08); picture(k, 'midsummer', u1 - 0.01, 2.1, 5.78, 1.15, 0.81, -Math.PI / 2, true, 0.08); picture(k, 'cat', -12.36, 2.05, U.v0 + 0.01, 0.44, 0.541, 0, true, 0.06, ['cat', 0, 1.52]); picture(k, 'market', -3.88, 2.1, U.v1 - 0.01, 0.62, 0.437, Math.PI, true, 0.058, ['market', 0, 1.6]);
   sign(k, 'touch', u1 - 0.004, 1.5, -3.3, -Math.PI / 2, 0.32); plate1(k, 'stove', u0 + 0.003, 1.5, 5.3, Math.PI / 2);
   // Two consoles with tall mirrors between the windows
-  for (const u of [-9.4, -6.8]) { k.thing('console', u, Y, 6.58, Math.PI, [0.62, 0.93, 0.7]).thing('mirror', u, 2.2, U.v1 - 0.012, Math.PI, [1.32, 1.95, 1.6]); vase(k, u, Y + 0.885, 6.58, 0.95, true); candlestick(k, u - 0.3, Y + 0.885, 6.6, 0.26, GOLD); candlestick(k, u + 0.3, Y + 0.885, 6.6, 0.26, GOLD); }
+  for (const u of MIRRORS.us) { k.thing('console', u, Y, 6.58, Math.PI, [0.62, 0.93, 0.7]).thing('mirror', u, 2.2, U.v1 - 0.012, Math.PI, [1.32, 1.95, 1.6]); vase(k, u, Y + 0.885, 6.58, 0.95, true); candlestick(k, u - 0.3, Y + 0.885, 6.6, 0.26, GOLD); candlestick(k, u + 0.3, Y + 0.885, 6.6, 0.26, GOLD); }
   // A stove of glazed tiles, right in the corner
   k.put('stove', k.stove, '#fff', u0, Y, U.v1, Math.PI * 0.75);
   // An upright piano, its lid open
@@ -344,9 +347,10 @@ function castleRoom(k: Kit, small: Relief) {
   k.thing('cannon', 3.98, Y, -0.55, 0, 0.86); stand(k, 'cannon', 4.62, 1.15, 1.2);
   knight(k, 'sentinel', 3.9, -7.2, 0.7); knight(k, 'crusader', 10.55, 0.05, -Math.PI / 2);
   sign(k, 'room3', u1 - 0.004, 1.95, -2.84, -Math.PI / 2, 0.34); sign(k, 'touch', u1 - 0.004, 1.5, -2.84, -Math.PI / 2, 0.32); plate1(k, 'elk', u1 - 0.003, 2.5, -4.95, -Math.PI / 2); plate1(k, 'tapestry', u1 - 0.003, 1.5, 3.62, -Math.PI / 2); picture(k, 'master', u1 - 0.01, 2.2, 4.72, 0.8, 1.137, -Math.PI / 2, true, 0.09); k.thing('wheel', 10.52, Y, 5.02, 0.22, 1); stand(k, 'wheel', 10.3, 4.22, -Math.PI / 2 - 0.2);
-  // Above the way into the tower: an elk. On the wall beside it: the tapestry
+  // Above the way into the tower: an elk. On the wall beside it: the tapestry, which hangs out over the rail of the panelling (6 cm deep), with its fringe along the folds
   k.model('elk', u1 - 0.005, 2.92, -4.07, 0.6, -Math.PI / 2);
-  k.in(u1 - 0.03, 2.05, 2.6, -Math.PI / 2, () => { k.art('tapestry', 0, 0, 0.03, 1.7, 2.35, 0, 0, (a, b) => 0.022 * Math.sin(a * 19) * (1.1 - b) + 0.01); k.rod('oak', DARK, [-0.95, 1.19, 0.04], [0.95, 1.19, 0.04], 0.022); for (const s of [-1, 1]) k.ball('oak', DARK, s * 0.97, 1.19, 0.04, 0.04); for (let i = 0; i < 24; i++) k.rod('plain', '#c9a45a', [(i - 11.5) * 0.07, -1.17, 0.03], [(i - 11.5) * 0.07, -1.25, 0.03], 0.007); });
+  const fold = (a: number, b: number) => 0.022 * Math.sin(a * 19) * (1.1 - b) + 0.01 + 0.045 * (1 - b), hem = (a: number) => { const i = Math.floor(a * 12), t = a * 12 - i; return fold(i / 12, 0) * (1 - t) + fold((i + 1) / 12, 0) * t; }; // the cloth is 12 flat strips wide
+  k.in(u1 - 0.03, 2.05, 2.6, -Math.PI / 2, () => { k.art('tapestry', 0, 0, 0.03, 1.7, 2.35, 0, 0, fold); k.rod('oak', DARK, [-0.95, 1.19, 0.04], [0.95, 1.19, 0.04], 0.022); for (const s of [-1, 1]) k.ball('oak', DARK, s * 0.97, 1.19, 0.04, 0.04); for (let i = 0; i < 24; i++) { const x = (i - 11.5) * 0.07, z = 0.03 + hem(x / 1.7 + 0.5); k.rod('plain', '#c9a45a', [x, -1.172, z], [x, -1.25, z], 0.007); } });
   // Cupboards of pots out of the trench
   for (const [c, u] of [6.15, 8.25].entries()) k.in(u, Y, 6.41, Math.PI, () => {
     const w = 0.66, h = 1.95; for (const s of [-1, 1]) k.box('oak', WALNUT, s * (w / 2 - 0.018), h / 2, 0, 0.036, h, 0.38); k.box('plain', '#cfc6ae', 0, h / 2 + 0.2, -0.17, w, h - 0.4, 0.02).box('oak', WALNUT, 0, h, 0.01, w + 0.08, 0.07, 0.44).box('oak', WALNUT, 0, 0.22, 0, w, 0.44, 0.38).box('oak', DARK, 0, 0.23, 0.188, w - 0.12, 0.3, 0.016); for (let j = 0; j < 4; j++) k.box('oak', WALNUT, 0, 0.44 + j * 0.37, 0, w - 0.05, 0.02, 0.35);
@@ -405,7 +409,7 @@ function study(k: Kit) {
 export interface Museum { group: THREE.Group; /** Whether the rooms are ready to walk into. Set by whoever had them filled. */ ready: boolean; /** Fills the rooms, a piece at a time: `rest` lets a frame go by. Gives back what is new, still hidden. */ furnish(own: Indoors, rest: () => Promise<unknown>): Promise<THREE.Object3D[]>; /** Writes the cards again, in the language of the moment. */ relabel(): void; /** Swings the entrance: shut for good, or ajar and opening for whoever is `near` metres off. Says when it starts to open. */ door(dt: number, shut: boolean, near: number): boolean; /** Slides the count's drawer out or in, with the plan in it or not. */ desk(dt: number, open: boolean, plan: boolean): void; /** Hides what is too far off to be seen. */ tick(at: THREE.Vector3): void }
 /** real: the castle's own shapes, for the model of it. */
 export function museum(real: Real): Museum {
-  const sheet = museumSheet(), vertex = true, mats: Partial<Record<Stuff, THREE.Material>> = { oak: paper({ vertex, kind: 'oak' }), plain: paper({ vertex, rough: 0.85 }), gloss: paper({ vertex, kind: 'gloss' }), metal: paper({ vertex, kind: 'metal' }), glow: paper({ vertex, glow: 2.6 }), art: paper({ map: sheet.map, rough: 0.75 }),
+  const sheet = museumSheet(), vertex = true, mats: Partial<Record<Stuff, THREE.Material>> = { oak: paper({ vertex, kind: 'oak' }), plain: paper({ vertex, rough: 0.85 }), flower: paper({ vertex, rough: 0.8, double: true }), gloss: paper({ vertex, kind: 'gloss' }), metal: paper({ vertex, kind: 'metal' }), glow: paper({ vertex, glow: 2.6 }), art: paper({ map: sheet.map, rough: 0.75 }),
     glass: Object.assign(paper({ color: '#e4f0ee', rough: 0.06 }), { transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }) };
   const group = new THREE.Group(), o = F.world(0, 0); group.position.set(o[0], 0, o[1]); group.rotation.y = -F.turn;
   const put = (k: Kit, shade = false, to = group) => { const g = k.build(mats, shade); to.add(g); return g; };
@@ -419,6 +423,7 @@ export function museum(real: Real): Museum {
     const stock: Stock = { tags: tags.at, ladies, models: modelsFrom(own.models.shapes), stove: stoveFrom(own.stove.shapes), dress: modelsFrom(own.dress.shapes, ['dress']).dress, desk: modelsFrom(own.desk.shapes, ['desk', 'drawer']), table: modelsFrom(own.table.shapes, ['table']).table, shelf: modelsFrom(own.shelf.shapes, ['shelf']).shelf, till: modelsFrom(own.till.shapes, ['till']).till, studies: modelsFrom(own.studies.shapes, STUDIES) }, kit = () => new Kit(sheet.at, stock); await rest();
     const small = await relief(real, rest); mats.mini = paper({ vertex, kind: 'mini', double: true }); mats.land = paper({ map: small.map, rough: 1 });
     for (const f of [hall, salon, (k: Kit) => castleRoom(k, small), library, study]) { const k = kit(); f(k); const g = put(k); g.visible = false; rooms.push(g); await rest(); }
+    { const real = rooms[1].children.find(o => o.name === 'flower') as THREE.Mesh, g = real.geometry.clone(), i = g.index!; for (let j = 0; j < i.count; j += 3) { const a = i.getX(j); i.setX(j, i.getX(j + 1)); i.setX(j + 1, a); } /* a mirror turns them inside out */ const m = new THREE.Mesh(g, paper({ vertex, rough: 0.8, double: true, twin: MIRRORS })); m.receiveShadow = true; m.frustumCulled = false; m.name = 'twin'; rooms[1].add(m); } // the flowers in the mirrors
     const poster = kit(); poster.art('poster2', 1.72, 1.65, DOOR.out - 0.042, 0.42, 0.6, Math.PI); const outside = put(poster);
     const box = kit(); drawer(box); till = put(box); const plan = kit(); folded(plan); secret = put(plan, false, till); till.position.set(DESK.u, T.study, DESK.v); useThings(null); const all = [...rooms, till, outside]; for (const g of all) g.visible = false; return all;
   }, door(dt, shut, near) {
